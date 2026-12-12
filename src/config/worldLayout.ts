@@ -1,0 +1,63 @@
+// ผังโลกของเกม (แบบจำลองเพื่อการศึกษา ไม่ได้อ้างอิงตำแหน่งหรือผังโครงสร้างพื้นฐานจริง)
+// แกน X = ตะวันออก, แกน Z = ใต้ (ค่าลบคือทิศเหนือ)
+
+export type V2 = [number, number];
+
+export const WORLD_BOUNDS = { minX: -122, maxX: 122, minZ: -56, maxZ: 72 };
+
+/** เส้นกลางแม่น้ำ จากเขื่อนไปยังจุดรับน้ำเข้าคลอง */
+export const RIVER_PATH: V2[] = [
+  [-75, -60], [-73, -35], [-62, -15], [-45, -5], [-25, 0], [-5, 0], [2, 0],
+];
+export const RIVER_HALF_WIDTH = 5;
+
+/** คลองส่งน้ำดิบ (แนวตรง) */
+export const CANAL = { x0: 0, x1: 96, halfWidth: 4 };
+/** บ่อสูบน้ำ (Sump) ปลายคลอง */
+export const SUMP = { x0: 96, x1: 112, z0: -6, z1: 6 };
+
+export const DAM = { x0: -112, x1: -38, z0: -66, z1: -59, height: 11 };
+export const RESERVOIR_LEVEL = 7.5;
+
+/** ถนนหลัก */
+export const ROAD_PATH: V2[] = [
+  [-100, 52], [-80, 44], [-55, 32], [-30, 24], [0, 22], [40, 24], [80, 32], [122, 32],
+];
+/** ทางเดินดินสำรวจ */
+export const TRAIL_PATHS: V2[][] = [
+  [[-80, 44], [-86, 20], [-84, -10], [-82, -40]], // เลียบแม่น้ำฝั่งตะวันตก
+  [[-55, 32], [-55, 10], [-52, 4]], // ไปจุดเฝ้าระวังมลพิษ
+  [[-30, 24], [-35, 10]], // ไปจุดเก็บตัวอย่าง
+  [[-84, -10], [-80, -25], [-76, -25]], // ไปสะพานไม้
+  [[-58, -25], [-50, -30], [-40, -38]], // ทางเดินป่าฝั่งเหนือ
+  [[40, 24], [48, 10], [50, 7]], // ไปสะพานคลอง
+  [[50, -7], [52, -20], [45, -35]], // ทุ่งฝั่งเหนือคลอง
+];
+
+/** พื้นที่สะพาน (ยกเว้นจากการกั้นน้ำ) */
+export interface Bridge { x0: number; x1: number; z0: number; z1: number; deck: number; axis: 'x' | 'z' }
+export const BRIDGES: Bridge[] = [
+  { x0: -77, x1: -57, z0: -27, z1: -23, deck: 0.35, axis: 'x' }, // สะพานไม้ข้ามแม่น้ำ
+  { x0: 48, x1: 52, z0: -7, z1: 7, deck: 0.35, axis: 'z' }, // สะพานข้ามคลองส่งน้ำ
+  { x0: -37, x1: -33, z0: -0.5, z1: 5, deck: 0.35, axis: 'z' }, // ท่าเก็บตัวอย่างน้ำ
+];
+
+/** แนวรั้วกั้นระหว่าง Zone A และ Zone B (เปิดเมื่อจบ Quest 01) */
+export const ZONE_FENCE_X = 3;
+export const ZONE_GATE = { z0: 17, z1: 27 };
+
+export interface ZoneInfo { id: string; name: string; nameTh: string; x0: number; x1: number; color: string; phase: number }
+export const ZONES: ZoneInfo[] = [
+  { id: 'A', name: 'Raw Water Source', nameTh: 'Zone A: แหล่งน้ำดิบ', x0: -122, x1: ZONE_FENCE_X, color: '#4caf50', phase: 1 },
+  { id: 'B', name: 'Raw Water Transportation', nameTh: 'Zone B: การส่งน้ำดิบ', x0: ZONE_FENCE_X, x1: 122, color: '#2196f3', phase: 1 },
+];
+
+export interface CheckpointDef { id: string; name: string; x: number; z: number; zone: string }
+export const CHECKPOINTS: CheckpointDef[] = [
+  { id: 'cp_start', name: 'จุดเริ่มต้น ศูนย์ฝึกอบรม', x: -90, z: 46, zone: 'A' },
+  { id: 'cp_river', name: 'ริมแม่น้ำ', x: -62, z: 22, zone: 'A' },
+  { id: 'cp_gate', name: 'อาคารควบคุมประตูน้ำ', x: 16, z: 26, zone: 'B' },
+  { id: 'cp_pump', name: 'สถานีสูบน้ำดิบ', x: 86, z: 27, zone: 'B' },
+];
+
+export const SPAWN = { x: -94, z: 49, yaw: Math.PI * 0.8 };

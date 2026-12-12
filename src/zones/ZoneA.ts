@@ -1,0 +1,217 @@
+import * as THREE from 'three';
+import { DAM, RESERVOIR_LEVEL, ZONE_FENCE_X, ZONE_GATE, WORLD_BOUNDS, BRIDGES } from '../config/worldLayout';
+import { HIDDEN_DROPS, QUESTS } from '../config/quests';
+import { GRAPHICS_PRESETS } from '../config/settings';
+import { WQ_STAGES, WQ_PARAMS } from '../config/waterQuality';
+import { StaticBuilder } from '../world/StaticBuilder';
+import { terrainHeight } from '../world/Terrain';
+import { createSign, createForest, addFence, createGrass } from '../world/Props';
+import { building, bench, lampPost, signColliders } from './buildings';
+import { scatterTrees, scatterSimple } from './common';
+import type { ZoneContext } from './ZoneContext';
+import { bus } from '../core/EventBus';
+
+export function wqTable(stageId: string) {
+  const st = WQ_STAGES[stageId];
+  const rows = WQ_PARAMS.map((p) => `<tr><td>${p.name}</td><td><b>${st.values[p.id]}</b> ${p.unit}</td></tr>`).join('');
+  return `<p class="sim-tag">⚠️ ข้อมูลจำลองเพื่อการเรียนรู้ ไม่ใช่ค่าตรวจวัดจริง</p><h4>${st.name}</h4><table class="wq-table">${rows}</table><p>${st.note}</p>`;
+}
+
+/** Zone A: แหล่งน้ำดิบ — แม่น้ำ เขื่อน ป่า ภูเขา จุดเก็บตัวอย่าง จุดเฝ้าระวังมลพิษ */
+export function buildZoneA(ctx: ZoneContext) {
+  const { scene, col, water, inter, state } = ctx;
+  const sb = new StaticBuilder();
+  const preset = GRAPHICS_PRESETS[ctx.quality];
+  const signs: THREE.Object3D[] = [];
+  const h = terrainHeight;
+
+  /* ---------- ศูนย์ฝึกอบรม (จุดเริ่มต้น) ---------- */
+  building(sb, col, { x: -104, z: 53, w: 14, d: 9, h: 4.5, wall: '#e3f2fd', roof: '#1e88e5', trim: '#ffffff', door: 'e' });
+  building(sb, col, { x: -106, z: 41, w: 6, d: 5, h: 3.2, wall: '#fff8e1', roof: '#43a047', door: 'e' });
+  sb.cyl(0.1, 8, '#eceff1', -97, 0, 44, 6);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1), new THREE.MeshStandardMaterial({ color: '#29b6f6', side: THREE.DoubleSide }));
+  flag.position.set(-96.1, 7.3, 44);
+  scene.add(flag);
+  ctx.animators.push((_, t) => { flag.rotation.y = Math.sin(t * 2) * 0.25; });
+  bench(sb, col, -92, 0, 56, 0);
+  bench(sb, col, -88, 0, 56, 0);
+  signs.push(createSign(sb, 'ศูนย์ฝึกอบรมเจ้าหน้าที่', 'จุดเริ่มต้นการเดินทาง', -95, 0, 60, 0.2, { bg: '#0d47a1' }));
+  signs.push(createSign(sb, '➜ แหล่งน้ำดิบ', 'Zone A: Raw Water Source', -80, h(-80, 48), 49, -0.4, { bg: '#2e7d32', w: 3.4 }));
+  for (const [x, z] of [[-84, 41], [-60, 40], [-44, 33.5], [-20, 28.5]] as [number, number][]) lampPost(sb, col, x, h(x, z), z);
+
+  /* ---------- เขื่อนและอ่างเก็บน้ำ ---------- */
+  const damX0 = DAM.x0 - 8, damX1 = DAM.x1 + 8, damCx = (damX0 + damX1) / 2;
+  sb.box(damX1 - damX0, DAM.height + 3, DAM.z1 - DAM.z0, '#cfd8dc', damCx, -3, (DAM.z0 + DAM.z1) / 2);
+  // ขั้นบันไดด้านท้ายน้ำ (เว้นช่องทางระบายน้ำล้น)
+  for (const [a, b] of [[damX0, -80], [-70, damX1]]) {
+    sb.box(b - a, 5.5, 2.5, '#b0bec5', (a + b) / 2, -2, DAM.z1 + 1.25);
+    sb.box(b - a, 2.5, 2, '#a7b5bc', (a + b) / 2, -2, DAM.z1 + 3.2);
+  }
+  sb.box(1.2, 9, 7, '#90a4ae', -80.6, -1, DAM.z1 + 0.5);
+  sb.box(1.2, 9, 7, '#90a4ae', -69.4, -1, DAM.z1 + 0.5);
+  // ราวบนสันเขื่อน และอาคารควบคุมบานประตู
+  for (let x = damX0 + 2; x < damX1; x += 3) sb.box(0.15, 1, 0.15, '#eceff1', x, DAM.height, DAM.z1 - 0.3);
+  sb.box(damX1 - damX0 - 4, 0.12, 0.12, '#eceff1', damCx, DAM.height + 0.9, DAM.z1 - 0.3);
+  for (let i = 0; i < 4; i++) {
+    const gx = -79 + i * 2.7;
+    sb.box(0.8, 3, 1.6, '#eceff1', gx - 1.35, DAM.height, (DAM.z0 + DAM.z1) / 2);
+  }
+  sb.box(12, 0.6, 2, '#b0bec5', -75, DAM.height + 3, (DAM.z0 + DAM.z1) / 2);
+  building(sb, col, { x: -96, z: -63, w: 6, d: 4, h: 3, y: DAM.height, wall: '#fafafa', roof: '#0277bd', roofType: 'flat', door: 's' });
+  col.addBox(damX0, -5, DAM.z0, damX1, DAM.height + 1, DAM.z1 + 4.5);
+  water.addEllipse(-75, -88, 46, 26, RESERVOIR_LEVEL, '#2f7fc4');
+  water.addFall(-75, DAM.z1 - 1, DAM.z1 + 5, RESERVOIR_LEVEL, -0.5, 9.5);
+  signs.push(createSign(sb, 'เขื่อน (แบบจำลอง)', 'กักเก็บน้ำดิบไว้ใช้ตลอดปี', -88, h(-88, -50), -50, 0.35, { bg: '#455a64' }));
+  inter.add({
+    id: 'info_dam', tag: 'info', pos: new THREE.Vector3(-88, h(-88, -50), -49), radius: 3, label: () => 'อ่านป้ายความรู้: เขื่อน',
+    onInteract: () => {
+      ctx.ui.info('เขื่อนและอ่างเก็บน้ำ', `<p>เขื่อนช่วย <b>กักเก็บน้ำ</b> ในฤดูฝนไว้ใช้ในฤดูแล้ง และค่อย ๆ ปล่อยน้ำลงแม่น้ำ ทำให้มีน้ำดิบเพียงพอสำหรับผลิตน้ำประปา</p><p>น้ำในอ่างที่นิ่งทำให้ตะกอนบางส่วนตกลงก้นอ่าง น้ำจึงขุ่นน้อยกว่าน้ำในแม่น้ำ แต่ <b>ยังไม่ใช่น้ำที่ดื่มได้</b></p>${wqTable('reservoir')}`);
+      bus.emit('interact', { tag: 'info', id: 'info_dam' });
+    },
+  });
+
+  /* ---------- สะพานไม้ข้ามแม่น้ำ ---------- */
+  const fb = BRIDGES[0];
+  const fbCx = (fb.x0 + fb.x1) / 2, fbCz = (fb.z0 + fb.z1) / 2;
+  sb.box(fb.x1 - fb.x0, 0.95, fb.z1 - fb.z0, '#a1887f', fbCx, fb.deck - 0.95, fbCz);
+  for (let x = fb.x0 + 0.5; x < fb.x1; x += 1.2) sb.box(0.9, 0.06, fb.z1 - fb.z0, '#8d6e63', x, fb.deck, fbCz);
+  for (const z of [fb.z0 + 0.1, fb.z1 - 0.1]) {
+    for (let x = fb.x0; x <= fb.x1; x += 2.5) sb.box(0.18, 1.2, 0.18, '#6d4c41', x, fb.deck, z);
+    sb.box(fb.x1 - fb.x0, 0.12, 0.14, '#6d4c41', fbCx, fb.deck + 1.05, z);
+    col.addBox(fb.x0, fb.deck, z - 0.15, fb.x1, fb.deck + 1.3, z + 0.15);
+  }
+  for (const x of [fb.x0 + 4, fb.x1 - 4]) sb.box(0.6, 3, 0.6, '#795548', x, -2.6, fbCz);
+  col.addBox(fb.x0, -4, fb.z0, fb.x1, fb.deck, fb.z1);
+  signs.push(createSign(sb, 'สะพานไม้', 'ไปเส้นทางเดินป่าฝั่งเหนือ', fb.x0 - 3, h(fb.x0 - 3, -20), -20, -1.2, { bg: '#6d4c41', w: 2.8, h: 1.3 }));
+
+  /* ---------- จุดเฝ้าระวังมลพิษ ---------- */
+  const px = -50, pz = 4;
+  sb.box(3.2, 0.3, 2.2, '#cfd8dc', px, 0, pz);
+  sb.box(1.6, 2.2, 1.0, '#ff7043', px, 0.3, pz);
+  sb.box(1.3, 0.8, 0.05, '#263238', px, 1.4, pz + 0.52);
+  sb.box(1.1, 0.12, 0.06, '#69f0ae', px, 1.75, pz + 0.54);
+  sb.box(0.8, 0.12, 0.06, '#ffee58', px, 1.55, pz + 0.54);
+  sb.cyl(0.05, 3.6, '#90a4ae', px + 1.2, 0.3, pz, 6);
+  sb.add(new THREE.BoxGeometry(1, 1, 1), '#1a237e', px + 1.2, 3.9, pz, -0.6, 0, 0, 1.6, 0.06, 1.0);
+  sb.cyl(0.03, 1.4, '#eceff1', px - 0.6, 2.5, pz, 6);
+  sb.pipe(0.12, 7, '#78909c', px - 1, -0.2, pz - 4, 'z');
+  col.addBox(px - 1.6, -1, pz - 1.1, px + 1.6, 2.6, pz + 1.1);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffeb3b' }));
+  beacon.position.set(px - 0.6, 4.0, pz);
+  scene.add(beacon);
+  ctx.animators.push((_, t) => { (beacon.material as THREE.MeshBasicMaterial).color.setHSL(0.13, 1, 0.5 + 0.3 * Math.sin(t * 5)); });
+  signs.push(createSign(sb, 'จุดเฝ้าระวังมลพิษ', 'Pollution Monitoring Point', px + 4, 0, pz + 2.5, -0.3, { bg: '#e65100' }));
+  inter.add({
+    id: 'pollution_station', tag: 'pollution_station', pos: new THREE.Vector3(px, 0, pz + 1.6), radius: 3.2, priority: 1,
+    label: () => 'ตรวจจุดเฝ้าระวังมลพิษ',
+    onInteract: () => {
+      ctx.ui.info('จุดเฝ้าระวังมลพิษ (ข้อมูลจำลอง)', `<p>สถานีนี้มีเครื่องวัดที่ช่วย <b>เฝ้าดูคุณภาพน้ำดิบ</b> ตลอดเวลา ถ้าค่าผิดปกติ เช่น น้ำขุ่นขึ้นมากหลังฝนตก หรือมีน้ำเสียไหลลงแม่น้ำ เจ้าหน้าที่จะรู้ได้เร็วและเตรียมรับมือได้ทัน</p>
+        <p>แหล่งมลพิษที่พบบ่อย: ขยะ น้ำเสียจากบ้านเรือน สารเคมีจากการเกษตร และน้ำทิ้งจากโรงงาน</p>
+        <p>💡 กระบวนการผลิตน้ำแต่ละขั้นกำจัดสิ่งปนเปื้อนได้ <b>ไม่เท่ากัน</b> บางชนิดกำจัดได้ยาก จึงสำคัญมากที่ต้องป้องกันมลพิษตั้งแต่ต้นน้ำ</p>${wqTable('river')}`);
+      bus.emit('interact', { tag: 'pollution_station', id: 'pollution_station' });
+    },
+  });
+
+  /* ---------- ท่าเก็บตัวอย่างน้ำ ---------- */
+  const jt = BRIDGES[2];
+  const jx = (jt.x0 + jt.x1) / 2, jz = (jt.z0 + jt.z1) / 2;
+  sb.box(jt.x1 - jt.x0, 1.4, jt.z1 - jt.z0, '#bcaaa4', jx, jt.deck - 1.4, jz);
+  for (let z = jt.z0 + 0.4; z < jt.z1; z += 1.1) sb.box(jt.x1 - jt.x0, 0.06, 0.9, '#a1887f', jx, jt.deck, z);
+  for (const x of [jt.x0 + 0.1, jt.x1 - 0.1]) {
+    sb.box(0.12, 1.1, jt.z1 - jt.z0, '#eceff1', x, jt.deck, jz);
+    col.addBox(x - 0.15, jt.deck, jt.z0, x + 0.15, jt.deck + 1.3, jt.z1 - 1.5);
+  }
+  sb.box(jt.x1 - jt.x0, 1.1, 0.12, '#eceff1', jx, jt.deck, jt.z0 + 0.1);
+  col.addBox(jt.x0, jt.deck, jt.z0 - 0.2, jt.x1, jt.deck + 1.3, jt.z0 + 0.25);
+  col.addBox(jt.x0, -4, jt.z0, jt.x1, jt.deck, jt.z1);
+  sb.cyl(0.06, 2.5, '#0288d1', jt.x1 - 0.3, jt.deck, jt.z0 + 0.4, 6);
+  signs.push(createSign(sb, 'จุดเก็บตัวอย่างน้ำ', 'Water Sampling Point', jt.x0 - 2.6, 0, jt.z1 + 3, 0.4, { bg: '#00838f' }));
+  inter.add({
+    id: 'sampling_point', tag: 'sampling_point', pos: new THREE.Vector3(jx, jt.deck, jt.z0 + 1.2), radius: 2.6, priority: 1,
+    label: () => (ctx.inv.has('sample_bottle') ? 'เก็บตัวอย่างน้ำดิบ (ใช้ขวดเก็บตัวอย่าง)' : 'ดูจุดเก็บตัวอย่างน้ำ'),
+    onInteract: () => collectSample(ctx),
+  });
+
+  /* ---------- ริมแม่น้ำ: พี่ธารา ลุงบุญมี ป้ายความรู้ ---------- */
+  signs.push(createSign(sb, 'แหล่งน้ำดิบ', 'Raw Water Source • Zone A', -70, h(-70, 31), 31, 0.5, { bg: '#2e7d32', w: 3.6 }));
+  signs.push(createSign(sb, 'รู้จักน้ำดิบ', 'กด E เพื่ออ่าน', -57, h(-57, 30), 30, -0.5, { bg: '#1565c0', w: 2.6, h: 1.3 }));
+  inter.add({
+    id: 'info_raw', tag: 'info', pos: new THREE.Vector3(-57, h(-57, 30), 31), radius: 2.6, label: () => 'อ่านป้าย: รู้จักน้ำดิบ',
+    onInteract: () => ctx.ui.info('รู้จักน้ำดิบ', `<p><b>น้ำดิบ</b> คือน้ำจากแหล่งธรรมชาติ เช่น แม่น้ำ คลอง อ่างเก็บน้ำ ที่ยังไม่ผ่านกระบวนการผลิต</p><p>น้ำดิบอาจมีดินตะกอน สิ่งมีชีวิตเล็ก ๆ และเชื้อโรค จึง <b>ต้องผ่านโรงงานผลิตน้ำ</b> ก่อนจะกลายเป็นน้ำประปาที่ดื่มได้</p><p>เส้นทางของน้ำ: แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ ➜ ระบบจ่ายน้ำ ➜ บ้านของเรา</p>`),
+  });
+  bench(sb, col, -20, h(-20, 6.5), 6.5, Math.PI);
+  sb.add(new THREE.CylinderGeometry(1, 1, 1, 5), '#8d6e63', -18.6, 2.0, 5.2, -0.9, 0, 0, 0.03, 3.6, 0.03);
+  ctx.npcs.spawn('chief');
+  ctx.npcs.spawn('tara');
+  ctx.npcs.spawn('boonmee');
+
+  /* ---------- ขยะ (Quest 01) ---------- */
+  const q01 = QUESTS.find((q) => q.id === 'q01')!;
+  q01.objectives[0].markers!.forEach(([x, z], i) => {
+    ctx.collectibles.addTrash(i, x, h(x, z), z, () => state.data.quests['q01']?.state === 'active');
+  });
+  HIDDEN_DROPS.forEach(([x, z], i) => { if (x < ZONE_FENCE_X) ctx.collectibles.addDrop(i, x, h(x, z), z); });
+
+  /* ---------- รั้วและประตูระหว่าง Zone A และ Zone B ---------- */
+  const fx = ZONE_FENCE_X;
+  const segs: [number, number][] = [[WORLD_BOUNDS.minZ, -6], [6, ZONE_GATE.z0], [ZONE_GATE.z1, WORLD_BOUNDS.maxZ]];
+  for (const [z0, z1] of segs) {
+    addFence(sb, fx, z0, fx, z1, h, '#eceff1', 2.5, 1.3);
+    col.addBox(fx - 0.25, -5, z0, fx + 0.25, 4, z1);
+  }
+  sb.box(1.4, 3, 1.4, '#ffffff', fx, h(fx, ZONE_GATE.z0 - 1), ZONE_GATE.z0 - 1);
+  sb.box(2.2, 2.6, 2.2, '#ffcc80', fx - 2, h(fx - 2, ZONE_GATE.z1 + 2.5), ZONE_GATE.z1 + 2.5);
+  sb.box(2.6, 0.3, 2.6, '#e65100', fx - 2, h(fx - 2, ZONE_GATE.z1 + 2.5) + 2.6, ZONE_GATE.z1 + 2.5);
+  const arm = new THREE.Group();
+  arm.position.set(fx, h(fx, ZONE_GATE.z0 - 1) + 1.8, ZONE_GATE.z0 - 1);
+  for (let i = 0; i < 6; i++) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 1.85), new THREE.MeshStandardMaterial({ color: i % 2 ? '#ffffff' : '#e53935' }));
+    seg.position.z = 0.9 + i * 1.85;
+    seg.castShadow = true;
+    arm.add(seg);
+  }
+  scene.add(arm);
+  const gateCol = col.addBox(fx - 0.3, -2, ZONE_GATE.z0, fx + 0.3, 5, ZONE_GATE.z1, 'zone_gate');
+  let armAngle = 0;
+  const unlocked = () => state.data.unlockedZones.includes('B');
+  ctx.animators.push((dt) => {
+    const target = unlocked() ? -1.35 : 0;
+    armAngle += (target - armAngle) * (1 - Math.exp(-dt * 3));
+    arm.rotation.x = armAngle;
+    gateCol.enabled = !unlocked();
+  });
+  signs.push(createSign(sb, 'Zone B: การส่งน้ำดิบ', 'เปิดเมื่อสำเร็จภารกิจ Save the River', fx - 3, h(fx - 3, 30), 30.5, -Math.PI / 2 + 0.3, { bg: '#1565c0', w: 3.8 }));
+  inter.add({
+    id: 'zone_gate', tag: 'gate', pos: new THREE.Vector3(fx - 1, 0, 22), radius: 4, enabled: () => !unlocked(),
+    label: () => 'ประตูไป Zone B (ปิดอยู่)',
+    onInteract: () => ctx.ui.aqua('ประตูนี้จะเปิดเมื่อเธอทำภารกิจ "Save the River" ของพี่ธาราสำเร็จนะ'),
+  });
+
+  /* ---------- ต้นไม้ หญ้า ดอกไม้ ---------- */
+  const d = preset.treeDensity;
+  const trees = [
+    ...scatterTrees(col, 11, { x0: -122, x1: -80, z0: -56, z1: 34 }, Math.round(80 * d), 0.7),
+    ...scatterTrees(col, 12, { x0: -62, x1: 0, z0: -56, z1: -10 }, Math.round(70 * d), 0.55),
+    ...scatterTrees(col, 13, { x0: -122, x1: 0, z0: 0, z1: 72 }, Math.round(55 * d), 0.25, 0.3),
+  ];
+  scene.add(createForest(trees));
+  const grass = scatterSimple(21, { x0: -122, x1: 2, z0: -56, z1: 72 }, Math.round(700 * preset.grass));
+  scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.25 }))));
+
+  const mesh = sb.build('zoneA_static');
+  if (mesh) scene.add(mesh);
+  signs.forEach((s) => scene.add(s));
+  signColliders(col, signs);
+}
+
+/** เก็บตัวอย่างน้ำที่ท่าเก็บตัวอย่าง (ใช้ได้ทั้งปุ่ม E และ F) */
+export function collectSample(ctx: ZoneContext) {
+  if (ctx.inv.has('sample_bottle')) {
+    ctx.inv.remove('sample_bottle', 1);
+    ctx.inv.add('raw_sample', 1);
+    bus.emit('item:collected', { item: 'raw_sample', count: 1 });
+    ctx.ui.info('เก็บตัวอย่างน้ำดิบสำเร็จ 🫙', `<p>การเก็บตัวอย่างต้องใช้ขวดที่สะอาด ระบุจุดเก็บ วันและเวลา เพื่อให้ห้องปฏิบัติการตรวจได้ถูกต้อง</p><p>ตัวอย่างนี้จะใช้ในภารกิจ "Raw Water Detective" (Phase 2)</p>${wqTable('river')}`);
+  } else {
+    ctx.ui.info('จุดเก็บตัวอย่างน้ำ', `<p>เจ้าหน้าที่จะเก็บตัวอย่างน้ำดิบจากจุดนี้เป็นประจำ เพื่อนำไปตรวจในห้องปฏิบัติการ</p><p>${ctx.state.data.quests['q01']?.state === 'completed' ? 'เธอใช้ขวดเก็บตัวอย่างไปแล้ว หรือยังไม่มีขวดในกระเป๋า' : 'ทำภารกิจ Save the River ให้สำเร็จ แล้วพี่ธาราจะให้ขวดเก็บตัวอย่างน้ำ'}</p>`);
+  }
+}

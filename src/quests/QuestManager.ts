@@ -1,0 +1,224 @@
+import { QUESTS, CURRENT_PHASE, type QuestDef, type ObjectiveDef } from '../config/quests';
+import { NPCS, AQUA } from '../config/npcs';
+import { ITEMS } from '../config/items';
+import type { GameState } from '../core/GameState';
+import type { Progression } from '../core/Progression';
+import type { Inventory } from '../inventory/Inventory';
+import type { QuestRuntime } from '../save/SaveManager';
+import { bus } from '../core/EventBus';
+
+export type DialogueAction = 'accept' | 'turnin' | 'hint' | 'close';
+export interface DialoguePlan {
+  npcId: string;
+  name: string;
+  role: string;
+  portrait: string;
+  lines: string[];
+  actions: DialogueAction[];
+  questId?: string;
+}
+
+/** ระบบภารกิจแบบขับเคลื่อนด้วยข้อมูล (data-driven) */
+export class QuestManager {
+  constructor(private state: GameState, private prog: Progression, private inv: Inventory) {
+    bus.on('item:collected', (e) => this.progressType('collect', e.item, e.count));
+    bus.on('interact', (e) => this.progressType('interact', e.tag, 1));
+    bus.on('minigame:complete', (e) => this.progressType('minigame', e.id, 1));
+  }
+
+  def(id: string) { return QUESTS.find((q) => q.id === id)!; }
+  rt(id: string): QuestRuntime {
+    let r = this.state.data.quests[id];
+    if (!r) { r = { state: 'locked', progress: {} }; this.state.data.quests[id] = r; }
+    return r;
+  }
+
+  /** ปรับสถานะภารกิจที่ปลดล็อกได้ */
+  refresh() {
+    for (const q of QUESTS) {
+      const r = this.rt(q.id);
+      if (r.state !== 'locked') continue;
+      if (q.phase > CURRENT_PHASE || !q.objectives.length) continue;
+      const ok = (q.requires ?? []).every((id) => this.rt(id).state === 'completed');
+      if (!ok) continue;
+      if (q.giver) r.state = 'available';
+      else { r.state = 'active'; } // ภารกิจย่อยที่ไม่มีผู้มอบ เริ่มทันที
+    }
+    if (!this.state.data.activeQuest || this.rt(this.state.data.activeQuest).state === 'completed') {
+      this.state.data.activeQuest = this.firstActiveMain()?.id ?? null;
+    }
+  }
+
+  firstActiveMain(): QuestDef | undefined {
+    return QUESTS.find((q) => q.kind === 'main' && ['active', 'ready'].includes(this.rt(q.id).state));
+  }
+  /** ภารกิจที่แสดงบน HUD */
+  tracked(): QuestDef | null {
+    const id = this.state.data.activeQuest;
+    if (id && ['active', 'ready'].includes(this.rt(id).state)) return this.def(id);
+    return this.firstActiveMain() ?? null;
+  }
+  nextAvailableMain(): QuestDef | undefined {
+    return QUESTS.find((q) => q.kind === 'main' && this.rt(q.id).state === 'available');
+  }
+
+  objectiveProgress(q: QuestDef, o: ObjectiveDef) { return this.rt(q.id).progress[o.id] ?? 0; }
+  objectiveDone(q: QuestDef, o: ObjectiveDef) {
+    if (o.type === 'return') return this.rt(q.id).state === 'completed';
+    return this.objectiveProgress(q, o) >= (o.count ?? 1);
+  }
+  isObjectiveDone(questId: string, objId: string) {
+    const q = this.def(questId); const o = q.objectives.find((x) => x.id === objId);
+    return !!o && this.objectiveDone(q, o);
+  }
+  currentObjective(q: QuestDef): ObjectiveDef | null {
+    return q.objectives.find((o) => !this.objectiveDone(q, o)) ?? null;
+  }
+  isActive(id: string) { return this.rt(id).state === 'active'; }
+
+  accept(id: string) {
+    const r = this.rt(id);
+    if (r.state !== 'available') return;
+    r.state = 'active';
+    this.state.data.activeQuest = id;
+    const q = this.def(id);
+    if (id === 'q01' && !this.inv.has('trash_bag')) this.inv.add('trash_bag', 1);
+    bus.emit('quest:accepted', { quest: id });
+    bus.emit('toast', { text: `รับภารกิจ: ${q.title} — ${q.titleTh}`, kind: 'info' });
+    this.checkReady(q);
+  }
+
+  private progressType(type: ObjectiveDef['type'], target: string, n: number) {
+    for (const q of QUESTS) {
+      const r = this.rt(q.id);
+      if (r.state !== 'active') continue;
+      let changed = false;
+      for (const o of q.objectives) {
+        if (o.type !== type || o.target !== target) continue;
+        const cur = r.progress[o.id] ?? 0;
+        const max = o.count ?? 1;
+        if (cur >= max) continue;
+        r.progress[o.id] = Math.min(max, cur + n);
+        changed = true;
+        if (r.progress[o.id] >= max) bus.emit('toast', { text: `✔ ${o.text} สำเร็จ`, kind: 'success' });
+      }
+      if (changed) {
+        bus.emit('quest:updated', { quest: q.id });
+        this.checkReady(q);
+      }
+    }
+  }
+
+  private checkReady(q: QuestDef) {
+    const r = this.rt(q.id);
+    if (r.state !== 'active') return;
+    const pending = q.objectives.filter((o) => o.type !== 'return' && !this.objectiveDone(q, o));
+    if (pending.length) return;
+    if (q.objectives.some((o) => o.type === 'return')) {
+      r.state = 'ready';
+      bus.emit('quest:ready', { quest: q.id });
+      const ret = q.objectives.find((o) => o.type === 'return')!;
+      bus.emit('toast', { text: `ภารกิจพร้อมส่ง: ${ret.text}`, kind: 'info' });
+    } else {
+      this.complete(q.id);
+    }
+  }
+
+  turnIn(id: string) {
+    if (this.rt(id).state !== 'ready') return;
+    this.complete(id);
+  }
+
+  private complete(id: string) {
+    const q = this.def(id);
+    const r = this.rt(id);
+    r.state = 'completed';
+    const rw = q.rewards;
+    this.prog.addXP(rw.xp);
+    this.prog.addCoins(rw.coins);
+    rw.items?.forEach((it) => this.inv.add(it.id, it.count));
+    if (id === 'q01' && this.inv.has('trash')) this.inv.remove('trash', this.inv.count('trash'));
+    if (rw.achievement) this.prog.unlock(rw.achievement);
+    if (rw.unlockZone && !this.state.data.unlockedZones.includes(rw.unlockZone)) {
+      this.state.data.unlockedZones.push(rw.unlockZone);
+      bus.emit('zone:unlocked', { zone: rw.unlockZone });
+    }
+    this.refresh();
+    const next = this.nextAvailableMain();
+    if (this.state.data.activeQuest === id || !this.state.data.activeQuest) this.state.data.activeQuest = this.firstActiveMain()?.id ?? null;
+    bus.emit('quest:completed', { quest: id });
+    if (next) bus.emit('toast', { text: `ภารกิจใหม่พร้อมแล้ว: ${next.title} (ดูเครื่องหมาย ! )`, kind: 'info' });
+  }
+
+  /** สร้างบทสนทนาตามสถานะภารกิจ */
+  dialogueFor(npcId: string): DialoguePlan {
+    const npc = NPCS.find((n) => n.id === npcId)!;
+    const base = { npcId, name: npc.name, role: npc.role, portrait: npc.portrait };
+    const quests = QUESTS.filter((q) => q.giver === npcId && q.dialogue);
+    const pick = (st: QuestRuntime['state']) => quests.find((q) => this.rt(q.id).state === st);
+    let q = pick('ready');
+    if (q) return { ...base, lines: q.dialogue!.ready, actions: ['turnin'], questId: q.id };
+    q = pick('available');
+    if (q) return { ...base, lines: q.dialogue!.offer, actions: ['accept', 'close'], questId: q.id };
+    q = pick('active');
+    if (q) return { ...base, lines: q.dialogue!.progress, actions: ['hint', 'close'], questId: q.id };
+    const allDone = QUESTS.filter((x) => x.phase === CURRENT_PHASE && x.kind === 'main').every((x) => this.rt(x.id).state === 'completed');
+    if (allDone && npc.phaseDoneLines) return { ...base, lines: npc.phaseDoneLines, actions: ['close'] };
+    q = pick('completed');
+    if (q) return { ...base, lines: q.dialogue!.done, actions: ['close'] };
+    if (quests.length) {
+      return { ...base, lines: [...npc.idleLines, 'ตอนนี้พี่ยังไม่มีงานให้ ลองไปช่วยคนอื่นที่มีเครื่องหมาย ! ก่อนนะ'], actions: ['close'] };
+    }
+    return { ...base, lines: npc.idleLines, actions: ['close'] };
+  }
+
+  /** สัญลักษณ์เหนือหัว NPC */
+  markerFor(npcId: string): '!' | '?' | '' {
+    const quests = QUESTS.filter((q) => q.giver === npcId);
+    if (quests.some((q) => this.rt(q.id).state === 'ready')) return '?';
+    if (quests.some((q) => this.rt(q.id).state === 'available')) return '!';
+    if (npcId === 'chief' && !this.state.data.talked.includes('chief')) return '!';
+    return '';
+  }
+
+  /** คำใบ้จาก Aqua */
+  hint(): string {
+    const q = this.tracked();
+    if (q) {
+      const o = this.currentObjective(q);
+      if (o) return `${q.title}: ${o.hint}`;
+    }
+    if (!this.state.data.talked.includes('chief')) return 'ไปคุยกับหัวหน้าวารีที่มีเครื่องหมาย ! ใกล้จุดเริ่มต้นก่อนนะ';
+    const n = this.nextAvailableMain();
+    if (n) {
+      const giver = NPCS.find((x) => x.id === n.giver);
+      return `ภารกิจถัดไป "${n.title}" ไปคุยกับ${giver?.name ?? ''} (${giver?.role ?? ''}) ได้เลย ดูตำแหน่งบนแผนที่ (M)`;
+    }
+    const drops = this.inv.count('water_drop');
+    if (this.rt('q03').state === 'completed') return drops < 5 ? `${AQUA.phaseDoneHint} (หยดน้ำลับ ${drops}/5)` : AQUA.phaseDoneHint;
+    return AQUA.noQuestHint;
+  }
+
+  /** ตำแหน่งเป้าหมายสำหรับแผนที่ */
+  markers(): { x: number; z: number; kind: 'objective' | 'giver' }[] {
+    const out: { x: number; z: number; kind: 'objective' | 'giver' }[] = [];
+    const q = this.tracked();
+    if (q) {
+      for (const o of q.objectives) {
+        if (this.objectiveDone(q, o)) continue;
+        if (o.type === 'return' && this.rt(q.id).state !== 'ready') continue;
+        o.markers?.forEach(([x, z], i) => {
+          if (o.type === 'collect' && this.state.isCollected(`${o.target}_${i}`)) return;
+          out.push({ x, z, kind: 'objective' });
+        });
+      }
+    }
+    for (const n of NPCS) {
+      if (n.phase > CURRENT_PHASE) continue;
+      if (this.markerFor(n.id) === '!') out.push({ x: n.x, z: n.z, kind: 'giver' });
+    }
+    return out;
+  }
+
+  itemName(id: string) { return ITEMS[id]?.name ?? id; }
+}

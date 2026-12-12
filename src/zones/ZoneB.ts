@@ -1,0 +1,259 @@
+import * as THREE from 'three';
+import { CANAL, SUMP, BRIDGES, ZONE_FENCE_X } from '../config/worldLayout';
+import { HIDDEN_DROPS } from '../config/quests';
+import { GRAPHICS_PRESETS } from '../config/settings';
+import { StaticBuilder } from '../world/StaticBuilder';
+import { terrainHeight } from '../world/Terrain';
+import { createSign, createForest, createGrass } from '../world/Props';
+import { building, bench, lampPost, signColliders } from './buildings';
+import { scatterTrees, scatterSimple } from './common';
+import { wqTable } from './ZoneA';
+import type { ZoneContext } from './ZoneContext';
+import { bus } from '../core/EventBus';
+
+const PUMP_X = [100, 105, 110];
+const PUMP_Z = 14;
+const HEADER_Y = 3.4;
+const HEADER_Z = 17.5;
+
+/** Zone B: การส่งน้ำดิบ — คลองส่งน้ำ อาคารควบคุมประตูน้ำ สถานีสูบน้ำดิบ สะพาน */
+export function buildZoneB(ctx: ZoneContext) {
+  const { scene, col, water, inter, state, quests } = ctx;
+  const sb = new StaticBuilder();
+  const preset = GRAPHICS_PRESETS[ctx.quality];
+  const signs: THREE.Object3D[] = [];
+  const h = terrainHeight;
+  const gateOpen = () => state.flag('gate_open');
+  const pumpRunning = () => state.flag('pump_running');
+
+  /* ---------- คลองส่งน้ำดิบ ---------- */
+  const hw = CANAL.halfWidth;
+  for (const s of [-1, 1]) {
+    sb.box(CANAL.x1 - CANAL.x0 + 1, 2.9, 0.7, '#cfd8dc', (CANAL.x0 + CANAL.x1) / 2, -2.6, s * (hw + 0.45));
+    // ราวกันตก (เว้นช่วงสะพาน)
+    for (let x = CANAL.x0 + 4; x <= CANAL.x1; x += 3) {
+      if (x > 46 && x < 54) continue;
+      sb.box(0.12, 1.0, 0.12, '#eceff1', x, 0.3, s * (hw + 0.6));
+    }
+    for (const [a, b] of [[CANAL.x0 + 4, 46], [54, CANAL.x1]]) sb.box(b - a, 0.1, 0.12, '#eceff1', (a + b) / 2, 1.2, s * (hw + 0.6));
+  }
+  water.addPlane(CANAL.x0 - 1, CANAL.x1, -hw, hw, -0.8, '#3a8fd4', 0.12, 0);
+  const canalArrows = water.addFlowArrows([[CANAL.x0 + 4, 0], [CANAL.x1 - 1, 0]], -0.74, 8, 2.4, 1.2);
+  // เครื่องหมายระดับน้ำ
+  for (let x = 20; x < CANAL.x1; x += 25) sb.box(0.2, 2.6, 0.08, '#ffeb3b', x, -2.4, hw - 0.02);
+
+  /* ---------- ประตูน้ำ (Sluice gate) ที่ปากคลอง ---------- */
+  const gx = 6;
+  for (const s of [-1, 1]) sb.box(2, 7, 1.6, '#b0bec5', gx, -2.6, s * (hw + 0.6));
+  sb.box(2.4, 0.8, hw * 2 + 3.2, '#90a4ae', gx, 4.4, 0);
+  sb.box(1.2, 1.2, 1.2, '#1565c0', gx, 5.2, 0);
+  const gatePanel = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.4, hw * 2 + 0.4), new THREE.MeshStandardMaterial({ color: '#455a64', metalness: 0.5, roughness: 0.4 }));
+  gatePanel.castShadow = true;
+  scene.add(gatePanel);
+  const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 6), new THREE.MeshStandardMaterial({ color: '#cfd8dc', metalness: 0.7 }));
+  screw.position.set(gx, 3.2, 0);
+  scene.add(screw);
+  let gateY = gateOpen() ? 3.0 : -1.2;
+  ctx.animators.push((dt) => {
+    const target = gateOpen() ? 3.0 : -1.2;
+    gateY += (target - gateY) * (1 - Math.exp(-dt * 1.2));
+    gatePanel.position.set(gx, gateY, 0);
+    screw.rotation.y += Math.abs(target - gateY) > 0.05 ? dt * 6 : 0;
+    canalArrows.mesh.visible = gateOpen();
+  });
+
+  /* ---------- อาคารควบคุมประตูน้ำ ---------- */
+  building(sb, col, { x: 20, z: 10, w: 10, d: 6, h: 4, wall: '#fff3e0', roof: '#ef6c00', door: 's', roofType: 'flat' });
+  sb.cyl(0.06, 4, '#90a4ae', 23.5, 4.35, 9, 6);
+  sb.box(0.8, 0.5, 0.8, '#eceff1', 17, 4.35, 9);
+  // แผงควบคุมจำลอง (minigame Quest 02)
+  sb.box(2.2, 1.1, 0.9, '#37474f', 11, 0, 10);
+  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', 11, 1.4, 10.1, 0.5, 0, 0, 2.0, 0.08, 0.9);
+  const panelScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.7), new THREE.MeshBasicMaterial({ color: '#00e5ff' }));
+  panelScreen.rotation.set(-Math.PI / 2 + 0.5, 0, 0);
+  panelScreen.position.set(11, 1.45, 10.13);
+  scene.add(panelScreen);
+  col.addBox(9.9, -1, 9.5, 12.1, 1.5, 10.5);
+  ctx.animators.push((_, t) => {
+    (panelScreen.material as THREE.MeshBasicMaterial).color.set(gateOpen() ? '#69f0ae' : (Math.sin(t * 4) > 0 ? '#ffca28' : '#ff7043'));
+  });
+  signs.push(createSign(sb, 'อาคารควบคุมประตูน้ำ', 'Water Gate Control (จำลอง)', 27.5, 0, 15.5, -0.3, { bg: '#ef6c00', w: 3.6 }));
+  signs.push(createSign(sb, 'คลองส่งน้ำดิบ', 'Raw Water Canal ➜ ไหลไปทางตะวันออก', 30, 0, 6.6, 0, { bg: '#1565c0', w: 3.8, postH: 1.2 }));
+  inter.add({
+    id: 'gate_panel', tag: 'gate_panel', pos: new THREE.Vector3(11, 0, 11.2), radius: 2.6, priority: 1,
+    label: () => (quests.isActive('q02') && !quests.isObjectiveDone('q02', 'puzzle') ? 'ใช้แผงควบคุมประตูน้ำ (เริ่มปริศนา)' : 'ดูแผงควบคุมประตูน้ำ'),
+    onInteract: () => {
+      if (quests.isActive('q02') && !quests.isObjectiveDone('q02', 'puzzle')) { ctx.ui.minigame('flow_puzzle'); return; }
+      ctx.ui.info('ประตูน้ำ (Sluice Gate)', `<p>ประตูน้ำเป็นบานที่ยกขึ้น-ลงได้ ใช้ <b>ควบคุมปริมาณน้ำ</b> ที่ไหลจากแม่น้ำเข้าสู่คลองส่งน้ำดิบ</p><p>สถานะตอนนี้: <b>${gateOpen() ? '🟢 เปิด น้ำไหลเข้าคลอง' : '🟠 ปิด / รอการตั้งค่าเส้นทาง'}</b></p>${!gateOpen() && !quests.isActive('q02') ? '<p>💡 ไปคุยกับช่างสมชายเพื่อรับภารกิจก่อนนะ</p>' : ''}${wqTable('canal')}`);
+    },
+  });
+  ctx.npcs.spawn('somchai');
+  bench(sb, col, 26, h(26, 18.5), 18.5, 0);
+  for (const [x, z] of [[20, 27.5], [60, 23.5], [100, 27]] as [number, number][]) lampPost(sb, col, x, h(x, z), z);
+
+  /* ---------- สะพานข้ามคลอง ---------- */
+  const br = BRIDGES[1];
+  const bcx = (br.x0 + br.x1) / 2;
+  sb.box(br.x1 - br.x0, 1.0, br.z1 - br.z0, '#b0bec5', bcx, br.deck - 1.0, 0);
+  for (const x of [br.x0 + 0.1, br.x1 - 0.1]) {
+    for (let z = br.z0; z <= br.z1; z += 1.75) sb.box(0.14, 1.1, 0.14, '#1e88e5', x, br.deck, z);
+    sb.box(0.14, 0.12, br.z1 - br.z0, '#1e88e5', x, br.deck + 1.0, 0);
+    col.addBox(x - 0.15, br.deck, br.z0, x + 0.15, br.deck + 1.3, br.z1);
+  }
+  col.addBox(br.x0, -4, br.z0, br.x1, br.deck, br.z1);
+  signs.push(createSign(sb, 'สะพานข้ามคลอง', 'เส้นทางเดินสำรวจ', br.x0 - 2.5, h(br.x0 - 2.5, 9), 9, 0.3, { bg: '#0277bd', w: 3, h: 1.3 }));
+
+  /* ---------- บ่อสูบและตะแกรงดักขยะ ---------- */
+  for (const s of [-1, 1]) sb.box(SUMP.x1 - SUMP.x0 + 1, 3.2, 0.7, '#cfd8dc', (SUMP.x0 + SUMP.x1) / 2, -2.9, s * (SUMP.z1 + 0.35));
+  sb.box(0.7, 3.2, SUMP.z1 * 2 + 1.4, '#cfd8dc', SUMP.x1 + 0.35, -2.9, 0);
+  water.addPlane(SUMP.x0 - 0.2, SUMP.x1, SUMP.z0, SUMP.z1, -0.9, '#3584c9', 0.02, 0);
+  for (let z = -hw + 0.3; z < hw; z += 0.45) sb.box(0.08, 3.6, 0.08, '#607d8b', SUMP.x0, -2.6, z);
+  sb.box(0.3, 0.3, hw * 2 + 1, '#455a64', SUMP.x0, 1.0, 0);
+  for (const s of [-1, 1]) sb.box(0.5, 3.8, 0.5, '#90a4ae', SUMP.x0, -2.6, s * (hw + 0.5));
+
+  /* ---------- อาคารสถานีสูบน้ำ (โถงเปิดโล่ง) ---------- */
+  const hx0 = 95, hx1 = 115, hz0 = 7.5, hz1 = 23;
+  const hcx = (hx0 + hx1) / 2, hcz = (hz0 + hz1) / 2;
+  sb.box(hx1 - hx0, 0.9, hz1 - hz0, '#cfd8dc', hcx, -0.6, hcz);
+  col.addBox(hx0, -2, hz0, hx1, 0.3, hz1);
+  for (const x of [hx0 + 0.5, hcx, hx1 - 0.5]) for (const z of [hz0 + 0.5, hz1 - 0.5]) {
+    sb.cyl(0.35, 6, '#eceff1', x, 0.3, z, 10);
+    col.addCyl(x, z, 0.4, 0, 7);
+  }
+  sb.box(hx1 - hx0 + 1.5, 0.5, hz1 - hz0 + 1.5, '#0277bd', hcx, 6.3, hcz);
+  sb.gableRoof(hx1 - hx0 + 2, hz1 - hz0 + 2.5, 2.4, '#0288d1', hcx, 6.8, hcz);
+  // ราวกันตกด้านเหนือ (ติดบ่อสูบ) และผนังเตี้ยด้านตะวันออก/ใต้
+  sb.box(hx1 - hx0, 0.1, 0.1, '#ffca28', hcx, 1.3, hz0 + 0.15);
+  for (let x = hx0 + 1; x < hx1; x += 2) sb.box(0.1, 1.05, 0.1, '#ffca28', x, 0.3, hz0 + 0.15);
+  col.addBox(hx0, 0.3, hz0 - 0.2, hx1, 1.6, hz0 + 0.35);
+  sb.box(0.4, 1.4, hz1 - hz0, '#90caf9', hx1 - 0.2, 0.3, hcz);
+  col.addBox(hx1 - 0.4, 0.3, hz0, hx1, 1.7, hz1);
+  sb.box(hx1 - hx0 - 6, 1.4, 0.4, '#90caf9', hcx + 3, 0.3, hz1 - 0.2);
+  col.addBox(hx0 + 6, 0.3, hz1 - 0.4, hx1, 1.7, hz1);
+  // แถบทางเดินสีเหลือง
+  sb.box(hx1 - hx0 - 2, 0.02, 0.15, '#ffeb3b', hcx, 0.3, 11.6);
+  sb.box(hx1 - hx0 - 2, 0.02, 0.15, '#ffeb3b', hcx, 0.3, 16.6);
+
+  // เครื่องสูบน้ำ 3 ชุด
+  const shafts: THREE.Mesh[] = [];
+  const lights: THREE.MeshBasicMaterial[] = [];
+  const shaftGeo = new THREE.BoxGeometry(0.9, 0.18, 0.18);
+  const shaftMat = new THREE.MeshStandardMaterial({ color: '#ffca28' });
+  for (const px of PUMP_X) {
+    sb.box(2.2, 0.4, 2.2, '#78909c', px, 0.3, PUMP_Z);
+    sb.add(new THREE.CylinderGeometry(1, 1, 1, 12), '#1e88e5', px, 1.25, PUMP_Z, Math.PI / 2, 0, 0, 0.75, 1.0, 0.75);
+    sb.cyl(0.55, 1.6, '#1565c0', px, 1.6, PUMP_Z, 12);
+    sb.cyl(0.6, 0.15, '#0d47a1', px, 3.2, PUMP_Z, 12);
+    // ท่อดูด (ลงบ่อสูบ)
+    sb.pipe(0.28, 9, '#546e7a', px, 1.25, PUMP_Z - 5, 'z');
+    sb.cyl(0.28, 3.6, '#546e7a', px, -2.4, PUMP_Z - 9.4, 10);
+    sb.add(new THREE.TorusGeometry(1, 1, 6, 12), '#e53935', px + 0.45, 1.25, PUMP_Z - 3, 0, Math.PI / 2, 0, 0.35, 0.35, 0.05);
+    // ท่อจ่ายขึ้นไปยังท่อรวม
+    sb.pipe(0.25, HEADER_Z - PUMP_Z, '#455a64', px, 1.25, (PUMP_Z + HEADER_Z) / 2, 'z');
+    sb.cyl(0.25, HEADER_Y - 1.25, '#455a64', px, 1.25, HEADER_Z, 10);
+    sb.add(new THREE.TorusGeometry(1, 1, 6, 12), '#43a047', px + 0.35, 2.2, HEADER_Z, 0, Math.PI / 2, 0, 0.3, 0.3, 0.05);
+    col.addCyl(px, PUMP_Z, 1.2, 0, 3.4);
+    col.addBox(px - 0.32, 0.9, hz0, px + 0.32, 1.6, PUMP_Z);
+    col.addBox(px - 0.3, 0.9, PUMP_Z, px + 0.3, 1.6, HEADER_Z);
+    col.addCyl(px, HEADER_Z, 0.35, 0, 3.4);
+    const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+    shaft.position.set(px, 3.45, PUMP_Z);
+    scene.add(shaft);
+    shafts.push(shaft);
+    const lm = new THREE.MeshBasicMaterial({ color: '#e53935' });
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lm);
+    light.position.set(px, 2.6, PUMP_Z + 0.6);
+    scene.add(light);
+    lights.push(lm);
+  }
+  // ท่อรวม (header) ออกไปทางตะวันออก → โรงงานผลิตน้ำ
+  sb.pipe(0.45, 30, '#37474f', 112, HEADER_Y, HEADER_Z, 'x');
+  for (const x of [118, 122]) { sb.box(0.5, HEADER_Y - 0.4, 0.5, '#90a4ae', x, 0, HEADER_Z); col.addCyl(x, HEADER_Z, 0.35, -1, HEADER_Y); }
+  const pipeArrows = water.addFlowArrows([[98, HEADER_Z], [127, HEADER_Z]], HEADER_Y + 0.5, 3, 3, 0.45);
+  signs.push(createSign(sb, '➜ โรงงานผลิตน้ำ (Zone C)', 'เปิดใน Phase 2', 119, h(119, 24.5), 24.5, 0, { bg: '#546e7a', w: 3.6 }));
+
+  // แผงควบคุมเครื่องสูบน้ำ (minigame Quest 03)
+  sb.box(2.6, 1.3, 0.8, '#eceff1', 108, 0.3, 20.8);
+  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', 108, 1.75, 20.45, -0.5, 0, 0, 2.3, 0.08, 0.7);
+  col.addBox(106.7, 0, 20.4, 109.3, 1.8, 21.2);
+  const pumpScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.55), new THREE.MeshBasicMaterial({ color: '#ff7043' }));
+  pumpScreen.rotation.set(-Math.PI / 2 - 0.5, 0, 0);
+  pumpScreen.position.set(108, 1.8, 20.42);
+  scene.add(pumpScreen);
+
+  ctx.animators.push((dt, t) => {
+    const on = pumpRunning();
+    shafts.forEach((s, i) => { if (on) s.rotation.y += dt * (14 + i); });
+    lights.forEach((m) => m.color.set(on ? '#00e676' : (Math.sin(t * 3) > 0 ? '#e53935' : '#b71c1c')));
+    pipeArrows.mesh.visible = on;
+    (pumpScreen.material as THREE.MeshBasicMaterial).color.set(on ? '#69f0ae' : '#ff7043');
+  });
+
+  signs.push(createSign(sb, 'สถานีสูบน้ำดิบ', 'Raw Water Pumping Station', 91, h(91, 25), 25, 0.2, { bg: '#0277bd', w: 3.6 }));
+  ctx.npcs.spawn('nathee');
+
+  // จุดความรู้ 3 จุด (Quest 03)
+  const infoPoints: { id: string; x: number; z: number; title: string; html: string }[] = [
+    { id: 'rack', x: 97.5, z: 9.2, title: 'ตะแกรงดักขยะ (Screen)', html: '<p>ตะแกรงเหล็กหน้าบ่อสูบช่วย <b>ดักเศษไม้ ใบไม้ และขยะชิ้นใหญ่</b> ไม่ให้ไหลเข้าไปในเครื่องสูบน้ำ เพราะอาจทำให้ใบพัดเสียหายหรืออุดตันได้</p><p>เจ้าหน้าที่ต้องคอยทำความสะอาดตะแกรงเป็นประจำ</p>' },
+    { id: 'sump', x: 106, z: 9.2, title: 'บ่อสูบ (Sump / Wet Well)', html: `<p>บ่อสูบเป็นที่พักน้ำดิบก่อนถูกสูบ ต้องมี <b>ระดับน้ำเพียงพอ</b> เพื่อไม่ให้ปั๊มดูดอากาศเข้าไป ซึ่งอาจทำให้ปั๊มเสียหาย</p>${wqTable('canal')}` },
+    { id: 'pump', x: 102.5, z: 11.2, title: 'เครื่องสูบน้ำ (Pump)', html: '<p>มอเตอร์ไฟฟ้าหมุนใบพัดในตัวปั๊ม ทำให้น้ำมี <b>แรงดันสูงขึ้น</b> จึงส่งน้ำไปตามท่อได้ไกลถึงโรงงานผลิตน้ำ</p><p>ท่อ <b>ด้านดูด</b> ต่อจากบ่อสูบ ส่วนท่อ <b>ด้านจ่าย</b> ส่งน้ำออกไป แต่ละด้านมีวาล์วไว้เปิด-ปิด</p><p>💡 การสูบน้ำไม่ได้ทำให้น้ำสะอาดขึ้น เพียงแค่ย้ายน้ำไปยังที่ที่ต้องการ</p>' },
+  ];
+  for (const ip of infoPoints) {
+    sb.box(0.12, 1.1, 0.12, '#90a4ae', ip.x, 0.3, ip.z);
+    sb.add(new THREE.BoxGeometry(1, 1, 1), '#29b6f6', ip.x, 1.55, ip.z, -0.4, 0, 0, 0.9, 0.6, 0.06);
+    inter.add({
+      id: `info_${ip.id}`, tag: 'pump_info', pos: new THREE.Vector3(ip.x, 0.3, ip.z + 0.8), radius: 2.2, priority: 1,
+      label: () => `อ่านจุดความรู้: ${ip.title}`,
+      onInteract: () => {
+        ctx.ui.info(ip.title, ip.html);
+        const flag = `q03_info_${ip.id}`;
+        if (quests.isActive('q03') && !state.flag(flag)) {
+          state.setFlag(flag);
+          bus.emit('interact', { tag: 'pump_info', id: ip.id });
+        }
+      },
+    });
+  }
+  inter.add({
+    id: 'pump_panel', tag: 'pump_panel', pos: new THREE.Vector3(108, 0.3, 19.6), radius: 2.4, priority: 1,
+    label: () => (pumpRunning() ? 'ดูสถานะเครื่องสูบน้ำ' : 'ใช้แผงควบคุมเครื่องสูบน้ำ'),
+    onInteract: () => {
+      if (pumpRunning()) {
+        ctx.ui.info('สถานะเครื่องสูบน้ำ (จำลอง)', `<p>🟢 เครื่องสูบน้ำทำงานปกติ กำลังส่งน้ำดิบไปยังโรงงานผลิตน้ำ</p>${wqTable('pumped')}`);
+        return;
+      }
+      if (!quests.isActive('q03')) {
+        ctx.ui.aqua(state.data.quests['q03']?.state === 'available' ? 'คุยกับวิศวกรนทีหน้าสถานีเพื่อรับภารกิจก่อนนะ' : 'แผงนี้ต้องใช้บัตรผ่าน ทำภารกิจของช่างสมชายให้เสร็จก่อนนะ');
+        return;
+      }
+      if (!quests.isObjectiveDone('q03', 'explore')) {
+        ctx.ui.aqua('ก่อนเปิดเครื่อง ไปอ่านจุดความรู้สีฟ้าให้ครบ 3 จุดก่อนนะ จะได้รู้ว่าแต่ละส่วนทำงานยังไง');
+        return;
+      }
+      ctx.ui.minigame('pump_panel');
+    },
+  });
+
+  /* ---------- สุดถนน: ทางไป Zone C ---------- */
+  sb.box(0.4, 1.2, 8, '#e53935', 121, h(121, 32), 32);
+  for (let z = 28.5; z < 36; z += 1.4) sb.box(0.42, 0.3, 0.7, '#ffffff', 121, h(121, z) + 0.6, z);
+  signs.push(createSign(sb, 'Zone C: โรงงานผลิตน้ำ', 'กำลังก่อสร้าง • เปิดใน Phase 2', 118, h(118, 37.5), 37.5, -0.5, { bg: '#f57c00', w: 3.6 }));
+  signs.push(createSign(sb, 'Zone B: การส่งน้ำดิบ', 'Raw Water Transportation', ZONE_FENCE_X + 6, h(ZONE_FENCE_X + 6, 30), 30.5, -0.2, { bg: '#1565c0', w: 3.6 }));
+
+  /* ---------- หยดน้ำลับ / ต้นไม้ / หญ้า ---------- */
+  HIDDEN_DROPS.forEach(([x, z], i) => { if (x >= ZONE_FENCE_X) ctx.collectibles.addDrop(i, x, h(x, z), z); });
+  const d = preset.treeDensity;
+  const trees = [
+    ...scatterTrees(col, 31, { x0: ZONE_FENCE_X + 3, x1: 122, z0: -56, z1: -8 }, Math.round(60 * d), 0.35, 0.25),
+    ...scatterTrees(col, 32, { x0: ZONE_FENCE_X + 3, x1: 122, z0: 36, z1: 72 }, Math.round(40 * d), 0.2, 0.3),
+    ...scatterTrees(col, 33, { x0: 30, x1: 76, z0: 8, z1: 22 }, Math.round(12 * d), 0.1, 0.4),
+  ];
+  scene.add(createForest(trees));
+  const grass = scatterSimple(41, { x0: ZONE_FENCE_X + 1, x1: 122, z0: -56, z1: 72 }, Math.round(600 * preset.grass));
+  scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.3 }))));
+
+  const mesh = sb.build('zoneB_static');
+  if (mesh) scene.add(mesh);
+  signs.forEach((s) => scene.add(s));
+  signColliders(col, signs);
+}

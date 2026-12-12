@@ -1,0 +1,515 @@
+import * as THREE from 'three';
+import { World } from '../world/World';
+import { CollisionWorld } from '../physics/Collision';
+import { terrainHeight } from '../world/Terrain';
+import { WaterSystem } from '../world/Water';
+import { Input } from './Input';
+import { GameState } from './GameState';
+import { Progression } from './Progression';
+import { InteractionSystem } from './Interactions';
+import { bus } from './EventBus';
+import { clamp, distToPolyline, isTouchDevice } from './math';
+import { Inventory } from '../inventory/Inventory';
+import { QuestManager } from '../quests/QuestManager';
+import { NPCManager } from '../npc/NPCManager';
+import { Aqua } from '../npc/Aqua';
+import { PlayerController } from '../player/PlayerController';
+import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { CollectibleSystem } from '../world/Collectibles';
+import { Checkpoints } from '../world/Checkpoints';
+import { ZoneManager } from '../zones/ZoneManager';
+import type { ZoneContext } from '../zones/ZoneContext';
+import { collectSample, wqTable } from '../zones/ZoneA';
+import { WaterQualitySim } from '../simulation/WaterQualitySim';
+import { AudioManager } from '../audio/AudioManager';
+import { SaveManager } from '../save/SaveManager';
+import { HUD, type HUDData } from '../ui/HUD';
+import { DialogueBox } from '../ui/DialogueBox';
+import { LoadingScreen } from '../ui/LoadingScreen';
+import { MainMenu, openPauseMenu, openSettings, openHowToPlay } from '../ui/Menus';
+import { openQuestPanel } from '../ui/QuestPanel';
+import { openInventoryPanel } from '../ui/InventoryPanel';
+import { openMapPanel } from '../ui/MapPanel';
+import { openCompletionScreen } from '../ui/CompletionScreen';
+import { MobileControls } from '../ui/MobileControls';
+import { openModal, anyModalOpen, closeTopModal } from '../ui/Modal';
+import { el, uiRoot } from '../ui/dom';
+import type { MapDynamic } from '../ui/MapRenderer';
+import { openFlowPuzzle } from '../minigames/FlowPuzzle';
+import { openPumpPanel } from '../minigames/PumpPanel';
+import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X } from '../config/worldLayout';
+import { NPCS, AQUA } from '../config/npcs';
+import { ACHIEVEMENTS } from '../config/achievements';
+import { ITEMS } from '../config/items';
+import { QUESTS, PHASE1_FINAL_QUEST } from '../config/quests';
+import { LEVELS } from '../config/levels';
+import { WQ_PARAMS } from '../config/waterQuality';
+import type { GameSettings } from '../config/settings';
+import { setLanguage } from '../localization/i18n';
+
+type Mode = 'loading' | 'menu' | 'playing';
+const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/** ตัวควบคุมเกมหลัก: เชื่อมทุกระบบเข้าด้วยกัน */
+export class Game {
+  mode: Mode = 'loading';
+  settings: GameSettings = SaveManager.loadSettings();
+  world!: World;
+  input!: Input;
+  col = new CollisionWorld(terrainHeight);
+  water = new WaterSystem();
+  state = new GameState();
+  prog = new Progression(this.state);
+  inv = new Inventory(this.state);
+  quests = new QuestManager(this.state, this.prog, this.inv);
+  inter = new InteractionSystem();
+  audio = new AudioManager();
+  wq = new WaterQualitySim(this.state);
+  npcs!: NPCManager;
+  aqua!: Aqua;
+  player!: PlayerController;
+  cam!: ThirdPersonCamera;
+  collectibles!: CollectibleSystem;
+  checkpoints!: Checkpoints;
+  zones!: ZoneManager;
+  ctx!: ZoneContext;
+  hud!: HUD;
+  dialogue!: DialogueBox;
+  menu!: MainMenu;
+  mobile: MobileControls | null = null;
+  private animators: ((dt: number, t: number) => void)[] = [];
+  private clock = new THREE.Timer();
+  private respawning = false;
+  private fade = el('div', 'fade');
+  private elapsed = 0;
+  private menuAngle = 0;
+  private completionShown = false;
+
+  async start() {
+    const touch = isTouchDevice() && matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('touch', touch);
+    setLanguage(this.settings.language);
+    const loading = new LoadingScreen();
+    loading.progress(0.05, 'กำลังโหลดฟอนต์ภาษาไทย...');
+    try { await Promise.race([document.fonts.load('700 32px Kanit'), new Promise((r) => setTimeout(r, 2500))]); } catch { /* ใช้ฟอนต์สำรอง */ }
+    await nextFrame();
+
+    const canvas = document.getElementById('game') as HTMLCanvasElement;
+    this.world = new World(canvas, this.settings.graphics);
+    this.world.scene.add(this.water.group);
+    this.input = new Input(canvas);
+    uiRoot().appendChild(this.fade);
+    loading.progress(0.15, 'กำลังสร้างระบบเกม...');
+    await nextFrame();
+
+    const scene = this.world.scene;
+    this.npcs = new NPCManager(scene, this.col, this.inter, this.quests);
+    this.collectibles = new CollectibleSystem(scene, this.inter, this.state, this.inv);
+    this.ctx = {
+      scene, col: this.col, water: this.water, inter: this.inter, state: this.state, npcs: this.npcs, quests: this.quests,
+      inv: this.inv, collectibles: this.collectibles, quality: this.settings.graphics, animators: this.animators,
+      ui: {
+        info: (title, html) => this.info(title, html),
+        minigame: (id) => this.openMinigame(id),
+        aqua: (text) => this.aqua.say(text),
+        toast: (text, kind) => this.hud.toast(text, kind),
+      },
+    };
+    this.zones = new ZoneManager(this.ctx);
+    loading.progress(0.3, 'กำลังสร้างภูมิประเทศ แม่น้ำ และเขื่อน...');
+    await nextFrame();
+    this.zones.buildInitial();
+    loading.progress(0.65, 'กำลังสร้างตัวละครและ NPC...');
+    await nextFrame();
+
+    this.player = new PlayerController(scene, this.col, this.input);
+    this.cam = new ThirdPersonCamera(this.world.camera, this.col);
+    this.aqua = new Aqua(scene);
+    this.checkpoints = new Checkpoints(scene, terrainHeight, this.state);
+    this.player.onFootstep = (run) => this.audio.play(run ? 'stepRun' : 'step');
+    this.player.onJump = () => this.audio.play('jump');
+    this.player.onLand = () => this.audio.play('land');
+    this.player.onFell = () => this.respawn('ระวังนะ! ห้ามลงไปในน้ำ ฉันพาเธอกลับมาที่ Checkpoint แล้ว');
+    this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
+    this.npcs.onTalk = (id) => this.talkTo(id);
+    this.collectibles.onCollect = (k) => this.audio.play(k === 'drop' ? 'drop' : 'pickup');
+    this.zones.onZoneLoaded = (id) => { if (this.mode === 'playing' && id !== 'A') this.hud?.toast(`โหลดพื้นที่ Zone ${id} แล้ว`); };
+
+    loading.progress(0.85, 'กำลังเตรียมหน้าจอ...');
+    await nextFrame();
+    this.hud = new HUD();
+    this.hud.show(false);
+    this.hud.onButton = (b) => this.onHudButton(b);
+    this.hud.onSelectSlot = (i) => { this.inv.selected = i; this.audio.play('ui'); };
+    this.dialogue = new DialogueBox();
+    this.dialogue.getHint = (plan) => {
+      if (plan.questId) { const q = this.quests.def(plan.questId); const o = this.quests.currentObjective(q); if (o) return o.hint; }
+      return this.quests.hint();
+    };
+    this.dialogue.getQuest = (id) => this.quests.def(id);
+    this.dialogue.sfx = () => this.audio.play('ui');
+    this.dialogue.onClose = () => this.npcs.setTalking(null);
+    this.dialogue.onAction = (a, plan) => {
+      if (a === 'accept' && plan.questId) { this.quests.accept(plan.questId); this.audio.play('accept'); this.saveGame('accept'); this.aqua.say(this.quests.hint(), 8); }
+      if (a === 'turnin' && plan.questId) this.quests.turnIn(plan.questId);
+    };
+    if (document.body.classList.contains('touch')) this.mobile = new MobileControls(this.input, canvas);
+    this.mobile?.show(false);
+    this.menu = new MainMenu();
+    this.menu.settings = this.settings;
+    this.menu.hasSave = () => SaveManager.hasSave();
+    this.menu.onNew = () => this.newGame();
+    this.menu.onContinue = () => this.continueGame();
+    this.menu.onSettings = () => openSettings(this.settings, (s) => this.applySettings(s));
+    this.menu.onLangChange = () => this.applySettings(this.settings);
+    this.bindEvents();
+    this.applySettings(this.settings);
+
+    loading.progress(1, 'พร้อมแล้ว!');
+    await nextFrame();
+    loading.hide();
+    this.showMenu();
+    this.world.renderer.setAnimationLoop(() => this.frame());
+    // เปิดให้ทดสอบผ่าน console ได้
+    (window as unknown as { mwa: Game }).mwa = this;
+  }
+
+  /* ---------------------------- โหมดเกม ---------------------------- */
+  showMenu() {
+    this.mode = 'menu';
+    this.hud.show(false);
+    this.mobile?.show(false);
+    this.dialogue.close();
+    this.aqua.hideBubble();
+    this.input.releasePointer();
+    this.menu.show();
+  }
+
+  private beginPlay() {
+    this.audio.init();
+    this.applySettings(this.settings);
+    this.menu.hide();
+    this.mode = 'playing';
+    this.hud.show(true);
+    this.mobile?.show(true);
+    this.completionShown = this.quests.rt(PHASE1_FINAL_QUEST).state === 'completed';
+    this.clock.update();
+  }
+
+  newGame() {
+    SaveManager.clear();
+    this.state.reset();
+    this.quests.refresh();
+    this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
+    this.cam.yaw = SPAWN.yaw + Math.PI; this.cam.pitch = 0.3; this.cam.snap();
+    this.aqua.place(this.player.pos);
+    this.beginPlay();
+    this.saveGame('new');
+    let i = 0;
+    const next = () => { if (i < AQUA.greeting.length && this.mode === 'playing') { this.aqua.say(AQUA.greeting[i++], 5.5); setTimeout(next, 5600); } };
+    setTimeout(next, 600);
+  }
+
+  continueGame() {
+    const d = SaveManager.load();
+    if (!d) { this.newGame(); return; }
+    this.state.reset(d);
+    this.quests.refresh();
+    if (d.unlockedZones.includes('B') || CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone === 'B') this.zones.ensure('B');
+    this.placeAtCheckpoint();
+    this.beginPlay();
+    this.aqua.say(`ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, 7);
+  }
+
+  private placeAtCheckpoint() {
+    const cp = this.checkpoints.get(this.state.data.checkpoint);
+    this.zones.ensure(cp.zone);
+    this.player.teleport(cp.x + 2.2, cp.z + 0.5, this.player.facing);
+    this.cam.yaw = this.player.facing + Math.PI;
+    this.cam.snap();
+    this.aqua.place(this.player.pos);
+  }
+
+  respawn(msg: string) {
+    if (this.respawning) return;
+    this.respawning = true;
+    this.fade.classList.add('on');
+    setTimeout(() => {
+      this.placeAtCheckpoint();
+      this.fade.classList.remove('on');
+      this.respawning = false;
+      this.aqua.say(msg, 5);
+    }, 380);
+  }
+
+  saveGame(reason: string) {
+    const ok = SaveManager.save(this.state.data);
+    if (!ok && reason === 'manual') this.hud.toast('บันทึกไม่สำเร็จ (เบราว์เซอร์ไม่อนุญาต LocalStorage)', 'warn');
+    if (ok && reason === 'manual') this.hud.toast('💾 บันทึกเกมแล้ว', 'success');
+    return ok;
+  }
+
+  applySettings(s: GameSettings) {
+    this.settings = s;
+    SaveManager.saveSettings(s);
+    this.audio.volumes = { master: s.master, music: s.music, sfx: s.sfx, muted: s.muted };
+    this.audio.applyVolumes();
+    if (this.world.quality !== s.graphics) this.world.applyQuality(s.graphics);
+    if (this.cam) { this.cam.sensitivity = s.mouseSensitivity; this.cam.invertY = s.invertY; }
+    setLanguage(s.language);
+  }
+
+  /* ---------------------------- เหตุการณ์ ---------------------------- */
+  private bindEvents() {
+    bus.on('toast', (e) => this.hud.toast(e.text, e.kind));
+    bus.on('checkpoint', (e) => {
+      const cp = CHECKPOINTS.find((c) => c.id === e.id)!;
+      this.audio.play('checkpoint');
+      if (this.state.data.visitedCheckpoints.length >= CHECKPOINTS.length) this.prog.unlock('explorer');
+      const ok = this.saveGame('checkpoint');
+      this.hud.toast(`🚩 Checkpoint: ${cp.name}${ok ? ' • บันทึกเกมแล้ว' : ''}`, 'success');
+    });
+    bus.on('quest:completed', (e) => {
+      const q = this.quests.def(e.quest);
+      this.audio.play('quest');
+      this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${q.rewards.xp} XP • 💧 +${q.rewards.coins}`);
+      this.saveGame('quest');
+      if (e.quest === PHASE1_FINAL_QUEST && !this.completionShown) {
+        this.completionShown = true;
+        setTimeout(() => this.showCompletion(), 2600);
+      } else {
+        setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
+      }
+    });
+    bus.on('quest:ready', () => this.audio.play('success'));
+    bus.on('quest:updated', () => this.saveGame('progress'));
+    bus.on('level:up', (e) => {
+      const lv = LEVELS.find((l) => l.level === e.level)!;
+      this.audio.play('levelup');
+      this.hud.banner(`เลเวลอัป! Lv.${lv.level}`, `${lv.title} • ${lv.titleTh}`);
+    });
+    bus.on('achievement', (e) => {
+      const a = ACHIEVEMENTS.find((x) => x.id === e.id)!;
+      this.hud.toast(`🏅 ได้รับเหรียญ: ${a.icon} ${a.name}`, 'success');
+    });
+    bus.on('zone:unlocked', (e) => {
+      this.zones.ensure(e.zone);
+      this.hud.banner(`🔓 ปลดล็อก Zone ${e.zone}`, 'การส่งน้ำดิบ • ประตูเปิดแล้ว');
+    });
+    bus.on('item:collected', (e) => {
+      if (e.item === 'raw_sample') this.prog.unlock('sampler');
+    });
+  }
+
+  private talkTo(id: string) {
+    if (this.dialogue.open) return;
+    if (!this.state.data.talked.includes(id)) {
+      this.state.data.talked.push(id);
+      const def = NPCS.find((n) => n.id === id);
+      if (def?.firstTalkAchievement) this.prog.unlock(def.firstTalkAchievement);
+    }
+    this.input.releasePointer();
+    this.npcs.setTalking(id);
+    this.aqua.hideBubble();
+    this.dialogue.show(this.quests.dialogueFor(id));
+    bus.emit('npc:talk', { npc: id });
+  }
+
+  private info(title: string, html: string) {
+    this.input.releasePointer();
+    const m = openModal(title);
+    m.body.innerHTML = html;
+    const b = el('button', 'btn', 'เข้าใจแล้ว 👍');
+    b.addEventListener('click', () => m.close());
+    m.foot.appendChild(b);
+    this.audio.play('ui');
+  }
+
+  private openMinigame(id: 'flow_puzzle' | 'pump_panel') {
+    this.input.releasePointer();
+    const sfx = (n: string) => this.audio.play(n as 'click');
+    if (id === 'flow_puzzle') {
+      openFlowPuzzle(() => {
+        this.state.setFlag('gate_open');
+        bus.emit('minigame:complete', { id });
+        this.aqua.say('ประตูน้ำเปิดแล้ว! ดูลูกศรบนคลองสิ น้ำไหลไปทางตะวันออก กลับไปบอกช่างสมชายนะ', 7);
+      }, (txt) => this.hud.toast(`💡 ${txt}`), sfx);
+    } else {
+      openPumpPanel(() => {
+        this.state.setFlag('pump_running');
+        bus.emit('minigame:complete', { id });
+        this.aqua.say('ได้ยินเสียงเครื่องจักรไหม? ปั๊มกำลังส่งน้ำดิบไปโรงงานแล้ว ไปรายงานวิศวกรนทีกันเถอะ', 7);
+      }, (txt) => this.hud.toast(`💡 ${txt}`), sfx);
+    }
+  }
+
+  private showCompletion() {
+    this.input.releasePointer();
+    openCompletionScreen(this.quests, this.prog, this.state.data.playTime, () => {
+      this.aqua.say(AQUA.phaseDoneHint, 8);
+    });
+  }
+
+  private onHudButton(b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact') {
+    if (this.mode !== 'playing') return;
+    this.audio.play('ui');
+    this.input.releasePointer();
+    if (b === 'interact') { this.inter.trigger(); return; }
+    if (this.dialogue.open) return;
+    if (anyModalOpen() && b !== 'hint') return;
+    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; });
+    if (b === 'map') openMapPanel(this.hud.staticMapCanvas, () => this.mapData());
+    if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id));
+    if (b === 'hint') this.aqua.say(this.quests.hint(), 9);
+    if (b === 'pause') this.openPause();
+    if (b === 'wq') this.openWQInfo();
+  }
+
+  private openPause() {
+    if (anyModalOpen()) return;
+    this.input.releasePointer();
+    openPauseMenu({
+      resume: () => {},
+      save: () => this.saveGame('manual'),
+      checkpoint: () => this.respawn('กลับมาที่ Checkpoint ล่าสุดแล้ว'),
+      settings: () => openSettings(this.settings, (s) => this.applySettings(s)),
+      controls: () => openHowToPlay(),
+      mainMenu: () => { this.saveGame('menu'); this.showMenu(); },
+    });
+  }
+
+  private openWQInfo() {
+    const st = this.wq.stageAt(this.player.pos.x, this.player.pos.z);
+    const params = WQ_PARAMS.map((p) => `<li><b>${p.name}</b> — ${p.description}</li>`).join('');
+    this.info('💧 สถานะคุณภาพน้ำ (ข้อมูลจำลอง)', `${wqTable(st.id)}<h4>พารามิเตอร์หมายถึงอะไร?</h4><ul>${params}</ul><p>📌 ค่าคุณภาพน้ำแยกจาก <b>คะแนนเกม</b> ทั้งหมด การทำภารกิจสำเร็จไม่ได้ทำให้ค่าเหล่านี้ดีขึ้นเอง และ <b>น้ำใสไม่ได้แปลว่าปลอดภัยเสมอไป</b></p>`);
+  }
+
+  useItem(id: string) {
+    const def = ITEMS[id];
+    if (!def || !this.inv.has(id)) return;
+    const p = this.player.pos;
+    switch (id) {
+      case 'trash_bag': this.hud.toast(`🛍️ ในถุงมีขยะ ${this.inv.count('trash')} ชิ้น${this.quests.isActive('q01') ? ' (เป้าหมาย 5 ชิ้น)' : ''}`); break;
+      case 'sample_bottle': {
+        const sp = this.inter.get('sampling_point');
+        if (sp && sp.pos.distanceTo(p) < 4.5) collectSample(this.ctx);
+        else this.hud.toast('🧪 ขวดนี้ใช้ได้ที่ "จุดเก็บตัวอย่างน้ำ" ริมแม่น้ำ (ดูบนแผนที่)', 'warn');
+        break;
+      }
+      case 'raw_sample': this.info('ตัวอย่างน้ำดิบ 🫙', `<p>น้ำดิบดูขุ่นเล็กน้อย การดูด้วยตาเปล่าบอกไม่ได้ว่าน้ำปลอดภัยหรือไม่ ต้องตรวจในห้องปฏิบัติการ</p>${wqTable('river')}`); break;
+      case 'field_guide': {
+        const known = QUESTS.filter((q) => this.quests.rt(q.id).state === 'completed').flatMap((q) => q.knowledge ?? []);
+        this.info('📘 คู่มือนักสำรวจ', `<h4>ความรู้ที่เก็บได้</h4>${known.length ? `<ul>${known.map((k) => `<li>${k}</li>`).join('')}</ul>` : '<p>ยังไม่มี ลองทำภารกิจเพื่อเก็บความรู้นะ</p>'}<h4>เส้นทางของน้ำประปา</h4><p>แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ (ตกตะกอน กรอง ฆ่าเชื้อ) ➜ ห้องปฏิบัติการตรวจคุณภาพ ➜ สถานีสูบจ่าย ➜ ท่อประปา ➜ บ้านของเรา</p>`);
+        break;
+      }
+      case 'pump_pass':
+        if (p.x > 80) this.aqua.say('แสดงบัตรผ่านแล้ว! วิศวกรนทีรอเธออยู่หน้าสถานีสูบน้ำ');
+        else this.hud.toast('🪪 บัตรนี้ใช้แสดงตัวที่สถานีสูบน้ำดิบ (ปลายคลองทางตะวันออก)');
+        break;
+      default: this.hud.toast(`${def.icon} ${def.name}: ${def.description}`);
+    }
+  }
+
+  mapData(): MapDynamic {
+    const marks: Record<string, string> = {};
+    for (const n of NPCS) marks[n.id] = this.quests.markerFor(n.id);
+    return {
+      player: { x: this.player.pos.x, z: this.player.pos.z, facing: this.player.facing },
+      markers: this.quests.markers(),
+      npcMarks: marks,
+      checkpoint: this.state.data.checkpoint,
+      zoneBUnlocked: this.state.data.unlockedZones.includes('B'),
+    };
+  }
+
+  /* ---------------------------- ลูปหลัก ---------------------------- */
+  private handleKeys() {
+    const i = this.input;
+    if (i.wasPressed('Escape')) {
+      if (this.dialogue.open) this.dialogue.close();
+      else if (!closeTopModal()) this.openPause();
+      return;
+    }
+    if (this.dialogue.open) {
+      if (i.wasPressed('KeyE') || i.wasPressed('Space') || i.wasPressed('Enter')) this.dialogue.advance();
+      return;
+    }
+    if (anyModalOpen()) {
+      if (i.wasPressed('KeyM') || i.wasPressed('KeyI') || i.wasPressed('KeyJ')) closeTopModal();
+      return;
+    }
+    if (i.wasPressed('KeyE')) this.inter.trigger();
+    if (i.wasPressed('KeyF')) { const it = this.inv.selectedItem(); if (it) this.useItem(it.id); }
+    if (i.wasPressed('KeyM')) this.onHudButton('map');
+    if (i.wasPressed('KeyI')) this.onHudButton('inv');
+    if (i.wasPressed('KeyJ') || i.wasPressed('KeyQ')) this.onHudButton('quest');
+    if (i.wasPressed('KeyH')) this.onHudButton('hint');
+    for (let n = 1; n <= 6; n++) if (i.wasPressed(`Digit${n}`)) { this.inv.selected = n - 1; this.audio.play('ui'); }
+    if (i.wheel) this.cam.zoom(i.wheel);
+  }
+
+  private frame() {
+    this.clock.update();
+    const dt = Math.min(0.05, this.clock.getDelta());
+    this.elapsed += dt;
+    const t = this.elapsed;
+
+    if (this.mode === 'playing') {
+      this.handleKeys();
+      const blocked = this.dialogue.open || anyModalOpen() || this.respawning;
+      if (!blocked) {
+        this.cam.rotate(this.input.lookDX, this.input.lookDY);
+        this.state.data.playTime += dt;
+      }
+      this.player.update(dt, this.cam.yaw, !blocked);
+      this.cam.update(dt, this.player.pos);
+      this.zones.update(this.player.pos.x);
+      this.checkpoints.update(dt, this.player.pos);
+      this.collectibles.update(dt, this.player.pos);
+      const near = blocked ? null : this.inter.update(this.player.pos);
+      this.aqua.update(dt, this.player.pos, this.player.facing, this.world.camera);
+      this.hud.update(this.hudData(near?.label() ?? null));
+    } else {
+      // ฉากหลังเมนู: กล้องหมุนรอบหุบเขา
+      this.menuAngle += dt * 0.05;
+      const c = this.world.camera;
+      c.position.set(-60 + Math.cos(this.menuAngle) * 70, 30, 10 + Math.sin(this.menuAngle) * 55);
+      c.lookAt(-55, 0, -5);
+      this.player.model.animate('idle', dt);
+    }
+    this.npcs.update(dt, this.player.pos);
+    this.water.update(dt);
+    for (const a of this.animators) a(dt, t);
+    this.world.followSun(this.mode === 'playing' ? this.player.pos : new THREE.Vector3(-55, 0, -5));
+    this.world.update(dt);
+
+    // เสียงแวดล้อม
+    const p = this.player.pos;
+    const dRiver = Math.min(distToPolyline(p.x, p.z, RIVER_PATH), p.x > 0 && p.x < 112 ? Math.abs(p.z) : 999);
+    const dPump = Math.hypot(p.x - 105, p.z - 14);
+    const pumpOn = this.state.flag('pump_running');
+    this.audio.update(dt, 1 - clamp(dRiver / 30, 0, 1), pumpOn ? 1 - clamp(dPump / 45, 0, 1) : 0, p.x < ZONE_FENCE_X ? 1 : 0.5, this.mode !== 'playing');
+
+    this.world.render();
+    this.input.endFrame();
+  }
+
+  private hudData(prompt: string | null): HUDData {
+    const q = this.quests.tracked();
+    const lv = this.prog.level;
+    const next = this.prog.nextLevel;
+    const rt = q ? this.quests.rt(q.id) : null;
+    return {
+      level: lv.level, levelTitle: lv.title, levelTitleTh: lv.titleTh, xp: this.prog.xp, nextXp: next?.xp ?? null, progress: this.prog.levelProgress, coins: this.prog.coins,
+      quest: q,
+      objectives: q ? q.objectives.map((o) => ({ text: o.text, cur: this.quests.objectiveProgress(q, o), max: o.count ?? 1, done: this.quests.objectiveDone(q, o), isReturn: o.type === 'return' })) : [],
+      questReady: rt?.state === 'ready',
+      hotbar: this.inv.hotbar(),
+      selected: Math.min(this.inv.selected, Math.max(0, this.inv.hotbar().length - 1)),
+      prompt,
+      wq: this.wq.stageAt(this.player.pos.x, this.player.pos.z),
+      zoneName: this.zones.zoneAt(this.player.pos.x).nameTh.split(':')[0],
+      map: this.mapData(),
+    };
+  }
+}
