@@ -68,9 +68,10 @@ export function buildTerrainMesh(segFactor: number): THREE.Mesh {
   const pos = g.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const grassLight = new THREE.Color('#8fcf5e'), grassMid = new THREE.Color('#69b84d'), grassDeep = new THREE.Color('#4d9b45'), grassWarm = new THREE.Color('#a9c95a');
-  const sand = new THREE.Color('#e6d39c'), dirt = new THREE.Color('#c9ad7a'), lawn = new THREE.Color('#7ec65a');
-  const rock = new THREE.Color('#9a9c8c'), rockDark = new THREE.Color('#7b8378'), mud = new THREE.Color('#9c8460'), slope = new THREE.Color('#5f9a52');
+  // V2: โทนหญ้าธรรมชาติ (Natural Green #88B96D, Forest Green #426E51) ไม่เขียวสะท้อนแสงเกินไป
+  const grassLight = new THREE.Color('#9cc47a'), grassMid = new THREE.Color('#84b56a'), grassDeep = new THREE.Color('#5d8d58'), grassWarm = new THREE.Color('#b6c27c');
+  const sand = new THREE.Color('#eadbb6'), dirt = new THREE.Color('#c8ae84'), lawn = new THREE.Color('#8fbf70');
+  const rock = new THREE.Color('#9c9d90'), rockDark = new THREE.Color('#7d8479'), mud = new THREE.Color('#9a8466'), slope = new THREE.Color('#567f55');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const h = terrainHeight(x, z);

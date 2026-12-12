@@ -16,6 +16,8 @@ interface NPCInstance {
   baseFacing: number;
   facing: number;
   markerY: number;
+  nameTag: THREE.Object3D;
+  roleTag: THREE.Object3D;
 }
 
 /**
@@ -63,7 +65,7 @@ export class NPCManager {
       label: () => `คุยกับ${def.name}`,
       onInteract: () => this.onTalk?.(id),
     });
-    this.npcs.set(id, { def, character, markerEx, markerQ, talking: false, waved: false, baseFacing: def.facing, facing: def.facing, markerY });
+    this.npcs.set(id, { def, character, markerEx, markerQ, talking: false, waved: false, baseFacing: def.facing, facing: def.facing, markerY, nameTag: name, roleTag: role });
   }
 
   setTalking(id: string | null) {
@@ -79,7 +81,7 @@ export class NPCManager {
 
   get list() { return [...this.npcs.values()].map((n) => ({ id: n.def.id, character: n.character })); }
 
-  update(dt: number, player: THREE.Vector3) {
+  update(dt: number, player: THREE.Vector3, camPos?: THREE.Vector3) {
     const t = performance.now() / 1000;
     this.headPos.set(player.x, player.y + 1.6, player.z);
     this.npcs.forEach((n) => {
@@ -92,6 +94,10 @@ export class NPCManager {
       const root = n.character.root;
       const dx = player.x - root.position.x, dz = player.z - root.position.z;
       const d = Math.hypot(dx, dz);
+      // V2: ป้ายชื่อแสดงเฉพาะเมื่อเข้าใกล้ (ลดความรกของจอ) และซ่อนเมื่อกล้องอยู่ชิด NPC มากจนป้ายบังจอ
+      const camNear = camPos ? Math.hypot(camPos.x - root.position.x, camPos.z - root.position.z) < 4.5 : false;
+      n.nameTag.visible = d < 18 && !camNear;
+      n.roleTag.visible = d < 9 && !camNear;
       // ไกลมาก: ซ่อนโมเดลและไม่คำนวณท่าทาง (ป้ายชื่อและเครื่องหมาย ! ? ยังมองเห็น)
       n.character.setModelVisible(d < 85);
       if (d > 85) return;

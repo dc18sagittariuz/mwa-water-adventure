@@ -32,7 +32,8 @@ export class WaterSystem {
   private textures: { tex: THREE.Texture; speed: THREE.Vector2 }[] = [];
   private arrows: FlowArrows[] = [];
   private arrowGeo: THREE.ShapeGeometry;
-  private arrowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false });
+  // V2: ตัวบอกทิศน้ำแบบจาง ๆ (เดิมเป็นลูกศรขาวทึบขนาดใหญ่ ดูเป็นไดอะแกรม)
+  private arrowMat = new THREE.MeshBasicMaterial({ color: '#eaf7ff', transparent: true, opacity: 0.3, depthWrite: false });
   private dummy = new THREE.Object3D();
 
   constructor() {
@@ -128,6 +129,8 @@ export class WaterSystem {
 
   /** ลูกศรสีขาวที่เคลื่อนที่ตามทิศทางการไหลของน้ำ */
   addFlowArrows(points: V2[], y: number, spacing = 9, speed = 2.2, scale = 1.2) {
+    scale *= 0.55;
+    spacing *= 1.4;
     const sampler = new PathSampler(points);
     const count = Math.max(1, Math.floor(sampler.length / spacing));
     const mesh = new THREE.InstancedMesh(this.arrowGeo, this.arrowMat, count);

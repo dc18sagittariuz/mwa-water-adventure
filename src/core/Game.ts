@@ -132,11 +132,11 @@ export class Game {
     this.zones = new ZoneManager(this.ctx);
     loading.progress(0.3, 'กำลังสร้างภูมิประเทศ แม่น้ำ และเขื่อน...');
     await nextFrame();
+    // โหลดรายชื่อไฟล์ GLB ก่อนสร้าง Zone เพราะ NPC ถูกสร้างระหว่างสร้าง Zone
+    await loadCharacterManifest();
     this.zones.buildInitial();
     loading.progress(0.65, 'กำลังสร้างตัวละครและ NPC...');
     await nextFrame();
-
-    await loadCharacterManifest();
     this.player = new PlayerController(scene, this.col, this.input);
     this.cam = new ThirdPersonCamera(this.world.camera, this.col);
     this.aqua = new Aqua(scene);
@@ -273,6 +273,7 @@ export class Game {
     this.audio.applyVolumes();
     if (this.world.quality !== s.graphics) this.world.applyQuality(s.graphics);
     if (this.cam) { this.cam.sensitivity = s.mouseSensitivity; this.cam.invertY = s.invertY; }
+    this.player?.setPreset(s.playerModel === 'female' ? 'player_female' : 'player');
     setLanguage(s.language);
   }
 
@@ -589,6 +590,7 @@ export class Game {
     if (i.wasPressed('KeyH')) this.onHudButton('hint');
     for (let n = 1; n <= 6; n++) if (i.wasPressed(`Digit${n}`)) { this.inv.selected = n - 1; this.audio.play('ui'); }
     if (i.wheel) this.cam.zoom(i.wheel);
+    if (i.wasPressed('KeyV')) this.hud.toast(this.cam.toggleWide() ? '🔭 กล้องมุมกว้าง (กด V อีกครั้งเพื่อกลับ)' : '🎥 กล้องมุมปกติ', 'info');
   }
 
   private frame() {
@@ -624,7 +626,7 @@ export class Game {
       c.lookAt(-55, 0, -5);
       this.player.character.update(dt, { speed: 0, vy: 0, grounded: true, turnRate: 0 });
     }
-    this.npcs.update(dt, this.player.pos);
+    this.npcs.update(dt, this.player.pos, this.world.camera.position);
     this.water.update(dt);
     for (const a of this.animators) a(dt, t);
     this.world.followSun(this.cine ? this.cineFocus : this.mode === 'playing' ? this.player.pos : new THREE.Vector3(-55, 0, -5));

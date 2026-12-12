@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { loadGLB } from '../assets/GLBAssets';
+import { bus } from '../core/EventBus';
+
+type AquaClip = 'Idle' | 'Walk' | 'Run' | 'Jump' | 'Wave' | 'Celebrate' | 'Talk';
 
 /** Aqua มาสคอตหยดน้ำ ลอยตามผู้เล่น */
 export class Aqua {
@@ -12,6 +17,15 @@ export class Aqua {
   private armR: THREE.Group;
   private eyes: THREE.Group[] = [];
   private blinkT = 3;
+  /** โมเดล aqua.glb (ถ้าโหลดได้) */
+  private glb: THREE.Object3D | null = null;
+  private mixer: THREE.AnimationMixer | null = null;
+  private actions = new Map<AquaClip, THREE.AnimationAction>();
+  private cur: THREE.AnimationAction | null = null;
+  private oneShot = 0;
+  private prevPos = new THREE.Vector3();
+  private speed = 0;
+  kind: 'procedural' | 'glb' = 'procedural';
 
   constructor(scene: THREE.Scene) {
     // มาสคอตหยดน้ำ (ตามภาพอ้างอิง): ตาโต แว่นกันน้ำบนหน้าผาก ถุงมือและรองเท้าสีขาว
@@ -106,9 +120,55 @@ export class Aqua {
     this.root.scale.setScalar(0.85);
     scene.add(this.root);
 
+    void this.loadModel();
+    bus.on('quest:completed', () => this.celebrate());
+
     this.bubble = document.createElement('div');
     this.bubble.className = 'aqua-bubble hidden';
     document.getElementById('ui')!.appendChild(this.bubble);
+  }
+
+  /** โหลด aqua.glb แทนตัวสำรอง procedural (ถ้าไม่สำเร็จ ใช้ตัวเดิมต่อ) */
+  private async loadModel() {
+    try {
+      const gltf = await loadGLB('assets/characters/aqua.glb');
+      const model = SkeletonUtils.clone(gltf.scene);
+      model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; } });
+      // ไฟล์สูงประมาณ 1.03 m เท้าอยู่ที่ y=0 → ย้ายให้จุดกึ่งกลางตัวอยู่ที่ origin ของ root (root ย่อ 0.85)
+      model.scale.setScalar(1.15);
+      model.position.y = -0.62;
+      this.mixer = new THREE.AnimationMixer(model);
+      for (const clip of gltf.animations) {
+        const a = this.mixer.clipAction(clip);
+        if (clip.name === 'Wave' || clip.name === 'Celebrate' || clip.name === 'Jump') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+        this.actions.set(clip.name as AquaClip, a);
+      }
+      this.body.visible = false;
+      this.root.add(model);
+      this.glb = model;
+      this.kind = 'glb';
+      this.fade('Idle');
+    } catch (e) {
+      console.warn('[aqua] โหลด aqua.glb ไม่สำเร็จ ใช้ตัวสำรองแทน', e);
+    }
+  }
+
+  private fade(name: AquaClip, t = 0.25) {
+    const a = this.actions.get(name);
+    if (!a || a === this.cur) return;
+    a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.play();
+    if (this.cur) this.cur.crossFadeTo(a, t, false);
+    this.cur = a;
+  }
+
+  /** ท่าดีใจเมื่อทำภารกิจสำเร็จ */
+  celebrate() {
+    if (!this.glb) return;
+    const a = this.actions.get('Celebrate');
+    if (!a) return;
+    this.cur = null;
+    this.fade('Celebrate', 0.2);
+    this.oneShot = a.getClip().duration;
   }
 
   place(p: THREE.Vector3) { this.root.position.set(p.x + 1.2, p.y + 2.6, p.z + 1.2); }
@@ -122,16 +182,31 @@ export class Aqua {
 
   update(dt: number, player: THREE.Vector3, facing: number, camera: THREE.Camera) {
     this.t += dt;
-    // ลอยอยู่ด้านหลังเยื้องขวาของผู้เล่น
-    const side = facing - Math.PI * 0.75;
-    const tx = player.x + Math.sin(side) * 2.1, tz = player.z + Math.cos(side) * 2.1;
-    const ty = player.y + 2.9 + Math.sin(this.t * 2.2) * 0.18;
+    // ลอยอยู่ข้างผู้เล่น (ไม่อยู่ระหว่างกล้องกับผู้เล่น จึงไม่บังตัวละคร)
+    const side = facing - Math.PI * 0.5;
+    const tx = player.x + Math.sin(side) * 1.9, tz = player.z + Math.cos(side) * 1.9;
+    const ty = player.y + (this.glb ? 1.55 : 2.9) + Math.sin(this.t * 2.2) * 0.12;
     const k = 1 - Math.exp(-dt * 3);
     this.root.position.x += (tx - this.root.position.x) * k;
     this.root.position.y += (ty - this.root.position.y) * k;
     this.root.position.z += (tz - this.root.position.z) * k;
+    // ความเร็วของ Aqua (ใช้เลือกท่า)
+    const sp = this.prevPos.distanceTo(this.root.position) / Math.max(dt, 1e-3);
+    this.prevPos.copy(this.root.position);
+    this.speed += (sp - this.speed) * (1 - Math.exp(-dt * 6));
+    // หันหน้าตามทิศที่บินเมื่อเคลื่อนที่เร็ว และหันหากล้องเมื่ออยู่นิ่ง
     const look = Math.atan2(camera.position.x - this.root.position.x, camera.position.z - this.root.position.z);
-    this.root.rotation.y = look;
+    const move = Math.atan2(tx - this.root.position.x, tz - this.root.position.z);
+    const want = this.speed > 2.5 ? move : look;
+    let dy = want - this.root.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    this.root.rotation.y += dy * (1 - Math.exp(-dt * 6));
+    if (this.glb && this.mixer) {
+      if (this.oneShot > 0) this.oneShot -= dt;
+      else this.fade(this.speed > 6 ? 'Run' : this.speed > 1.2 ? 'Walk' : this.bubbleTimer > 0 ? 'Talk' : 'Idle');
+      this.mixer.update(dt);
+    }
     this.body.rotation.z = Math.sin(this.t * 1.7) * 0.08;
     this.body.scale.set(1 + Math.sin(this.t * 4) * 0.03, 1 - Math.sin(this.t * 4) * 0.03, 1);
     // โบกแขนเบา ๆ และกะพริบตา

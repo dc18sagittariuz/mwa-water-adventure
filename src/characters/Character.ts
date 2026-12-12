@@ -4,6 +4,7 @@ import { AnimationStateMachine, type LocoInput } from './AnimationStateMachine';
 import { buildProceduralBody, type ProceduralBody } from './ProceduralBody';
 import { ProceduralAnimator } from './ProceduralAnimator';
 import { GLBCharacter, loadGLTF } from './GLBCharacter';
+import { assetUrl } from '../assets/GLBAssets';
 
 /**
  * ตัวละคร 1 ตัว = root (Controller ขยับ/หมุน) + visual (GLB หรือ procedural) + state machine
@@ -15,11 +16,11 @@ let manifest: Record<string, string> = {};
 let manifestLoaded = false;
 
 /** โหลด manifest ครั้งเดียวตอนเริ่มเกม ไม่มีไฟล์ก็ไม่เป็นไร (ใช้ตัวละครสำรอง) */
-export async function loadCharacterManifest(base = './') {
+export async function loadCharacterManifest() {
   if (manifestLoaded) return manifest;
   manifestLoaded = true;
   try {
-    const res = await fetch(`${base}assets/characters/manifest.json`, { cache: 'no-cache' });
+    const res = await fetch(assetUrl('assets/characters/manifest.json'), { cache: 'no-cache' });
     if (res.ok) {
       const j = await res.json() as { models?: Record<string, string> };
       manifest = j.models ?? {};
@@ -88,7 +89,7 @@ export class Character {
   /** โหลดโมเดล GLB (ถ้ามีใน manifest) แล้วสลับแทนตัวละครสำรอง */
   async loadGLB(file: string) {
     try {
-      const gltf = await loadGLTF(`./assets/characters/${file}`);
+      const gltf = await loadGLTF(`assets/characters/${file}`);
       const g = new GLBCharacter(gltf, this.config);
       this.root.remove(this.visual);
       this.glb = g;

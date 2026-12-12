@@ -18,6 +18,8 @@ export class InteractionSystem {
   current: Interactable | null = null;
 
   add(i: Interactable) { this.list.push(i); return i; }
+  /** รายการจุดโต้ตอบทั้งหมด (อ่านอย่างเดียว ใช้ตรวจว่าไม่วางของตกแต่งทับ) */
+  get all(): readonly Interactable[] { return this.list; }
   remove(id: string) { this.list = this.list.filter((i) => i.id !== id); if (this.current?.id === id) this.current = null; }
   get(id: string) { return this.list.find((i) => i.id === id); }
   /** มีจุดโต้ตอบอยู่ในรัศมี r รอบ (x, z) หรือไม่ (ใช้ตอนวางของตกแต่ง) */

@@ -5,19 +5,27 @@ import { clamp, damp } from '../core/math';
 /** กล้องบุคคลที่สาม: หมุนรอบตัวละคร ติดตามแบบนุ่มนวล และไม่ทะลุอาคาร */
 export class ThirdPersonCamera {
   yaw = 0;
-  pitch = 0.35;
-  distance = 8;
-  private curDist = 8;
+  /**
+   * ค่ามาตรฐาน V2: ตัวละครสูงราว 25–30% ของความสูงจอ (ตัวละคร 2.0 m, ระยะ 6.6 m, FOV 55°)
+   * ก้มลง ~16° และโฟกัสที่ระดับอก-ไหล่
+   */
+  pitch = 0.28;
+  distance = 6.6;
+  /** ระยะของโหมดกล้องปกติ / โหมดสำรวจมุมกว้าง (กด V) */
+  static readonly NEAR = 6.6;
+  static readonly WIDE = 11.5;
+  wide = false;
+  private curDist = 6.6;
   sensitivity = 1;
   invertY = false;
   private target = new THREE.Vector3();
   private initialized = false;
-  private zoomDist = 8;
+  private zoomDist = 6.6;
   private run = 0;
   private sway = 0;
   /** ความสูงจุดโฟกัสเหนือเท้า (ประมาณระดับไหล่-ศีรษะของตัวละคร) */
-  focusHeight = 1.55;
-  baseFov = 60;
+  focusHeight = 1.45;
+  baseFov = 55;
 
   constructor(public camera: THREE.PerspectiveCamera, private col: CollisionWorld) {}
 
@@ -26,7 +34,15 @@ export class ThirdPersonCamera {
     this.yaw -= dx * s;
     this.pitch = clamp(this.pitch + dy * s * (this.invertY ? -1 : 1), -0.25, 1.2);
   }
-  zoom(delta: number) { this.distance = clamp(this.distance + delta * 0.8, 3.5, 14); }
+  zoom(delta: number) { this.distance = clamp(this.distance + delta * 0.6, 3.5, 14); this.wide = this.distance > 9; }
+  /** สลับกล้องมุมใกล้ ↔ มุมกว้างสำหรับสำรวจ */
+  toggleWide() {
+    this.wide = !this.wide;
+    this.distance = this.wide ? ThirdPersonCamera.WIDE : ThirdPersonCamera.NEAR;
+    if (this.wide && this.pitch < 0.4) this.pitch = 0.42;
+    if (!this.wide && this.pitch > 0.4) this.pitch = 0.28;
+    return this.wide;
+  }
   /** 0..1 ความเร็วการวิ่ง ใช้ทำให้กล้องมีชีวิตชีวาเล็กน้อยตอนวิ่ง */
   setRunAmount(k: number) { this.run = clamp(k, 0, 1); }
 

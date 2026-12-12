@@ -73,7 +73,7 @@ function strip(g: THREE.BufferGeometry) {
 const merge = (list: THREE.BufferGeometry[]) => mergeGeometries(list.map(strip), false)!;
 
 /** วัสดุใบไม้ที่ไหวตามลม (sway: ความแรง, above: เริ่มไหวที่ความสูง) */
-function windMaterial(color: string, sway: number, above: number, roughness = 0.8) {
+export function windMaterial(color: string, sway: number, above: number, roughness = 0.8) {
   const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = waterUniforms.uTime;

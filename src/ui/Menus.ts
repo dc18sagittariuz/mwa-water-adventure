@@ -65,6 +65,16 @@ export function openSettings(s: GameSettings, onChange: (s: GameSettings) => voi
     g.appendChild(seg);
     m.body.appendChild(g);
     m.body.appendChild(el('p', '', '<small>กราฟิก "ต่ำ" เหมาะกับมือถือ ลดเงา ต้นไม้ และความละเอียด การเปลี่ยนจำนวนต้นไม้/หญ้าจะมีผลเมื่อโหลดเกมครั้งถัดไป</small>'));
+    const pm = el('div', 'settings-row', '<span>👷 ตัวละครผู้เล่น</span>');
+    const pseg = el('div', 'seg');
+    for (const [id, label] of [['male', 'ชาย'], ['female', 'หญิง']] as const) {
+      const b = el('button', (s.playerModel ?? 'male') === id ? 'on' : '', label);
+      b.dataset.playerModel = id;
+      b.addEventListener('click', () => { s.playerModel = id; onChange(s); render(); });
+      pseg.appendChild(b);
+    }
+    pm.appendChild(pseg);
+    m.body.appendChild(pm);
     slider(`🖱️ ${t('settings.sensitivity')}`, 'mouseSensitivity', 0.3, 2.5, 0.1);
     const inv = el('div', 'settings-row', `<span>↕️ ${t('settings.invertY')}</span>`);
     const sw2 = el('button', `switch${s.invertY ? ' on' : ''}`);

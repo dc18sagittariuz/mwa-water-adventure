@@ -40,7 +40,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'tara', name: 'พี่ธารา', role: 'เจ้าหน้าที่แหล่งน้ำ', phase: 1, x: -66, z: 26, facing: 2.6,
-    character: { preset: 'operator', look: { hairStyle: 'ponytail', hair: '#3a2416', skin: '#e9b98c', shirt: '#4f8fd6', shirtAccent: '#6aa6e6', mustache: false, gloves: undefined, held: 'clipboard', headwearColor: '#2d8a4e' } },
+    character: { preset: 'source_officer' },
     portrait: '🧑‍🌾',
     idleLines: ['แม่น้ำสวยไหมจ๊ะ? ช่วยกันรักษาไว้นะ'],
   },
@@ -130,7 +130,7 @@ export const NPCS: NPCDef[] = [
   // ---------- Phase 4: ระบบจ่ายน้ำ (Zone E) และชุมชน (Zone F) ----------
   {
     id: 'distribution', name: 'พี่ประสิทธิ์', role: 'เจ้าหน้าที่สถานีสูบจ่ายน้ำ', phase: 4, x: 330, z: 26.5, facing: 0,
-    character: { preset: 'operator', look: { mustache: false, skin: '#e9b98c', held: 'tablet' } },
+    character: { preset: 'distribution_officer' },
     portrait: '🧑‍🔧',
     idleLines: ['สถานีสูบจ่ายช่วยดันน้ำไปถึงบ้านทุกหลัง', 'หอถังสูงเก็บน้ำไว้บนที่สูง แรงโน้มถ่วงช่วยรักษาแรงดันน้ำในท่อ'],
   },

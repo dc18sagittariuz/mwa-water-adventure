@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AnimName, CharacterConfig } from './CharacterConfig';
 import type { AnimBackend } from './AnimationStateMachine';
@@ -12,14 +12,18 @@ import type { AnimBackend } from './AnimationStateMachine';
  * - ลบ root motion แนวราบออก (ให้เป็นแอนิเมชันอยู่กับที่) เพื่อให้ Controller เป็นผู้ขยับตัวละคร
  */
 
-const loader = new GLTFLoader();
-const cache = new Map<string, Promise<GLTF>>();
+export { loadGLB as loadGLTF } from '../assets/GLBAssets';
 
-export function loadGLTF(url: string) {
-  let p = cache.get(url);
-  if (!p) { p = loader.loadAsync(url); cache.set(url, p); }
-  return p;
-}
+/**
+ * ชื่อคลิปทางเลือก: MWA 3D Asset Pack v1 ใช้ชื่อ Idle/Walk/Run/Jump/Land/Wave/Talk/Inspect/Collect/Celebrate
+ * ถ้าไม่พบชื่อตาม config จะลองชื่อเหล่านี้ตามลำดับ
+ */
+const CLIP_ALIASES: Partial<Record<AnimName, string[]>> = {
+  idle: ['Idle'], walk: ['Walk'], run: ['Run'],
+  jumpStart: ['Jump'], jumpLoop: ['Jump'], land: ['Land'],
+  wave: ['Wave'], talk: ['Talk', 'Talking'], pickup: ['Collect', 'PickUp'], inspect: ['Inspect', 'InspectSample'],
+  celebrate: ['Celebrate'], interact: ['Inspect', 'Interact'],
+};
 
 /** ท่าสำรองเมื่อไฟล์ไม่มีคลิปนั้น */
 const FALLBACK: Partial<Record<AnimName, AnimName[]>> = {
@@ -56,7 +60,14 @@ export class GLBCharacter implements AnimBackend {
     });
     const wrap = new THREE.Group();
     wrap.name = `glb-${cfg.id}`;
-    model.scale.setScalar(cfg.scale);
+    // ปรับขนาดอัตโนมัติให้สูงเท่าตัวละครในเกม (ถ้า config ไม่ได้กำหนด scale เอง)
+    let scale = cfg.scale;
+    if (cfg.fitHeight) {
+      const box = new THREE.Box3().setFromObject(model);
+      const h = box.max.y - box.min.y;
+      if (h > 0.1) scale = cfg.height / h;
+    }
+    model.scale.setScalar(scale);
     model.rotation.set(...cfg.rotation);
     model.position.set(...cfg.offset);
     wrap.add(model);
@@ -65,9 +76,12 @@ export class GLBCharacter implements AnimBackend {
 
     this.mixer = new THREE.AnimationMixer(model);
     const byName = new Map(gltf.animations.map((c) => [c.name, c]));
-    for (const [name, clipName] of Object.entries(cfg.clips) as [AnimName, string][]) {
-      const clip = byName.get(clipName);
-      if (!clip) continue;
+    const names = new Set<AnimName>([...Object.keys(cfg.clips), ...Object.keys(CLIP_ALIASES)] as AnimName[]);
+    for (const name of names) {
+      const candidates = [cfg.clips[name], ...(CLIP_ALIASES[name] ?? [])].filter(Boolean) as string[];
+      const clipName = candidates.find((c) => byName.has(c));
+      if (!clipName) continue;
+      const clip = byName.get(clipName)!;
       const c = this.inPlace(clip);
       const a = this.mixer.clipAction(c);
       if (!LOOPING.includes(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }

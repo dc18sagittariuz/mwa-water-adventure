@@ -79,6 +79,8 @@ export interface CharacterConfig {
   modelPath: string;
   /** ปรับขนาด/หมุน/เลื่อนโมเดล GLB ให้เท้าอยู่ที่พื้นและหันไปทาง +Z */
   scale: number;
+  /** ปรับขนาดโมเดล GLB ให้สูงเท่า height อัตโนมัติ (ใช้แทน scale) */
+  fitHeight?: boolean;
   rotation: [number, number, number];
   offset: [number, number, number];
   /** ชื่อคลิปใน GLB สำหรับแต่ละท่า (ถ้าไม่มีคลิปนั้น ระบบจะใช้ท่าใกล้เคียง) */
@@ -111,7 +113,7 @@ function base(id: string, look: CharacterLook, extra: Partial<CharacterConfig> =
   return {
     id,
     modelPath: `assets/characters/${id}.glb`,
-    scale: 1, rotation: [0, 0, 0], offset: [0, 0, 0],
+    scale: 1, fitHeight: true, rotation: [0, 0, 0], offset: [0, 0, 0],
     clips: { ...DEFAULT_CLIPS },
     clipSpeeds: { walk: 1.6, run: 4.5 },
     headBone: 'Head', rootBone: 'Hips', blinkMorph: 'Blink',
@@ -137,6 +139,25 @@ export const CHARACTER_CONFIGS: Record<string, CharacterConfig> = {
     outfit: 'uniform', headwear: 'helmet', headwearColor: '#ffc62e', logo: true,
     shoulderBag: '#2e3440', badge: true, beltBottle: true, reflective: true, watch: true,
   }),
+  // เจ้าหน้าที่ฝึกหัด (ผู้เล่นหญิง): ตัวเลือกตัวละครผู้เล่น
+  player_female: base('player_female', {
+    skin: '#f6cfa5', hair: '#4a2a18', hairStyle: 'ponytail', eyes: '#6b3b1e',
+    shirt: '#5b9ee6', shirtAccent: '#78b2ee', pants: '#1f2c52', shoes: '#4a3022',
+    outfit: 'uniform', headwear: 'helmet', headwearColor: '#ffc62e', logo: true,
+    shoulderBag: '#2e3440', badge: true, beltBottle: true, reflective: true, watch: true,
+  }),
+  // เจ้าหน้าที่แหล่งน้ำดิบ (Zone A)
+  source_officer: base('source_officer', {
+    skin: '#e9b98c', hair: '#3a2416', hairStyle: 'ponytail', eyes: '#3d2412',
+    shirt: '#4f8fd6', shirtAccent: '#6aa6e6', pants: '#1f2c52', shoes: '#3a2a22',
+    outfit: 'uniform', headwear: 'cap', headwearColor: '#2d8a4e', logo: true, held: 'clipboard', badge: true, reflective: true,
+  }, { height: 2.05 }),
+  // เจ้าหน้าที่ระบบจ่ายน้ำ (Zone E)
+  distribution_officer: base('distribution_officer', {
+    skin: '#e9b98c', hair: '#1d120c', hairStyle: 'short', eyes: '#3d2412',
+    shirt: '#22336b', shirtAccent: '#2b3f80', pants: '#1f2c52', shoes: '#3a2a22',
+    outfit: 'uniform', headwear: 'cap', headwearColor: '#2d55b8', logo: true, held: 'tablet', badge: true, reflective: true,
+  }, { height: 2.05 }),
   // นักวิทยาศาสตร์: ผมหางม้า แว่นตา เสื้อกาวน์ เสื้อฟ้า ถือขวดตัวอย่าง
   scientist: base('scientist', {
     skin: '#f6d0ab', hair: '#4a2a18', hairStyle: 'ponytail', eyes: '#5a3018',
@@ -195,7 +216,9 @@ export function resolveConfig(ref: CharacterRef): CharacterConfig {
 /** รายการตัวละครที่หน้า Character Preview แสดง */
 export const PREVIEW_CHARACTERS: { label: string; ref: CharacterRef }[] = [
   { label: 'เจ้าหน้าที่ฝึกหัด (ผู้เล่น)', ref: { preset: 'player' } },
-  { label: 'เจ้าหน้าที่ฝึกหัด แบบผมหางม้า', ref: { preset: 'player', look: { hairStyle: 'ponytail', hair: '#4a2a18' } } },
+  { label: 'เจ้าหน้าที่ฝึกหัด (ผู้เล่นหญิง)', ref: { preset: 'player_female' } },
+  { label: 'เจ้าหน้าที่แหล่งน้ำ (พี่ธารา)', ref: { preset: 'source_officer' } },
+  { label: 'เจ้าหน้าที่ระบบจ่ายน้ำ (พี่ประสิทธิ์)', ref: { preset: 'distribution_officer' } },
   { label: 'นักวิทยาศาสตร์ (ดร.ใสใจ)', ref: { preset: 'scientist' } },
   { label: 'วิศวกร (วิศวกรนที)', ref: { preset: 'engineer' } },
   { label: 'เจ้าหน้าที่ผลิตน้ำ (พี่กมล)', ref: { preset: 'operator' } },

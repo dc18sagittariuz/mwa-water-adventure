@@ -49,7 +49,7 @@ export const QUESTS: QuestDef[] = [
     objectives: [
       { id: 'trash', type: 'collect', target: 'trash', count: 5, text: 'เก็บขยะริมแม่น้ำ', hint: 'ขยะมีแสงสีเหลืองกระพริบ ดูจุดสีเหลืองบนแผนที่ (กด M) มีทั้งสองฝั่งแม่น้ำ ข้ามสะพานไม้ได้นะ',
         markers: [[-82, -45], [-76, -18], [-54, -1], [-30, 7], [-55, -33]] },
-      { id: 'monitor', type: 'interact', target: 'pollution_station', count: 1, text: 'ตรวจจุดเฝ้าระวังมลพิษ', hint: 'จุดเฝ้าระวังมลพิษเป็นตู้สีส้มริมแม่น้ำ อยู่ทางเหนือของจุด Checkpoint ริมแม่น้ำ', markers: [[-50, 4]] },
+      { id: 'monitor', type: 'interact', target: 'pollution_station', count: 1, text: 'ตรวจจุดเฝ้าระวังมลพิษ', hint: 'จุดเฝ้าระวังมลพิษเป็นสถานีตรวจวัดสีขาว-น้ำเงิน มีไฟสีเหลืองกะพริบ อยู่ริมแม่น้ำทางเหนือของจุด Checkpoint ริมแม่น้ำ', markers: [[-50, 4]] },
       { id: 'return', type: 'return', target: 'tara', text: 'กลับไปรายงานพี่ธารา', hint: 'พี่ธารายืนอยู่ใกล้ป้าย "แหล่งน้ำดิบ" มีเครื่องหมาย ? บนหัว', markers: [[-66, 26]] },
     ],
     rewards: { xp: 120, coins: 30, achievement: 'river_saver', unlockZone: 'B', items: [{ id: 'sample_bottle', count: 1 }] },

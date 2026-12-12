@@ -5,12 +5,15 @@ import { GRAPHICS_PRESETS } from '../config/settings';
 import { WQ_STAGES, WQ_PARAMS } from '../config/waterQuality';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createForest, addFence, createGrass } from '../world/Props';
+import { createSign, addFence, createGrass } from '../world/Props';
 import { building, bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, waterTower, wavingFlag, createBirds, createButterflies } from '../world/Decor';
 import type { ZoneContext } from './ZoneContext';
 import { bus } from '../core/EventBus';
+import { placeInstances } from '../assets/GLBAssets';
+import { dressZoneA, tropicalForest, glbSign } from './zoneAEnv';
+import { ROAD_PATH } from '../config/worldLayout';
 
 export function wqTable(stageId: string) {
   const st = WQ_STAGES[stageId];
@@ -25,6 +28,15 @@ export function buildZoneA(ctx: ZoneContext) {
   const preset = GRAPHICS_PRESETS[ctx.quality];
   const signs: THREE.Object3D[] = [];
   const h = terrainHeight;
+  // V2: โมเดลจาก Asset Pack โหลดแบบ async แล้วใส่ใน group นี้ (อยู่ใน group ของ Zone A จึงถูกซ่อนตามระยะเหมือนเดิม)
+  const env = new THREE.Group();
+  env.name = 'zoneA_glb';
+  scene.add(env);
+  /** ของเดิม (procedural) แยกไว้ ใช้เมื่อโหลด GLB ชิ้นนั้นไม่สำเร็จ */
+  const legacy = (name: string) => {
+    const b = new StaticBuilder();
+    return { b, use: () => { const m = b.build(name); if (m) env.add(m); } };
+  };
 
   /* ---------- ศูนย์ฝึกอบรม (จุดเริ่มต้น) ---------- */
   building(sb, col, { x: -104, z: 53, w: 14, d: 9, h: 4.5, wall: '#e3f2fd', roof: '#1e88e5', trim: '#ffffff', door: 'e' });
@@ -38,7 +50,15 @@ export function buildZoneA(ctx: ZoneContext) {
   bench(sb, col, -88, 0, 56, 0);
   signs.push(createSign(sb, 'ศูนย์ฝึกอบรมเจ้าหน้าที่', 'จุดเริ่มต้นการเดินทาง', -95, 0, 60, 0.2, { bg: '#0d47a1' }));
   signs.push(createSign(sb, '➜ แหล่งน้ำดิบ', 'Zone A: Raw Water Source', -80, h(-80, 48), 49, -0.4, { bg: '#2e7d32', w: 3.4 }));
-  for (const [x, z] of [[-84, 41], [-60, 40], [-44, 33.5], [-20, 28.5]] as [number, number][]) lampPost(sb, col, x, h(x, z), z);
+  // เสาไฟถนน: street_lamp.glb หันโคมเข้าหาถนน (collider เดิม)
+  const lamps = legacy('zoneA_lamps_legacy');
+  const lampList = ([[-84, 41], [-60, 40], [-44, 33.5], [-20, 28.5]] as [number, number][]).map(([x, z]) => {
+    lampPost(lamps.b, col, x, h(x, z), z);
+    let best = ROAD_PATH[0], bd = 1e9;
+    for (const p of ROAD_PATH) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = p; } }
+    return { x, y: h(x, z), z, ry: Math.atan2(best[0] - x, best[1] - z), s: 1.4 };
+  });
+  void placeInstances(env, 'assets/environment/street_lamp.glb', lampList, { onFail: lamps.use });
 
   /* ---------- เขื่อนและอ่างเก็บน้ำ ---------- */
   const damX0 = DAM.x0 - 8, damX1 = DAM.x1 + 8, damCx = (damX0 + damX1) / 2;
@@ -74,13 +94,20 @@ export function buildZoneA(ctx: ZoneContext) {
   /* ---------- สะพานไม้ข้ามแม่น้ำ ---------- */
   const fb = BRIDGES[0];
   const fbCx = (fb.x0 + fb.x1) / 2, fbCz = (fb.z0 + fb.z1) / 2;
-  sb.box(fb.x1 - fb.x0, 0.95, fb.z1 - fb.z0, '#a1887f', fbCx, fb.deck - 0.95, fbCz);
-  for (let x = fb.x0 + 0.5; x < fb.x1; x += 1.2) sb.box(0.9, 0.06, fb.z1 - fb.z0, '#8d6e63', x, fb.deck, fbCz);
+  // โครงใต้สะพาน (ต่ำกว่าพื้นไม้ของโมเดล)
+  sb.box(fb.x1 - fb.x0, 0.75, fb.z1 - fb.z0, '#8d6e63', fbCx, fb.deck - 0.97, fbCz);
+  // V2: wooden_bridge.glb 4 ช่วง ช่วงละ 5 m (ไฟล์ยาวตามแกน Z จึงหมุน 90°) พื้นไม้สูงเท่าพื้นสะพานเดิม
+  const br = legacy('zoneA_bridge_legacy');
+  for (let x = fb.x0 + 0.5; x < fb.x1; x += 1.2) br.b.box(0.9, 0.06, fb.z1 - fb.z0, '#8d6e63', x, fb.deck - 0.06, fbCz);
   for (const z of [fb.z0 + 0.1, fb.z1 - 0.1]) {
-    for (let x = fb.x0; x <= fb.x1; x += 2.5) sb.box(0.18, 1.2, 0.18, '#6d4c41', x, fb.deck, z);
-    sb.box(fb.x1 - fb.x0, 0.12, 0.14, '#6d4c41', fbCx, fb.deck + 1.05, z);
+    for (let x = fb.x0; x <= fb.x1; x += 2.5) br.b.box(0.18, 1.2, 0.18, '#6d4c41', x, fb.deck, z);
+    br.b.box(fb.x1 - fb.x0, 0.12, 0.14, '#6d4c41', fbCx, fb.deck + 1.05, z);
     col.addBox(fb.x0, fb.deck, z - 0.15, fb.x1, fb.deck + 1.3, z + 0.15);
   }
+  const span = fb.x1 - fb.x0, nSeg = Math.round(span / 5), segL = span / nSeg;
+  void placeInstances(env, 'assets/environment/wooden_bridge.glb',
+    Array.from({ length: nSeg }, (_, i) => ({ x: fb.x0 + segL * (i + 0.5), y: fb.deck - 0.2, z: fbCz, ry: Math.PI / 2, s: [(fb.z1 - fb.z0) / 2.43, 1, segL / 5.25] as [number, number, number] })),
+    { onFail: br.use });
   for (const x of [fb.x0 + 4, fb.x1 - 4]) sb.box(0.6, 3, 0.6, '#795548', x, -2.6, fbCz);
   col.addBox(fb.x0, -4, fb.z0, fb.x1, fb.deck, fb.z1);
   // ทางลาดขึ้นสะพานทั้งสองฝั่ง: ตลิ่งแม่น้ำลาดต่ำกว่าพื้นสะพาน จึงต้องมีทางลาดให้เดินขึ้นได้ทั้งความกว้าง
@@ -103,18 +130,22 @@ export function buildZoneA(ctx: ZoneContext) {
   /* ---------- จุดเฝ้าระวังมลพิษ ---------- */
   const px = -50, pz = 4;
   sb.box(3.2, 0.3, 2.2, '#cfd8dc', px, 0, pz);
-  sb.box(1.6, 2.2, 1.0, '#ff7043', px, 0.3, pz);
-  sb.box(1.3, 0.8, 0.05, '#263238', px, 1.4, pz + 0.52);
-  sb.box(1.1, 0.12, 0.06, '#69f0ae', px, 1.75, pz + 0.54);
-  sb.box(0.8, 0.12, 0.06, '#ffee58', px, 1.55, pz + 0.54);
-  sb.cyl(0.05, 3.6, '#90a4ae', px + 1.2, 0.3, pz, 6);
-  sb.add(new THREE.BoxGeometry(1, 1, 1), '#1a237e', px + 1.2, 3.9, pz, -0.6, 0, 0, 1.6, 0.06, 1.0);
-  sb.cyl(0.03, 1.4, '#eceff1', px - 0.6, 2.5, pz, 6);
+  // V2: monitoring_station.glb (ตู้ตรวจวัด + เสาเซนเซอร์) แทนตู้สีส้มเดิม
+  const mon = legacy('zoneA_monitor_legacy');
+  mon.b.box(1.6, 2.2, 1.0, '#ff7043', px, 0.3, pz);
+  mon.b.box(1.3, 0.8, 0.05, '#263238', px, 1.4, pz + 0.52);
+  mon.b.box(1.1, 0.12, 0.06, '#69f0ae', px, 1.75, pz + 0.54);
+  mon.b.box(0.8, 0.12, 0.06, '#ffee58', px, 1.55, pz + 0.54);
+  mon.b.cyl(0.05, 3.6, '#90a4ae', px + 1.2, 0.3, pz, 6);
+  mon.b.add(new THREE.BoxGeometry(1, 1, 1), '#1a237e', px + 1.2, 3.9, pz, -0.6, 0, 0, 1.6, 0.06, 1.0);
+  mon.b.cyl(0.03, 1.4, '#eceff1', px - 0.6, 2.5, pz, 6);
   sb.pipe(0.12, 7, '#78909c', px - 1, -0.2, pz - 4, 'z');
   col.addBox(px - 1.6, -1, pz - 1.1, px + 1.6, 2.6, pz + 1.1);
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffeb3b' }));
   beacon.position.set(px - 0.6, 4.0, pz);
   scene.add(beacon);
+  void placeInstances(env, 'assets/environment/monitoring_station.glb', [{ x: px, y: 0.3, z: pz, s: 1.3 }], { onFail: mon.use })
+    .then((m) => { if (m) beacon.position.set(px + 0.58 * 1.3, 0.3 + 2.42 * 1.3 + 0.12, pz); });
   ctx.animators.push((_, t) => { (beacon.material as THREE.MeshBasicMaterial).color.setHSL(0.13, 1, 0.5 + 0.3 * Math.sin(t * 5)); });
   signs.push(createSign(sb, 'จุดเฝ้าระวังมลพิษ', 'Pollution Monitoring Point', px + 4, 0, pz + 2.5, -0.3, { bg: '#e65100' }));
   inter.add({
@@ -145,16 +176,38 @@ export function buildZoneA(ctx: ZoneContext) {
   /* ---------- ท่าเก็บตัวอย่างน้ำ ---------- */
   const jt = BRIDGES[2];
   const jx = (jt.x0 + jt.x1) / 2, jz = (jt.z0 + jt.z1) / 2;
-  sb.box(jt.x1 - jt.x0, 1.4, jt.z1 - jt.z0, '#bcaaa4', jx, jt.deck - 1.4, jz);
-  for (let z = jt.z0 + 0.4; z < jt.z1; z += 1.1) sb.box(jt.x1 - jt.x0, 0.06, 0.9, '#a1887f', jx, jt.deck, z);
+  // V2: sampling_pier.glb (ท่าไม้ ราวสีฟ้า ห่วงชูชีพ) + safety_rail.glb ปิดปลายท่าฝั่งแม่น้ำ
+  const pr = legacy('zoneA_pier_legacy');
+  pr.b.box(jt.x1 - jt.x0, 1.4, jt.z1 - jt.z0, '#bcaaa4', jx, jt.deck - 1.4, jz);
+  for (let z = jt.z0 + 0.4; z < jt.z1; z += 1.1) pr.b.box(jt.x1 - jt.x0, 0.06, 0.9, '#a1887f', jx, jt.deck, z);
   for (const x of [jt.x0 + 0.1, jt.x1 - 0.1]) {
-    sb.box(0.12, 1.1, jt.z1 - jt.z0, '#eceff1', x, jt.deck, jz);
+    pr.b.box(0.12, 1.1, jt.z1 - jt.z0, '#eceff1', x, jt.deck, jz);
     col.addBox(x - 0.15, jt.deck, jt.z0, x + 0.15, jt.deck + 1.3, jt.z1 - 1.5);
   }
-  sb.box(jt.x1 - jt.x0, 1.1, 0.12, '#eceff1', jx, jt.deck, jt.z0 + 0.1);
+  pr.b.box(jt.x1 - jt.x0, 1.1, 0.12, '#eceff1', jx, jt.deck, jt.z0 + 0.1);
+  pr.b.cyl(0.06, 2.5, '#0288d1', jt.x1 - 0.3, jt.deck, jt.z0 + 0.4, 6);
+  void placeInstances(env, 'assets/environment/sampling_pier.glb', [{ x: jx, y: jt.deck - 0.5, z: jz, s: [(jt.x1 - jt.x0) / 2.6, 1, (jt.z1 - jt.z0) / 3.4] }], { onFail: pr.use });
+  void placeInstances(env, 'assets/environment/safety_rail.glb', [{ x: jx, y: jt.deck, z: jt.z0 + 0.12, s: [(jt.x1 - jt.x0) / 2.15, 1, 1] }]);
+  // ขวดเก็บตัวอย่างวางบนท่า (ของตกแต่ง)
+  void placeInstances(env, 'assets/environment/sample_bottle.glb', [{ x: jx - 1.2, y: jt.deck, z: jz + 1.6, s: 1.4 }, { x: jx - 1.0, y: jt.deck, z: jz + 1.75, s: 1.4, ry: 0.6 }], { castShadow: false });
   col.addBox(jt.x0, jt.deck, jt.z0 - 0.2, jt.x1, jt.deck + 1.3, jt.z0 + 0.25);
   col.addBox(jt.x0, -4, jt.z0, jt.x1, jt.deck, jt.z1);
-  sb.cyl(0.06, 2.5, '#0288d1', jt.x1 - 0.3, jt.deck, jt.z0 + 0.4, 6);
+  // ทางลาดจากตลิ่งขึ้นท่า: ตลิ่งตรงหัวท่าต่ำกว่าพื้นท่า ~0.9 m (เกินขั้นบันไดที่เดินขึ้นได้) จึงเพิ่มทางลาดเต็มความกว้าง
+  {
+    const len = 2.6, n = 12, w = jt.x1 - jt.x0;
+    const gEnd = h(jx, jt.z1 + len);
+    for (let i = 0; i < n; i++) {
+      const a = jt.z1 + (i * len) / n, b = jt.z1 + ((i + 1) * len) / n;
+      const top = jt.deck + (gEnd - jt.deck) * ((i + 0.5) / n);
+      col.addBox(jt.x0, -4, a, jt.x1, Math.max(top, -3.9), b);
+    }
+    const dy = jt.deck - gEnd, slope = Math.atan2(dy, len);
+    sb.add(new THREE.BoxGeometry(1, 1, 1), '#9c7a5b', jx, (jt.deck + gEnd) / 2 - 0.1, jt.z1 + len / 2, slope, 0, 0, w, 0.2, Math.hypot(len, dy) + 0.1);
+    for (let z = jt.z1 + 0.3; z < jt.z1 + len; z += 0.55) {
+      const y = jt.deck + (gEnd - jt.deck) * ((z - jt.z1) / len);
+      sb.box(w, 0.05, 0.12, '#7a5a40', jx, y, z);
+    }
+  }
   signs.push(createSign(sb, 'จุดเก็บตัวอย่างน้ำ', 'Water Sampling Point', jt.x0 - 2.6, 0, jt.z1 + 3, 0.4, { bg: '#00838f' }));
   inter.add({
     id: 'sampling_point', tag: 'sampling_point', pos: new THREE.Vector3(jx, jt.deck, jt.z0 + 1.2), radius: 2.6, priority: 1,
@@ -226,14 +279,26 @@ export function buildZoneA(ctx: ZoneContext) {
     ...scatterTrees(col, 12, { x0: -62, x1: 0, z0: -56, z1: -10 }, Math.round(70 * d), 0.55),
     ...scatterTrees(col, 13, { x0: -122, x1: 0, z0: 0, z1: 72 }, Math.round(55 * d), 0.25, 0.3),
   ];
-  scene.add(createForest(trees));
-  const grass = scatterSimple(21, { x0: -122, x1: 2, z0: -56, z1: 72 }, Math.round(700 * preset.grass));
+  // V2: ต้นไม้ใบกว้างเขตร้อน 3 แบบ + พุ่มไม้ (GLB, InstancedMesh) แทนต้นกรวย/ทรงกลมเดิม
+  tropicalForest(env, trees);
+  // หญ้าแบบเดิมเหลือส่วนหนึ่งเป็นพื้นหลัง ส่วนกอหญ้า/ดอกไม้หลักมาจาก Asset Pack (dressZoneA)
+  const grass = scatterSimple(21, { x0: -122, x1: 2, z0: -56, z1: 72 }, Math.round(300 * preset.grass));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.25 }))));
 
   /* ---------- ของตกแต่งริมถนน และชีวิตชีวาของฉาก ---------- */
   decorateRoadside(ctx, sb, -122, 0, 101, [{ x0: -2, x1: 8, z0: 10, z1: 40 }], d);
   createBirds(ctx, -60, 5, Math.round(10 * Math.max(0.5, d)), 5);
   createButterflies(ctx, [[-70, 50], [-50, 44], [-92, 30], [-28, 40], [-64, 58], [-40, 50]]);
+
+  /* ---------- V2: หินริมตลิ่ง กอไผ่ กอหญ้า ดอกไม้ ไฟทาง ศาลาชมวิว ม้านั่ง ป้ายความรู้ ---------- */
+  const dressed = dressZoneA(ctx, env, col);
+  const pv = dressed.pavilion;
+  const sgx = pv.x + 4.2, sgz = pv.z + 3.2;
+  glbSign(env, col, 'จุดชมวิวแม่น้ำ', 'River Viewpoint • กด E อ่าน', sgx, sgz, 0.9, '#2e7d32');
+  inter.add({
+    id: 'info_viewpoint', tag: 'viewpoint', pos: new THREE.Vector3(sgx + 0.9, h(sgx, sgz), sgz + 0.6), radius: 2.4, label: () => 'อ่านป้าย: จุดชมวิวแม่น้ำ',
+    onInteract: () => ctx.ui.info('จุดชมวิวแม่น้ำ', `<p>จากศาลานี้มองเห็น <b>เขื่อน</b> แม่น้ำ และป่าริมตลิ่งได้พร้อมกัน</p><p>ต้นไม้ ไผ่ และพืชริมตลิ่งช่วย <b>ยึดดิน</b> ลดการกัดเซาะ และช่วยลดตะกอนที่ถูกชะลงแม่น้ำ น้ำดิบจึงขุ่นน้อยลง</p><p>แต่ถึงน้ำจะดูใส ก็ <b>ยังต้องผ่านการผลิตและตรวจคุณภาพ</b> ก่อนนำมาดื่มเสมอ เพราะสีหรือความใสของน้ำบอกความปลอดภัยไม่ได้</p><p class="sim-tag">ฉากนี้เป็นแบบจำลองเพื่อการเรียนรู้</p>`),
+  });
 
   const mesh = sb.build('zoneA_static');
   if (mesh) scene.add(mesh);

@@ -10,7 +10,7 @@ export class World {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   quality: GraphicsQuality = 'medium';
-  baseFov = 60;
+  baseFov = 55;
   private clouds: THREE.InstancedMesh;
   private cloudData: { x: number; y: number; z: number; s: number; v: number }[] = [];
 
@@ -22,16 +22,19 @@ export class World {
     // Neutral tone mapping รักษาสีสดแบบการ์ตูน ไม่ซีดหรือเพี้ยนสีเหมือน ACES
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // เงานุ่ม (PCF Soft) บน high, PCF ปกติบน medium/low
+    this.renderer.shadowMap.type = quality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
-    this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 600);
     this.scene.background = new THREE.Color('#9fd8ff');
-    this.scene.fog = new THREE.Fog('#cfe8f7', 95, p.drawDistance);
+    // หมอกบรรยากาศโทนฟ้าอุ่น ทำให้ภูเขาไกลจางเป็นชั้น ๆ
+    this.scene.fog = new THREE.Fog('#d7e9f0', 80, p.drawDistance);
 
     // แสงฟ้า/พื้น สว่างพอให้เงาไม่ดำสนิท + แสงอาทิตย์อุ่น
-    this.hemi = new THREE.HemisphereLight('#e6f4ff', '#7a9a62', 1.35);
+    this.hemi = new THREE.HemisphereLight('#dcefff', '#8b8a5e', 1.2);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight('#fff1d6', 2.3);
+    // แสงแดดอุ่น (Premium Cozy): สีส้มอ่อน แรงกว่าเดิมเล็กน้อยให้เงาชัด
+    this.sun = new THREE.DirectionalLight('#ffe3b8', 2.55);
     this.sun.position.set(60, 90, 40);
     this.sun.shadow.camera.left = -45; this.sun.shadow.camera.right = 45;
     this.sun.shadow.camera.top = 45; this.sun.shadow.camera.bottom = -45;
@@ -45,7 +48,7 @@ export class World {
     const skyGeo = new THREE.SphereGeometry(500, 24, 12);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color('#3d97e6') }, mid: { value: new THREE.Color('#8cc8f2') }, bottom: { value: new THREE.Color('#e4f3ff') }, sunDir: { value: new THREE.Vector3(0.55, 0.7, 0.45).normalize() } },
+      uniforms: { top: { value: new THREE.Color('#3f93d6') }, mid: { value: new THREE.Color('#8fc6ea') }, bottom: { value: new THREE.Color('#f1efe4') }, sunDir: { value: new THREE.Vector3(0.55, 0.7, 0.45).normalize() } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       // ท้องฟ้าไล่ 3 สี + แสงเรืองรอบดวงอาทิตย์ + ขอบฟ้าอุ่น ๆ
       fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; uniform vec3 sunDir; varying vec3 vP;
@@ -99,6 +102,7 @@ export class World {
     const maxPR = mobile ? Math.min(p.pixelRatio, 1.25) : p.pixelRatio;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPR));
     this.renderer.shadowMap.enabled = p.shadows;
+    this.renderer.shadowMap.type = q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.sun.castShadow = p.shadows;
     this.sun.shadow.mapSize.set(p.shadowMapSize, p.shadowMapSize);
     this.sun.shadow.map?.dispose();
@@ -113,7 +117,8 @@ export class World {
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.fov = w / h < 1.2 ? 70 : 60;
+    // แนวตั้ง (มือถือ) ใช้ FOV กว้างกว่าเพื่อให้เห็นรอบตัว ตัวละครยังสูง ~22–25% ของจอ
+    this.camera.fov = w / h < 1.2 ? 64 : 55;
     this.baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
   }

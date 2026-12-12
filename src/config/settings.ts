@@ -9,11 +9,13 @@ export interface GameSettings {
   language: 'th' | 'en';
   mouseSensitivity: number;
   invertY: boolean;
+  /** ตัวละครผู้เล่น: ชาย (player.glb) หรือ หญิง (player_female.glb) */
+  playerModel: 'male' | 'female';
 }
 
 export function defaultSettings(): GameSettings {
   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  return { master: 0.8, music: 0.5, sfx: 0.8, muted: false, graphics: mobile ? 'low' : 'medium', language: 'th', mouseSensitivity: 1, invertY: false };
+  return { master: 0.8, music: 0.5, sfx: 0.8, muted: false, graphics: mobile ? 'low' : 'medium', language: 'th', mouseSensitivity: 1, invertY: false, playerModel: 'male' };
 }
 
 export const GRAPHICS_PRESETS = {

@@ -4,6 +4,7 @@ import { ITEMS } from '../config/items';
 import type { WQStage } from '../config/waterQuality';
 import type { QuestDef } from '../config/quests';
 import { t } from '../localization/i18n';
+import { ICON } from './icons';
 
 export interface HUDData {
   level: number; levelTitle: string; levelTitleTh: string; xp: number; nextXp: number | null; progress: number; coins: number;
@@ -50,8 +51,12 @@ export class HUD {
     card.append(this.lvBadge, main);
     this.tracker = el('div', 'quest-tracker');
     this.tracker.addEventListener('click', () => this.onButton?.('quest'));
-    this.wqCard = el('div', 'wq-card');
-    this.wqCard.addEventListener('click', () => this.onButton?.('wq'));
+    // V2: Water Scanner แบบพับได้ (เริ่มแบบพับ ลดความรกของจอ) กดหัวข้อเพื่อกาง/พับ กด "รายละเอียด" เพื่อเปิดหน้าข้อมูลเต็ม
+    this.wqCard = el('div', 'wq-card collapsed');
+    this.wqCard.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('.wq-more')) { this.onButton?.('wq'); return; }
+      this.wqCard.classList.toggle('collapsed');
+    });
     tl.append(card, this.tracker, this.wqCard);
 
     const tr = el('div', 'hud-top-right');
@@ -69,11 +74,11 @@ export class HUD {
       b.addEventListener('click', (e) => { e.stopPropagation(); this.onButton?.(id); });
       btns.appendChild(b);
     };
-    mk('📜', 'J', 'quest', 'ภารกิจ (J)');
-    mk('🗺️', 'M', 'map', 'แผนที่ (M)');
-    mk('🎒', 'I', 'inv', 'กระเป๋า (I)');
-    mk('💡', 'H', 'hint', 'ถาม Aqua (H)');
-    mk('⏸️', 'Esc', 'pause', 'หยุดเกม (Esc)');
+    mk(ICON.quest, 'J', 'quest', 'ภารกิจ (J)');
+    mk(ICON.map, 'M', 'map', 'แผนที่ (M)');
+    mk(ICON.bag, 'I', 'inv', 'กระเป๋า (I)');
+    mk(ICON.hint, 'H', 'hint', 'ถาม Aqua (H)');
+    mk(ICON.pause, 'Esc', 'pause', 'หยุดเกม (Esc)');
     tr.append(mm, this.coin, btns);
 
     this.hotbar = el('div', 'hotbar');
@@ -125,18 +130,18 @@ export class HUD {
       this.xpFill.style.width = `${Math.round(d.progress * 100)}%`;
       this.pcSub.innerHTML = `<span>XP ${d.xp}${d.nextXp ? ` / ${d.nextXp}` : ' (สูงสุด)'}</span><span>${escapeHtml(d.zoneName)}</span>`;
     });
-    this.set('coins', `${d.coins}`, () => (this.coin.innerHTML = `💧 ${d.coins} <small>Water Drop Coins</small>`));
+    this.set('coins', `${d.coins}`, () => (this.coin.innerHTML = `${ICON.drop}<b>${d.coins}</b> <small>Water Drop Coins</small>`));
     const qKey = d.quest ? `${d.quest.id}|${d.questReady}|${d.objectives.map((o) => `${o.cur}/${o.max}${o.done}`).join(',')}` : 'none';
     this.set('quest', qKey, () => {
-      if (!d.quest) { this.tracker.innerHTML = `<div class="qt-title">📜 ${t('hud.quest')}</div><div>${t('hud.noQuest')}</div>`; return; }
+      if (!d.quest) { this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>${t('hud.quest')}</span></div><div class="qt-sub">${t('hud.noQuest')}</div>`; return; }
       const items = d.objectives
         .filter((o) => !o.isReturn || d.questReady)
-        .map((o) => `<li class="${o.done ? 'done' : ''}">${o.done ? '✅' : '⬜'} <span>${escapeHtml(o.text)}${o.max > 1 ? ` (${o.cur}/${o.max})` : ''}</span></li>`).join('');
-      this.tracker.innerHTML = `<div class="qt-title">📜 Quest ${String(d.quest.number).padStart(2, '0')}: ${escapeHtml(d.quest.title)}</div><div style="font-size:12px;color:#546e7a">${escapeHtml(d.quest.titleTh)}</div><ul>${items}</ul>`;
+        .map((o) => `<li class="${o.done ? 'done' : ''}">${o.done ? ICON.check : ICON.todo}<span>${escapeHtml(o.text)}${o.max > 1 ? ` <b class="qt-count">${o.cur}/${o.max}</b>` : ''}</span></li>`).join('');
+      this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>Quest ${String(d.quest.number).padStart(2, '0')}: ${escapeHtml(d.quest.title)}</span></div><div class="qt-sub">${escapeHtml(d.quest.titleTh)}</div><ul>${items}</ul>`;
     });
     this.set('wq', d.wq.id, () => {
       const v = d.wq.values;
-      this.wqCard.innerHTML = `<div>💧 <b>${t('hud.wq')}</b></div><div style="font-size:11px">${escapeHtml(d.wq.name)}</div><div class="wq-grid"><span>ความขุ่น ${v.turbidity} NTU</span><span>pH ${v.ph}</span><span>TDS ${v.tds} mg/L</span><span>EC ${v.conductivity} µS/cm</span><span>คลอรีน ${v.chlorine} mg/L</span><span>จุลชีวะ: ⚠️</span></div>`;
+      this.wqCard.innerHTML = `<div class="wq-head">${ICON.scanner}<b>Water Scanner</b><span class="wq-stage">${escapeHtml(d.wq.name)}</span>${ICON.caret}</div><div class="wq-body"><div class="wq-sim">${t('hud.wq')}</div><div class="wq-grid"><span>ความขุ่น ${v.turbidity} NTU</span><span>pH ${v.ph}</span><span>TDS ${v.tds} mg/L</span><span>EC ${v.conductivity} µS/cm</span><span>คลอรีน ${v.chlorine} mg/L</span><span>จุลชีวะ: ⚠️ ต้องตรวจในห้องแล็บ</span></div><button class="wq-more" type="button">รายละเอียด ›</button></div>`;
     });
     const hb = d.hotbar.map((i) => `${i.id}:${i.count}`).join(',') + `|${d.selected}`;
     this.set('hotbar', hb, () => {

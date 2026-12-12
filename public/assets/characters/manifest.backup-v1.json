@@ -1,0 +1,4 @@
+{
+  "_comment": "ใส่ชื่อไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ เช่น \"player\": \"player.glb\" ถ้าว่างไว้ เกมจะใช้ตัวละครสำรองแบบ procedural (ดู docs/CHARACTERS.md)",
+  "models": {}
+}

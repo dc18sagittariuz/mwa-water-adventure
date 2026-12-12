@@ -42,6 +42,19 @@ export class PlayerController {
     scene.add(this.character.root);
   }
 
+  /** เปลี่ยนโมเดลผู้เล่น (ชาย/หญิง) โดยไม่กระทบ collider ตำแหน่ง และการควบคุม */
+  setPreset(id: string) {
+    if (this.character.config.id === id) return;
+    const cfg = CHARACTER_CONFIGS[id] ?? CHARACTER_CONFIGS.player;
+    const old = this.character;
+    const c = new Character(cfg);
+    c.root.position.copy(old.root.position);
+    c.root.rotation.copy(old.root.rotation);
+    old.root.parent?.add(c.root);
+    old.dispose();
+    this.character = c;
+  }
+
   /** เล่นท่าครั้งเดียว (หยิบของ ตรวจตัวอย่าง ดีใจ กดปุ่ม โบกมือ) */
   play(a: OneShot) { this.character.play(a); }
 

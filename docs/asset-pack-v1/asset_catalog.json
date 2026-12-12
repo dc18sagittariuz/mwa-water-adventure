@@ -1,0 +1,333 @@
+{
+  "characters": {
+    "player": {
+      "file": "player.glb",
+      "bytes": 776712,
+      "triangles": 28512,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "player_female": {
+      "file": "player_female.glb",
+      "bytes": 794084,
+      "triangles": 29232,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "scientist": {
+      "file": "scientist.glb",
+      "bytes": 714288,
+      "triangles": 26032,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "engineer": {
+      "file": "engineer.glb",
+      "bytes": 765660,
+      "triangles": 28088,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "operator": {
+      "file": "operator.glb",
+      "bytes": 750804,
+      "triangles": 27480,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "technician": {
+      "file": "technician.glb",
+      "bytes": 762964,
+      "triangles": 27896,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "citizen": {
+      "file": "citizen.glb",
+      "bytes": 650676,
+      "triangles": 23432,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "student": {
+      "file": "student.glb",
+      "bytes": 654244,
+      "triangles": 23608,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "villager": {
+      "file": "villager.glb",
+      "bytes": 653492,
+      "triangles": 23544,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "source_officer": {
+      "file": "source_officer.glb",
+      "bytes": 776720,
+      "triangles": 28512,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "distribution_officer": {
+      "file": "distribution_officer.glb",
+      "bytes": 768176,
+      "triangles": 28200,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Land",
+        "Wave",
+        "Talk",
+        "Inspect",
+        "Collect",
+        "Celebrate"
+      ]
+    },
+    "aqua": {
+      "file": "aqua.glb",
+      "bytes": 218432,
+      "triangles": 8576,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Jump",
+        "Wave",
+        "Celebrate",
+        "Talk"
+      ]
+    }
+  },
+  "environment": {
+    "tropical_tree_01": {
+      "file": "tropical_tree_01.glb",
+      "bytes": 51688,
+      "triangles": 1984,
+      "animations": []
+    },
+    "tropical_tree_02": {
+      "file": "tropical_tree_02.glb",
+      "bytes": 51692,
+      "triangles": 1984,
+      "animations": []
+    },
+    "tropical_tree_03": {
+      "file": "tropical_tree_03.glb",
+      "bytes": 51688,
+      "triangles": 1984,
+      "animations": []
+    },
+    "bamboo_cluster": {
+      "file": "bamboo_cluster.glb",
+      "bytes": 439756,
+      "triangles": 17976,
+      "animations": []
+    },
+    "bush_green": {
+      "file": "bush_green.glb",
+      "bytes": 35852,
+      "triangles": 1372,
+      "animations": []
+    },
+    "bush_flowering": {
+      "file": "bush_flowering.glb",
+      "bytes": 78276,
+      "triangles": 3052,
+      "animations": []
+    },
+    "river_rocks": {
+      "file": "river_rocks.glb",
+      "bytes": 16200,
+      "triangles": 560,
+      "animations": []
+    },
+    "grass_cluster": {
+      "file": "grass_cluster.glb",
+      "bytes": 10696,
+      "triangles": 312,
+      "animations": []
+    },
+    "flower_cluster": {
+      "file": "flower_cluster.glb",
+      "bytes": 152148,
+      "triangles": 6072,
+      "animations": []
+    },
+    "wooden_bridge": {
+      "file": "wooden_bridge.glb",
+      "bytes": 152432,
+      "triangles": 6152,
+      "animations": []
+    },
+    "sampling_pier": {
+      "file": "sampling_pier.glb",
+      "bytes": 43388,
+      "triangles": 1580,
+      "animations": []
+    },
+    "view_pavilion": {
+      "file": "view_pavilion.glb",
+      "bytes": 35688,
+      "triangles": 1332,
+      "animations": []
+    },
+    "park_bench": {
+      "file": "park_bench.glb",
+      "bytes": 42940,
+      "triangles": 1696,
+      "animations": []
+    },
+    "sign_blank": {
+      "file": "sign_blank.glb",
+      "bytes": 40096,
+      "triangles": 1520,
+      "animations": []
+    },
+    "monitoring_station": {
+      "file": "monitoring_station.glb",
+      "bytes": 61884,
+      "triangles": 2328,
+      "animations": []
+    },
+    "water_pump": {
+      "file": "water_pump.glb",
+      "bytes": 100652,
+      "triangles": 4040,
+      "animations": []
+    },
+    "pipe_valve": {
+      "file": "pipe_valve.glb",
+      "bytes": 56060,
+      "triangles": 2152,
+      "animations": []
+    },
+    "bollard_light": {
+      "file": "bollard_light.glb",
+      "bytes": 6564,
+      "triangles": 192,
+      "animations": []
+    },
+    "sample_bottle": {
+      "file": "sample_bottle.glb",
+      "bytes": 19856,
+      "triangles": 712,
+      "animations": []
+    },
+    "street_lamp": {
+      "file": "street_lamp.glb",
+      "bytes": 22364,
+      "triangles": 848,
+      "animations": []
+    },
+    "safety_rail": {
+      "file": "safety_rail.glb",
+      "bytes": 14492,
+      "triangles": 512,
+      "animations": []
+    }
+  }
+}

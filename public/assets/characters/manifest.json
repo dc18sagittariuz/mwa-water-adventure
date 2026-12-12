@@ -1,4 +1,17 @@
 {
-  "_comment": "ใส่ชื่อไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ เช่น \"player\": \"player.glb\" ถ้าว่างไว้ เกมจะใช้ตัวละครสำรองแบบ procedural (ดู docs/CHARACTERS.md)",
-  "models": {}
+  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json",
+  "models": {
+    "player": "player.glb",
+    "player_female": "player_female.glb",
+    "aqua": "aqua.glb",
+    "scientist": "scientist.glb",
+    "engineer": "engineer.glb",
+    "operator": "operator.glb",
+    "technician": "technician.glb",
+    "citizen": "citizen.glb",
+    "student": "student.glb",
+    "villager": "villager.glb",
+    "source_officer": "source_officer.glb",
+    "distribution_officer": "distribution_officer.glb"
+  }
 }

@@ -1,0 +1,600 @@
+{
+  "method": "GLB header, buffer ranges, finite mesh/animation values, valid indices, increasing animation timestamps, trimesh import and finite scene bounds; not browser/runtime validation",
+  "count": 33,
+  "assets": [
+    {
+      "asset": "public/assets/characters/aqua.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.453,
+          0.02,
+          -0.2399
+        ],
+        [
+          0.453,
+          1.03,
+          0.261
+        ]
+      ],
+      "animation_count": 7
+    },
+    {
+      "asset": "public/assets/characters/citizen.glb",
+      "status": "pass",
+      "mesh_count": 33,
+      "bounds_m": [
+        [
+          -0.326,
+          -0.023,
+          -0.375
+        ],
+        [
+          0.326,
+          1.789,
+          0.286
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/distribution_officer.glb",
+      "status": "pass",
+      "mesh_count": 37,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.375
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/engineer.glb",
+      "status": "pass",
+      "mesh_count": 37,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.31
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/operator.glb",
+      "status": "pass",
+      "mesh_count": 37,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.31
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/player.glb",
+      "status": "pass",
+      "mesh_count": 38,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.31
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/player_female.glb",
+      "status": "pass",
+      "mesh_count": 38,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.375
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/scientist.glb",
+      "status": "pass",
+      "mesh_count": 34,
+      "bounds_m": [
+        [
+          -0.326,
+          -0.023,
+          -0.375
+        ],
+        [
+          0.326,
+          1.789,
+          0.286
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/source_officer.glb",
+      "status": "pass",
+      "mesh_count": 38,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.31
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/student.glb",
+      "status": "pass",
+      "mesh_count": 32,
+      "bounds_m": [
+        [
+          -0.326,
+          -0.023,
+          -0.279
+        ],
+        [
+          0.326,
+          1.789,
+          0.286
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/technician.glb",
+      "status": "pass",
+      "mesh_count": 40,
+      "bounds_m": [
+        [
+          -0.342,
+          -0.023,
+          -0.31
+        ],
+        [
+          0.342,
+          1.888,
+          0.364
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/characters/villager.glb",
+      "status": "pass",
+      "mesh_count": 33,
+      "bounds_m": [
+        [
+          -0.326,
+          -0.023,
+          -0.279
+        ],
+        [
+          0.326,
+          1.789,
+          0.286
+        ]
+      ],
+      "animation_count": 10
+    },
+    {
+      "asset": "public/assets/environment/bamboo_cluster.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.9236,
+          -0.0022,
+          -0.4824
+        ],
+        [
+          1.0092,
+          3.7743,
+          0.547
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/bollard_light.glb",
+      "status": "pass",
+      "mesh_count": 2,
+      "bounds_m": [
+        [
+          -0.094,
+          0.0,
+          -0.094
+        ],
+        [
+          0.094,
+          0.97,
+          0.094
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/bush_flowering.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.6257,
+          0.0055,
+          -0.5805
+        ],
+        [
+          0.63,
+          0.7138,
+          0.5729
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/bush_green.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.6257,
+          -0.0156,
+          -0.5805
+        ],
+        [
+          0.63,
+          0.6877,
+          0.5729
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/flower_cluster.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.3033,
+          0.0,
+          -0.3288
+        ],
+        [
+          0.2193,
+          0.3333,
+          0.3093
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/grass_cluster.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.1999,
+          -0.0097,
+          -0.225
+        ],
+        [
+          0.2752,
+          0.3679,
+          0.3106
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/monitoring_station.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -0.625,
+          0.0,
+          -0.5
+        ],
+        [
+          0.89,
+          2.4174,
+          0.5
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/park_bench.glb",
+      "status": "pass",
+      "mesh_count": 2,
+      "bounds_m": [
+        [
+          -0.9,
+          0.0,
+          -0.2975
+        ],
+        [
+          0.9,
+          0.9131,
+          0.25
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/pipe_valve.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.0,
+          0.06,
+          -0.35
+        ],
+        [
+          1.0,
+          1.106,
+          0.35
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/river_rocks.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.85,
+          -0.07,
+          -0.5183
+        ],
+        [
+          0.8685,
+          0.71,
+          0.7093
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/safety_rail.glb",
+      "status": "pass",
+      "mesh_count": 2,
+      "bounds_m": [
+        [
+          -1.075,
+          0.0,
+          -0.075
+        ],
+        [
+          1.075,
+          1.063,
+          0.075
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/sample_bottle.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.072,
+          0.0,
+          -0.072
+        ],
+        [
+          0.072,
+          0.29,
+          0.079
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/sampling_pier.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -1.325,
+          -0.545,
+          -1.7
+        ],
+        [
+          1.325,
+          1.485,
+          1.7
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/sign_blank.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.75,
+          0.0,
+          -0.075
+        ],
+        [
+          0.75,
+          1.605,
+          0.0995
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/street_lamp.glb",
+      "status": "pass",
+      "mesh_count": 2,
+      "bounds_m": [
+        [
+          -0.2,
+          0.0,
+          -0.055
+        ],
+        [
+          0.2,
+          3.33,
+          0.81
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/tropical_tree_01.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.4674,
+          -0.0064,
+          -1.3677
+        ],
+        [
+          1.4158,
+          3.671,
+          1.2247
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/tropical_tree_02.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.6195,
+          -0.006,
+          -1.3616
+        ],
+        [
+          1.5229,
+          3.9895,
+          1.328
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/tropical_tree_03.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.4718,
+          -0.006,
+          -1.3813
+        ],
+        [
+          1.5731,
+          4.308,
+          1.2111
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/view_pavilion.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -2.0,
+          0.0,
+          -1.95
+        ],
+        [
+          2.0,
+          3.65,
+          1.95
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/water_pump.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.9,
+          0.0,
+          -0.45
+        ],
+        [
+          1.1,
+          1.23,
+          0.45
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/environment/wooden_bridge.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -1.215,
+          -0.08,
+          -2.625
+        ],
+        [
+          1.215,
+          1.23,
+          2.625
+        ]
+      ],
+      "animation_count": 0
+    }
+  ]
+}
