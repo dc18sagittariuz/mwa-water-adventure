@@ -3,7 +3,7 @@
 
 export type V2 = [number, number];
 
-export const WORLD_BOUNDS = { minX: -122, maxX: 312, minZ: -56, maxZ: 72 };
+export const WORLD_BOUNDS = { minX: -122, maxX: 452, minZ: -56, maxZ: 72 };
 
 /** จุดควบคุมแนวแม่น้ำ จากเขื่อนไปยังจุดรับน้ำเข้าคลอง */
 export const RIVER_CONTROL: V2[] = [
@@ -120,6 +120,8 @@ export const LAB = {
 /** แนวรั้วและประตูระหว่าง Zone D และ Zone E (เปิดเมื่อจบ Quest 10) */
 export const ZONE_E_FENCE_X = 313;
 export const ZONE_E_GATE = { z0: 27, z1: 37 };
+export const ZONE_F_FENCE_X = 378;
+export const ZONE_F_GATE = { z0: 27, z1: 37 };
 
 /** ผังระบบจ่ายน้ำ (Zone E) และชุมชน (Zone F) แบบจำลองเพื่อการศึกษา */
 export const DIST = {

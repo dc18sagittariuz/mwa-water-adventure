@@ -121,7 +121,7 @@ export class HUD {
   update(d: HUDData) {
     this.set('lv', `${d.level}`, () => (this.lvBadge.innerHTML = `${d.level}<small>${t('hud.level')}</small>`));
     this.set('title', d.levelTitle, () => (this.pcTitle.textContent = `${d.levelTitle} • ${d.levelTitleTh}`));
-    this.set('xp', `${d.xp}/${d.nextXp}`, () => {
+    this.set('xp', `${d.xp}/${d.nextXp}/${d.zoneName}`, () => {
       this.xpFill.style.width = `${Math.round(d.progress * 100)}%`;
       this.pcSub.innerHTML = `<span>XP ${d.xp}${d.nextXp ? ` / ${d.nextXp}` : ' (สูงสุด)'}</span><span>${escapeHtml(d.zoneName)}</span>`;
     });

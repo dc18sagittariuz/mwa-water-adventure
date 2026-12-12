@@ -396,3 +396,56 @@ body.touch .icon-btn .key { display: none; }
   .release-row .rr-val { grid-column: 1 / -1; }
   .lab-table { font-size: 12px; }
 }
+
+/* ---------- Phase 4: ระบบจ่ายน้ำและชุมชน ---------- */
+.pp-tools { display: flex; gap: 8px; margin: 6px 0; }
+.pp-tools .btn.sel { background: #0277bd; color: #fff; border-color: #0277bd; }
+.pp-wrap { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 6px; align-items: stretch; max-width: 620px; margin: 0 auto; }
+.pp-side { display: grid; }
+.pp-src, .pp-target { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 26px; background: #eceff1; border-radius: 10px; margin: 2px 0; }
+.pp-src { background: #bbdefb; }
+.pp-target.on { background: #c8e6c9; box-shadow: 0 0 0 3px #66bb6a inset; }
+.pp-src small, .pp-target small { font-size: 11px; line-height: 1.1; text-align: center; }
+.pp-board { display: grid; gap: 3px; background: #cfd8dc; padding: 3px; border-radius: 10px; }
+.pp-tile { aspect-ratio: 1; background: #fafafa; border: 0; border-radius: 6px; padding: 0; cursor: pointer; min-width: 0; }
+.pp-tile svg { width: 100%; height: 100%; display: block; transition: transform .12s; }
+.pp-tile.wet { background: #e1f5fe; }
+.pp-tile.crack { background: #ffebee; }
+.pp-tile.leak { box-shadow: 0 0 0 3px #e53935 inset; }
+.pp-status { text-align: center; font-size: 14px; color: #455a64; margin: 6px 0; }
+.tap-panel { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.tap-scene { position: relative; width: 120px; height: 150px; background: linear-gradient(#e3f2fd, #bbdefb); border-radius: 14px; }
+.tap-faucet { position: absolute; left: 30px; top: 6px; font-size: 44px; }
+.tap-stream { position: absolute; left: 50px; top: 56px; width: 8px; height: 0; background: #4fc3f7; border-radius: 4px; transition: height .4s; }
+.tap-scene.running .tap-stream { height: 56px; }
+.tap-bottle { position: absolute; left: 36px; bottom: 8px; width: 40px; height: 44px; border: 3px solid #90a4ae; border-top-width: 6px; border-radius: 6px 6px 10px 10px; background: transparent; }
+.tap-scene.filled .tap-bottle { background: linear-gradient(transparent 20%, #b3e5fc 20%); }
+.tap-ctrl { display: flex; flex-direction: column; gap: 8px; }
+.home-pic { position: relative; height: 300px; border-radius: 14px; overflow: hidden; background: linear-gradient(#bbdefb 0 62%, #a5d6a7 62%); margin: 6px 0; }
+.hp-house { position: absolute; left: 24%; top: 34%; width: 38%; height: 40%; background: #fff3e0; border: 3px solid #ffcc80; border-radius: 6px; }
+.hp-roof { position: absolute; left: 21%; top: 18%; width: 44%; height: 18%; background: #e57373; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.hp-tank { position: absolute; left: 66%; top: 8%; width: 18%; height: 36%; background: #90a4ae; border-radius: 10px 10px 4px 4px; border-bottom: 18px solid #607d8b; }
+.hp-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 6%; background: #8d6e63; }
+.hp-spot { position: absolute; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255,255,255,.88); border: 2px solid #90caf9; border-radius: 12px; padding: 3px 6px; cursor: pointer; font-family: var(--font); width: 112px; }
+.hp-spot span { font-size: 22px; }
+.hp-spot small { font-size: 11px; line-height: 1.15; text-align: center; }
+.hp-spot.risk { border-color: #e53935; background: #ffebee; }
+.hp-spot.ok { border-color: #66bb6a; background: #e8f5e9; }
+.advice-poster { background: #fffde7; border: 2px dashed #fbc02d; border-radius: 12px; padding: 6px 12px; margin: 6px 0; font-size: 14px; }
+.advice-poster ul { margin: 4px 0 0 18px; padding: 0; }
+.ending-cap { position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); max-width: min(720px, 90vw); background: rgba(6, 40, 61, .82); color: #fff; padding: 12px 22px; border-radius: 16px; font-size: 20px; text-align: center; z-index: 60; pointer-events: none; transition: opacity .6s; }
+.ending-bars::before, .ending-bars::after { content: ''; position: fixed; left: 0; right: 0; height: 9vh; background: #000; z-index: 59; }
+.ending-bars::before { top: 0; }
+.ending-bars::after { bottom: 0; }
+.ending-skip { position: fixed; right: 16px; top: calc(9vh + 10px); z-index: 61; }
+.certificate.final { border-color: #f9a825; background: radial-gradient(circle at 50% 0, #fffde7, #fff 60%); }
+.certificate.final h3 { color: #e65100; font-size: 26px; }
+@media (max-width: 640px) {
+  .pp-wrap { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .pp-src, .pp-target { font-size: 18px; }
+  .pp-src small, .pp-target small { display: none; }
+  .home-pic { height: 340px; }
+  .hp-spot { width: 84px; padding: 2px 4px; }
+  .hp-spot small { font-size: 10px; }
+  .ending-cap { font-size: 16px; }
+}

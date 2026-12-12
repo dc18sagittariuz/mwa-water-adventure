@@ -22,8 +22,8 @@ export function openMapPanel(staticMap: HTMLCanvasElement, getData: () => MapDyn
     <div>${d0.zoneBUnlocked ? '✅' : '🔒'} Zone B: การส่งน้ำดิบ</div>
     <div>${d0.zoneCUnlocked ? '✅' : '🔒'} Zone C: โรงงานผลิตน้ำ</div>
     <div>${d0.zoneDUnlocked ? '✅' : '🔒'} Zone D: ห้องปฏิบัติการ</div>
-    <div>🔒 Zone E: ระบบจ่ายน้ำ (Phase 4)</div>
-    <div>🔒 Zone F: ชุมชนผู้ใช้น้ำ (Phase 4)</div>
+    <div>${d0.zoneEUnlocked ? '✅' : '🔒'} Zone E: ระบบจ่ายน้ำ</div>
+    <div>${d0.zoneFUnlocked ? '✅' : '🔒'} Zone F: ชุมชนผู้ใช้น้ำ</div>
     <p style="font-size:12px;color:#607d8b">แผนที่นี้เป็นแบบจำลองเพื่อการศึกษา ไม่ได้แสดงตำแหน่งหรือผังโครงสร้างพื้นฐานจริง</p>`);
   wrap.append(cv, legend);
   m.body.appendChild(wrap);

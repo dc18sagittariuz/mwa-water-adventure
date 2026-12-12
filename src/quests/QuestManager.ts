@@ -1,4 +1,4 @@
-import { QUESTS, CURRENT_PHASE, PHASE_FINAL_QUESTS, type QuestDef, type ObjectiveDef } from '../config/quests';
+import { QUESTS, CURRENT_PHASE, type QuestDef, type ObjectiveDef } from '../config/quests';
 import { NPCS, AQUA } from '../config/npcs';
 import { ITEMS } from '../config/items';
 import type { GameState } from '../core/GameState';
@@ -27,6 +27,10 @@ export class QuestManager {
   }
 
   def(id: string) { return QUESTS.find((q) => q.id === id)!; }
+  /** ภารกิจหลักทั้งหมดที่เปิดใน Phase ปัจจุบันสำเร็จแล้ว */
+  allMainDone() {
+    return QUESTS.filter((x) => x.kind === 'main' && x.phase <= CURRENT_PHASE && x.objectives.length).every((x) => this.rt(x.id).state === 'completed');
+  }
   rt(id: string): QuestRuntime {
     let r = this.state.data.quests[id];
     if (!r) { r = { state: 'locked', progress: {} }; this.state.data.quests[id] = r; }
@@ -167,7 +171,7 @@ export class QuestManager {
     if (q) return { ...base, lines: q.dialogue!.offer, actions: ['accept', 'close'], questId: q.id };
     q = pick('active');
     if (q) return { ...base, lines: q.dialogue!.progress, actions: ['hint', 'close'], questId: q.id };
-    const allDone = QUESTS.filter((x) => x.phase === CURRENT_PHASE && x.kind === 'main').every((x) => this.rt(x.id).state === 'completed');
+    const allDone = this.allMainDone();
     if (allDone && npc.phaseDoneLines) return { ...base, lines: npc.phaseDoneLines, actions: ['close'] };
     q = pick('completed');
     if (q) return { ...base, lines: q.dialogue!.done, actions: ['close'] };
@@ -200,7 +204,7 @@ export class QuestManager {
       return `ภารกิจถัดไป "${n.title}" ไปคุยกับ${giver?.name ?? ''} (${giver?.role ?? ''}) ได้เลย ดูตำแหน่งบนแผนที่ (M)`;
     }
     const drops = this.inv.count('water_drop');
-    if (this.rt(PHASE_FINAL_QUESTS[CURRENT_PHASE]).state === 'completed') return drops < 5 ? `${AQUA.phaseDoneHint} (หยดน้ำลับ ${drops}/5)` : AQUA.phaseDoneHint;
+    if (this.allMainDone()) return drops < 5 ? `${AQUA.phaseDoneHint} (หยดน้ำลับ ${drops}/5)` : AQUA.phaseDoneHint;
     return AQUA.noQuestHint;
   }
 

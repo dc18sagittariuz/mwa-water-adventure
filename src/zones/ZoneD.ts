@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { LAB, ZONE_D_FENCE_X, ZONE_D_GATE, type Rect } from '../config/worldLayout';
+import { LAB, ZONE_D_FENCE_X, ZONE_D_GATE, ZONE_E_FENCE_X, ZONE_E_GATE, type Rect } from '../config/worldLayout';
 import { HIDDEN_TOOLS } from '../config/quests';
 import { LAB_SAMPLES, COLOR_STANDARDS, failedParams } from '../config/labCriteria';
 import { GRAPHICS_PRESETS } from '../config/settings';
@@ -12,6 +12,7 @@ import { bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { wqTable } from './ZoneA';
+import { zoneGate } from './gate';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 
 const WALL_H = 3.4;
@@ -236,6 +237,25 @@ export function buildZoneD(ctx: ZoneContext) {
     onInteract: roomAction('lab_micro', 'micro', '🧫 ห้องตรวจวิเคราะห์ทางจุลชีววิทยา', idleRoom('เชื้อโคลิฟอร์มและ E. coli')),
   });
 
+  /* ---------- เครื่องวิเคราะห์สารปนเปื้อน (ภารกิจย่อย Pollution Detective) ---------- */
+  const AN = { x: 279, z: B.z0 + 0.9 };
+  sb.rbox(1.4, 0.7, 0.8, '#455a64', AN.x, 0.93, AN.z, 0, 0.08);
+  sb.box(0.7, 0.35, 0.03, '#80deea', AN.x - 0.2, 1.2, AN.z + 0.41);
+  sb.cyl(0.08, 0.2, '#ff7043', AN.x + 0.45, 1.63, AN.z, 8);
+  sb.box(0.25, 0.06, 0.03, '#ffca28', AN.x + 0.42, 1.0, AN.z + 0.41);
+  inter.add({
+    id: 'pollution_lab', tag: 'pollution_lab', pos: new THREE.Vector3(AN.x, 0, 5.2), radius: 2.0, priority: 2,
+    label: () => (quests.isActive('side_pollution') && !quests.isObjectiveDone('side_pollution', 'test') ? 'วิเคราะห์สารปนเปื้อน' : 'ดูเครื่องวิเคราะห์สารปนเปื้อน'),
+    onInteract: () => {
+      if (quests.isActive('side_pollution') && !quests.isObjectiveDone('side_pollution', 'test')) {
+        if (!quests.isObjectiveDone('side_pollution', 'sample')) { ctx.ui.aqua('ต้องไปเก็บตัวอย่างจากจุดเฝ้าระวังมลพิษริมแม่น้ำใน Zone A ก่อนนะ'); return; }
+        ctx.ui.minigame('pollution_lab');
+        return;
+      }
+      ctx.ui.info('🕵️ เครื่องวิเคราะห์สารปนเปื้อน', '<p>เครื่องนี้ใช้ตรวจหาสารที่มองไม่เห็นด้วยตา เช่น โลหะหนักบางชนิด ผลตรวจช่วยบอกว่าแหล่งน้ำดิบมีปัญหาหรือไม่ และต้องจัดการอย่างไร</p><p class="sim-tag">อุปกรณ์ในเกมเป็นแบบจำลอง</p>');
+    },
+  });
+
   /* ---------- จอแสดงผลหน้าอาคาร ---------- */
   const BD = LAB.board;
   for (const s of [-1, 1]) { sb.rbox(0.3, 1.2, 0.3, '#455a64', BD.x + s * 2.6, 0, BD.z, 0, 0.06); }
@@ -303,6 +323,13 @@ export function buildZoneD(ctx: ZoneContext) {
   col.addCyl(B.x0 - 1.8, B.z1 + 1.6, 0.15, -1, 6);
   wavingFlag(ctx, B.x0 - 1.73, 5.35, B.z1 + 1.6, '#00838f');
 
+  /* ---------- รั้วและประตูไป Zone E (เปิดเมื่อจบ Quest 10) ---------- */
+  zoneGate(ctx, sb, signs, {
+    x: ZONE_E_FENCE_X, gate: ZONE_E_GATE, zone: 'E', color: '#1565c0',
+    label: 'ประตูไป Zone E ระบบจ่ายน้ำ (ปิดอยู่)', lockedMsg: 'ประตูสถานีสูบจ่ายจะเปิดเมื่อเธอสำเร็จภารกิจ Clear Water Ready นะ',
+    signTitle: 'Zone E: ระบบจ่ายน้ำ', signSub: 'เปิดเมื่อสำเร็จภารกิจ Clear Water Ready',
+  });
+
   /* ---------- สวนและลานจอดรถฝั่งใต้ถนน ---------- */
   sb.rbox(16, 0.08, 10, '#cfd8dc', 300, h(300, 46) - 0.04, 46, 0, 0.04); // ลานจอดรถ
   for (let x = 293.5; x < 308; x += 3) sb.box(0.08, 0.01, 4, '#ffffff', x, h(x, 44) + 0.05, 44);
@@ -329,7 +356,7 @@ export function buildZoneD(ctx: ZoneContext) {
   /* ---------- ต้นไม้ หญ้า และสิ่งมีชีวิต ---------- */
   KEEP_CLEAR.push({ x0: 244, x1: 304, z0: -2, z1: 31 }, { x0: 262, x1: 274, z0: 47, z1: 57 }, { x0: 292, x1: 309, z0: 40, z1: 51 });
   const d = preset.treeDensity;
-  decorateRoadside(ctx, sb, 239, 300, 104, [{ x0: ZONE_D_FENCE_X - 2, x1: ZONE_D_FENCE_X + 8, z0: ZONE_D_GATE.z0 - 4, z1: ZONE_D_GATE.z1 + 4 }], d);
+  decorateRoadside(ctx, sb, 239, 311, 104, [{ x0: ZONE_D_FENCE_X - 2, x1: ZONE_D_FENCE_X + 8, z0: ZONE_D_GATE.z0 - 4, z1: ZONE_D_GATE.z1 + 4 }, { x0: ZONE_E_FENCE_X - 8, x1: ZONE_E_FENCE_X + 2, z0: ZONE_E_GATE.z0 - 4, z1: ZONE_E_GATE.z1 + 4 }], d);
   const areas: Rect[] = [
     { x0: 239, x1: 312, z0: -56, z1: -6 }, { x0: 239, x1: 248, z0: -6, z1: 22 }, { x0: 300, x1: 312, z0: -6, z1: 26 },
     { x0: 239, x1: 312, z0: 38, z1: 72 },

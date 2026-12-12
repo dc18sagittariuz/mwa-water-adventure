@@ -106,7 +106,7 @@ export class CollectibleSystem {
 
   private collect(item: Item) {
     this.state.markCollected(item.id);
-    this.scene.remove(item.group);
+    item.group.removeFromParent();
     this.items = this.items.filter((i) => i !== item);
     this.inter.remove(item.id);
     this.onCollect?.(item.kind);

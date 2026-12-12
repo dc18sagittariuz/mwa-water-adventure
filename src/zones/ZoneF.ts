@@ -1,0 +1,338 @@
+import * as THREE from 'three';
+import { VILLAGE, ZONE_F_FENCE_X, ZONE_F_GATE, WORLD_BOUNDS, type Rect } from '../config/worldLayout';
+import { GRAPHICS_PRESETS } from '../config/settings';
+import { StaticBuilder } from '../world/StaticBuilder';
+import { terrainHeight } from '../world/Terrain';
+import { createSign, createForest, createGrass, createTextSprite } from '../world/Props';
+import { building, bench, lampPost, signColliders } from './buildings';
+import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
+import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
+import { questAction } from './ZoneE';
+import { wqTable } from './ZoneA';
+import { bus } from '../core/EventBus';
+import type { ZoneContext, AskDef } from './ZoneContext';
+
+/**
+ * Zone F: ชุมชนผู้ใช้น้ำ (แบบจำลองเพื่อการศึกษา)
+ * บ้านเรือน โรงเรียน โรงพยาบาล สวนสาธารณะ ลานชุมชน และตู้น้ำดื่ม
+ */
+export function buildZoneF(ctx: ZoneContext) {
+  const { scene, col, inter, state, quests } = ctx;
+  const sb = new StaticBuilder();
+  const preset = GRAPHICS_PRESETS[ctx.quality];
+  const signs: THREE.Object3D[] = [];
+  const h = terrainHeight;
+
+  /* ---------- ลานชุมชน ---------- */
+  const SQ = VILLAGE.square;
+  sb.rbox(22, 0.1, 11, '#e8ded2', SQ.x, -0.05, 22.6, 0, 0.05);
+  for (let x = SQ.x - 10; x <= SQ.x + 10; x += 2) sb.box(0.05, 0.01, 10.6, '#d7ccc0', x, 0.05, 22.6);
+  // ทางเท้าหน้าบ้านฝั่งเหนือและฝั่งใต้
+  sb.rbox(68, 0.08, 2.4, '#dfe6ea', 414, -0.04, 26.8, 0, 0.04);
+  sb.rbox(68, 0.08, 2.4, '#dfe6ea', 414, -0.04, 37.6, 0, 0.04);
+
+  /* ---------- บ้านเรือน ---------- */
+  const houseColors = [['#fff3e0', '#e57373'], ['#e3f2fd', '#5c6bc0'], ['#f1f8e9', '#8d6e63'], ['#fce4ec', '#26a69a'], ['#fffde7', '#ef6c00']];
+  VILLAGE.homes.forEach(([x, z], i) => {
+    const south = z > 30;
+    const [wall, roof] = houseColors[i % houseColors.length];
+    building(sb, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
+    // ทางเดินหน้าบ้าน + กระถางต้นไม้
+    const fz = south ? z - 3.5 : z + 3.5, dir = south ? -1 : 1;
+    for (let k = 0; k < 4; k++) sb.rbox(1.1, 0.06, 0.8, '#d7ccc8', x, h(x, fz + dir * (1 + k * 1.2)) - 0.02, fz + dir * (1 + k * 1.2), 0, 0.15);
+    for (const s of [-1, 1]) {
+      const px = x + s * 2.6, pz = fz + dir * 1.2;
+      sb.cylR(0.32, 0.45, '#a1887f', px, h(px, pz) + 0.22, pz, 0, 0, 0, 10);
+      sb.sphere(0.4, i % 2 ? '#66bb6a' : '#81c784', px, h(px, pz) + 0.7, pz, 1, 0.9, 1);
+      sb.sphere(0.12, ['#ff7043', '#ffd54f', '#f06292'][(i + s + 1) % 3], px + 0.15, h(px, pz) + 1.0, pz);
+      col.addCyl(px, pz, 0.35, -1, 0.9);
+    }
+  });
+  signs.push(createSign(sb, 'บ้านป้าสมศรี', 'ประธานชุมชน', 391.2, 0, 17.2, 0, { w: 2.2, h: 0.9, postH: 0.9, bg: '#7cb342' }));
+
+  /* ---------- ก๊อกน้ำหน้าบ้านป้าสมศรี (Quest 12: ตรวจน้ำจากก๊อก) ---------- */
+  const tapPost = (x: number, z: number, ry = 0) => {
+    sb.rbox(0.45, 0.9, 0.3, '#bcaaa4', x, h(x, z), z, ry, 0.06);
+    sb.cylR(0.05, 0.3, '#cfd8dc', x + Math.sin(ry) * 0.25, h(x, z) + 0.8, z + Math.cos(ry) * 0.25, Math.PI / 2, ry, 0, 10);
+    sb.sphere(0.07, '#e53935', x, h(x, z) + 0.97, z + Math.cos(ry) * 0.12);
+    sb.rbox(0.7, 0.18, 0.5, '#90a4ae', x + Math.sin(ry) * 0.35, h(x, z), z + Math.cos(ry) * 0.35, ry, 0.05);
+    col.addBox(x - 0.3, -1, z - 0.3, x + 0.3, h(x, z) + 1, z + 0.3);
+  };
+  const H = VILLAGE.home;
+  tapPost(H.x, 17.2);
+  inter.add({
+    id: 'tap_test', tag: 'tap_test', pos: new THREE.Vector3(H.x, 0, 18.4), radius: 2.0, priority: 1,
+    label: () => (quests.isActive('q12') && !quests.isObjectiveDone('q12', 'taptest') ? 'ตรวจคุณภาพน้ำจากก๊อก' : 'ดูก๊อกน้ำหน้าบ้าน'),
+    onInteract: questAction(ctx, 'tap_test', 'q12', 'taptest', '🚰 ก๊อกน้ำหน้าบ้านป้าสมศรี', () => wqTable('tap')),
+  });
+
+  /* ---------- ถังเก็บน้ำบนขาตั้ง (Quest 12: ตรวจสุขลักษณะ) ---------- */
+  const TK = { x: 401.6, z: 13 };
+  for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) sb.box(0.12, 2.0, 0.12, '#78909c', TK.x + dx, 0, TK.z + dz);
+  sb.rbox(1.5, 0.12, 1.5, '#607d8b', TK.x, 2.0, TK.z, 0, 0.04);
+  sb.cylR(0.7, 1.4, '#90a4ae', TK.x, 2.82, TK.z, 0, 0, 0, 16);
+  sb.cylR(0.4, 0.1, '#546e7a', TK.x, 3.57, TK.z, 0, 0, 0, 16);
+  sb.pipe(0.06, 2.4, '#eceff1', TK.x - 0.75, 1.0, TK.z, 'x');
+  col.addBox(TK.x - 0.8, -1, TK.z - 0.8, TK.x + 0.8, 3.6, TK.z + 0.8);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 16), new THREE.MeshStandardMaterial({ color: '#455a64' }));
+  scene.add(lid);
+  const placeLid = () => {
+    if (state.flag('home_checked')) { lid.position.set(TK.x, 3.65, TK.z); lid.rotation.set(0, 0, 0); }
+    else { lid.position.set(TK.x + 0.55, 3.5, TK.z); lid.rotation.set(0, 0, 1.1); }
+  };
+  placeLid();
+  inter.add({
+    id: 'home_check', tag: 'home_check', pos: new THREE.Vector3(TK.x, 0, TK.z + 2.0), radius: 2.0, priority: 1,
+    label: () => (quests.isActive('q12') && !quests.isObjectiveDone('q12', 'home') ? 'ตรวจสุขลักษณะระบบน้ำในบ้าน' : 'ดูถังเก็บน้ำ'),
+    onInteract: questAction(ctx, 'home_check', 'q12', 'home', '🛢️ ถังเก็บน้ำบ้านป้าสมศรี', () => (state.flag('home_checked')
+      ? '<p>✅ ปิดฝาถังแล้ว นัดล้างถัง เก็บสายยางให้พ้นจากถังน้ำ และเปลี่ยนยางก๊อกที่หยดแล้ว</p>'
+      : '<p>ถังเก็บน้ำช่วยสำรองน้ำไว้ใช้ แต่ต้องปิดฝาและล้างสม่ำเสมอ</p>')),
+  });
+
+  /* ---------- ก๊อกที่เปิดทิ้งไว้ 3 จุด (Quest 12) ---------- */
+  const streamMat = new THREE.MeshStandardMaterial({ color: '#81d4fa', transparent: true, opacity: 0.75, roughness: 0.05 });
+  const openTaps = [
+    { id: 'school', x: 430, z: 17.4, label: 'อ่างล้างมือโรงเรียน', msg: 'ปิดก๊อกอ่างล้างมือแล้ว! ระหว่างถูสบู่ ควรปิดก๊อกไว้ก่อน' },
+    { id: 'park', x: 418.5, z: 43.8, label: 'สายยางในสวนสาธารณะ', msg: 'ปิดสายยางแล้ว! สายยางที่เปิดทิ้งไว้ ปล่อยน้ำไหลทิ้งได้หลายร้อยลิตรต่อชั่วโมง' },
+    { id: 'house', x: 392, z: 41.6, label: 'ก๊อกหน้าบ้านริมถนน', msg: 'ปิดก๊อกหน้าบ้านแล้ว! ถ้าก๊อกปิดไม่สนิท ควรเปลี่ยนวาล์วหรือยางก๊อก' },
+  ];
+  // อ่างล้างมือโรงเรียน (รางยาว 3 ก๊อก)
+  sb.rbox(4.2, 0.9, 0.8, '#eceff1', 430, 0, 16.9, 0, 0.08);
+  sb.box(3.9, 0.12, 0.6, '#b0bec5', 430, 0.86, 16.9);
+  for (const dx of [-1.3, 0, 1.3]) sb.cylR(0.05, 0.6, '#cfd8dc', 430 + dx, 1.2, 16.6, 0, 0, 0, 10);
+  col.addBox(427.9, -1, 16.5, 432.1, 1.1, 17.3);
+  // ม้วนสายยางในสวน + ก๊อกหน้าบ้านริมถนน
+  sb.rbox(0.5, 1.0, 0.4, '#8d6e63', 418.5, h(418.5, 44.4), 44.4, 0, 0.06);
+  sb.add(new THREE.TorusGeometry(0.35, 0.08, 6, 16), '#43a047', 418.5, h(418.5, 44.4) + 0.6, 44.15, 0, 0, 0);
+  col.addBox(418.2, -1, 44.1, 418.8, h(418.5, 44.4) + 1, 44.7);
+  tapPost(392, 42.4, Math.PI);
+  const streams = openTaps.map((tp) => {
+    const sy = h(tp.x, tp.z);
+    const len = tp.id === 'school' ? 0.3 : 0.9;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, len, 6), streamMat);
+    m.position.set(tp.id === 'school' ? 430 : tp.x, tp.id === 'school' ? 0.95 + len / 2 + 0.05 : sy + (tp.id === 'park' ? 0.35 : 0.42), tp.id === 'school' ? 16.6 : tp.z - (tp.id === 'park' ? -0.1 : 0.4) * (tp.id === 'house' ? -1 : 1));
+    if (tp.id === 'park') { m.rotation.x = Math.PI / 2.4; m.position.z = 43.5; m.position.y = sy + 0.25; }
+    scene.add(m);
+    const pud = new THREE.Mesh(new THREE.CircleGeometry(tp.id === 'school' ? 0.01 : 0.9, 14), new THREE.MeshStandardMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.45, roughness: 0.05 }));
+    pud.rotation.x = -Math.PI / 2;
+    pud.position.set(tp.x, sy + 0.03, tp.id === 'house' ? tp.z - 1.0 : tp.z - 1.0);
+    scene.add(pud);
+    inter.add({
+      id: `open_tap_${tp.id}`, tag: 'open_tap', pos: new THREE.Vector3(tp.x, 0, tp.z + (tp.id === 'house' ? -1.0 : 1.2)), radius: 2.0, priority: 1,
+      enabled: () => !state.flag(`tap_closed_${tp.id}`),
+      label: () => `ปิดก๊อก: ${tp.label}`,
+      onInteract: () => {
+        state.setFlag(`tap_closed_${tp.id}`);
+        ctx.ui.toast(`🚰 ${tp.msg}`, 'success');
+        if (quests.isActive('q12')) bus.emit('interact', { tag: 'open_tap', id: tp.id });
+      },
+    });
+    return { m, pud, id: tp.id };
+  });
+
+  /* ---------- โรงเรียน ---------- */
+  const SC = VILLAGE.school;
+  building(sb, col, { x: SC.x, z: SC.z, w: 14, d: 9, h: 4.2, wall: '#fff8e1', roof: '#f57c00', door: 's', roofType: 'gable', windowColor: '#b3e5fc' });
+  signs.push(createSign(sb, 'โรงเรียนชุมชน', 'Community School', SC.x + 4.5, 0, 14.6, 0, { w: 3.0, h: 1.1, postH: 1.0, bg: '#f57c00' }));
+  sb.cyl(0.07, 6, '#cfd8dc', SC.x - 6, 0, 15.4, 10);
+  col.addCyl(SC.x - 6, 15.4, 0.15, -1, 6);
+  wavingFlag(ctx, SC.x - 5.93, 5.35, 15.4, '#f57c00');
+  // สนามเด็กเล่นเล็ก ๆ ข้างโรงเรียน
+  const pgx = 444.5, pgz = 20;
+  sb.rbox(5, 0.06, 4, '#ffe0b2', pgx, h(pgx, pgz) - 0.02, pgz, 0, 0.04);
+  for (const dx of [-1.2, 1.2]) sb.box(0.12, 2.2, 0.12, '#e53935', pgx + dx, h(pgx, pgz), pgz - 1);
+  sb.box(2.6, 0.12, 0.12, '#e53935', pgx, h(pgx, pgz) + 2.2, pgz - 1);
+  for (const dx of [-0.6, 0.6]) { sb.box(0.03, 1.4, 0.03, '#90a4ae', pgx + dx, h(pgx, pgz) + 0.8, pgz - 1); sb.rbox(0.5, 0.06, 0.25, '#1e88e5', pgx + dx, h(pgx, pgz) + 0.75, pgz - 1, 0, 0.02); }
+  col.addBox(pgx - 1.4, -1, pgz - 1.2, pgx + 1.4, h(pgx, pgz) + 2.3, pgz - 0.8);
+
+  /* ---------- โรงพยาบาล (สัญลักษณ์ H สีฟ้า) ---------- */
+  const HP = VILLAGE.hospital;
+  building(sb, col, { x: HP.x, z: HP.z, w: 14, d: 10, h: 5, wall: '#ffffff', roof: '#0288d1', door: 'n', roofType: 'flat', windowColor: '#b2ebf2' });
+  const hSign = createTextSprite('H', { color: '#ffffff', bg: '#0288d1', size: 120, scale: 1.4, bold: true });
+  hSign.position.set(HP.x, 6.3, HP.z - 5.2);
+  scene.add(hSign);
+  signs.push(createSign(sb, 'โรงพยาบาลชุมชน', 'Community Hospital', HP.x - 5, 0, 43.0, 0, { w: 3.2, h: 1.1, postH: 1.0, bg: '#0288d1' }));
+  // ถังสำรองน้ำของโรงพยาบาล
+  sb.cylR(1.4, 3.6, '#eceff1', 443.6, 1.8, 47.5, 0, 0, 0, 16);
+  sb.cylR(1.45, 0.2, '#0288d1', 443.6, 2.6, 47.5, 0, 0, 0, 16);
+  col.addCyl(443.6, 47.5, 1.5, -1, 3.7);
+  const HW = { x: 430.5, z: 43.2 };
+  sb.rbox(1.3, 1.4, 0.6, '#cfd8dc', HW.x, 0, HW.z, 0, 0.08);
+  sb.box(0.9, 0.5, 0.05, '#263238', HW.x, 0.8, HW.z - 0.32);
+  sb.sphere(0.08, '#00e676', HW.x + 0.4, 1.5, HW.z - 0.2);
+  col.addBox(HW.x - 0.65, -1, HW.z - 0.3, HW.x + 0.65, 1.5, HW.z + 0.3);
+  inter.add({
+    id: 'hospital_water', tag: 'hospital_water', pos: new THREE.Vector3(HW.x, 0, HW.z - 1.4), radius: 2.0, priority: 1,
+    label: () => (quests.isActive('q12') && !state.flag('hospital_checked') ? 'ตรวจระบบน้ำของโรงพยาบาล' : 'ดูระบบน้ำของโรงพยาบาล'),
+    onInteract: () => {
+      ctx.ui.info('🩺 ระบบน้ำของโรงพยาบาล (จำลอง)', `<p>โรงพยาบาลต้องมีน้ำสะอาด <b>ตลอด 24 ชั่วโมง</b> ทั้งล้างมือ ทำความสะอาดและฆ่าเชื้อเครื่องมือ ห้องผ่าตัด และดูแลผู้ป่วย</p><ul><li>🛢️ ถังสำรองน้ำ: ระดับน้ำ 85% <span class="sim-tag">(จำลอง)</span> ใช้ได้แม้น้ำประปาหยุดชั่วคราว</li><li>🧪 ตรวจคลอรีนคงเหลือที่ก๊อกในอาคารทุกวัน</li><li>🧽 ล้างถังและท่อตามรอบ เพื่อไม่ให้เชื้อโรคสะสม</li></ul>${wqTable('tap')}`);
+      if (quests.isActive('q12') && !state.flag('hospital_checked')) { state.setFlag('hospital_checked'); bus.emit('interact', { tag: 'hospital_water', id: 'hospital' }); }
+    },
+  });
+
+  /* ---------- สวนสาธารณะ ---------- */
+  const PK = VILLAGE.park;
+  sb.rbox(13, 0.05, 15, '#9ccc65', PK.x, h(PK.x, PK.z) - 0.03, 49, 0, 0.04);
+  for (let i = 0; i < 9; i++) { const x = PK.x - 4 + Math.sin(i * 0.9) * 2.4, z = 41 + i * 1.8; sb.rbox(1.0, 0.07, 0.8, '#d7ccc8', x, h(x, z) - 0.02, z, i * 0.5, 0.2); }
+  for (const [x, z, c] of [[412, 52, '#f06292'], [420.5, 50, '#ffd54f'], [413, 56.5, '#ba68c8']] as [number, number, string][]) {
+    sb.cylR(1.1, 0.35, '#a1887f', x, h(x, z) + 0.17, z, 0, 0, 0, 16);
+    for (let k = 0; k < 7; k++) sb.sphere(0.16, k % 2 ? c : '#66bb6a', x + Math.cos(k) * 0.6, h(x, z) + 0.45, z + Math.sin(k) * 0.6);
+    col.addCyl(x, z, 1.1, -1, 0.5);
+  }
+  bench(sb, col, 411.5, h(411.5, 47), 47, Math.PI / 2);
+  bench(sb, col, 421.5, h(421.5, 46), 46, -Math.PI / 2);
+  signs.push(createSign(sb, 'สวนสาธารณะชุมชน', 'ช่วยกันรักษาความสะอาด', 410.4, h(410.4, 40.4), 40.4, 0, { w: 2.8, h: 1.0, postH: 0.9, bg: '#43a047' }));
+
+  /* ---------- บอร์ดชุมชน (Quest 12: คำแนะนำประหยัดน้ำ) ---------- */
+  const BD = VILLAGE.board;
+  for (const s of [-1, 1]) sb.box(0.15, 2.2, 0.15, '#6d4c41', BD.x + s * 1.4, 0, BD.z);
+  sb.rbox(3.2, 1.6, 0.15, '#8d6e63', BD.x, 0.9, BD.z, 0, 0.05);
+  sb.box(2.9, 1.3, 0.04, '#fff8e1', BD.x, 1.05, BD.z + 0.09);
+  for (const [dx, dy, c] of [[-0.8, 1.6, '#81d4fa'], [0.3, 1.4, '#a5d6a7'], [0.9, 1.75, '#ffcc80'], [-0.4, 1.15, '#f48fb1']] as [number, number, string][]) sb.box(0.6, 0.45, 0.02, c, BD.x + dx, dy, BD.z + 0.12);
+  sb.gableRoof(3.6, 0.6, 0.4, '#5d4037', BD.x, 2.5, BD.z);
+  col.addBox(BD.x - 1.6, -1, BD.z - 0.2, BD.x + 1.6, 2.6, BD.z + 0.2);
+  inter.add({
+    id: 'advice_quiz', tag: 'advice_quiz', pos: new THREE.Vector3(BD.x, 0, BD.z + 1.4), radius: 2.2, priority: 1,
+    label: () => (quests.isActive('q12') && !quests.isObjectiveDone('q12', 'advice') ? 'ติดคำแนะนำประหยัดน้ำ' : 'อ่านบอร์ดชุมชน'),
+    onInteract: questAction(ctx, 'advice_quiz', 'q12', 'advice', '📋 บอร์ดชุมชน', () => '<p>💧 <b>ชุมชนรักษ์น้ำ</b></p><ul><li>ปิดก๊อกระหว่างแปรงฟันและถูสบู่</li><li>ล้างรถด้วยถังน้ำแทนสายยาง</li><li>รดน้ำต้นไม้ตอนเช้าหรือเย็น</li><li>เห็นท่อรั่ว แจ้งการประปาทันที</li></ul>'),
+  });
+
+  /* ---------- ตู้น้ำดื่มชุมชน ---------- */
+  const DK = VILLAGE.kioskDrink;
+  sb.rbox(1.4, 2.1, 1.0, '#29b6f6', DK.x, 0, DK.z, 0, 0.12);
+  sb.box(1.0, 0.6, 0.05, '#e1f5fe', DK.x, 1.2, DK.z + 0.52);
+  sb.box(0.3, 0.2, 0.1, '#263238', DK.x, 0.65, DK.z + 0.52);
+  sb.rbox(1.6, 0.15, 1.2, '#0277bd', DK.x, 2.1, DK.z, 0, 0.05);
+  col.addBox(DK.x - 0.7, -1, DK.z - 0.5, DK.x + 0.7, 2.2, DK.z + 0.5);
+  inter.add({
+    id: 'drink_kiosk', tag: 'drink_kiosk', pos: new THREE.Vector3(DK.x, 0, DK.z + 1.4), radius: 2.0, priority: 1,
+    label: () => 'ดูตู้น้ำดื่มชุมชน',
+    onInteract: () => ctx.ui.info('🥤 ตู้น้ำดื่มชุมชน (จำลอง)', '<p>ตู้น้ำดื่มรับน้ำประปามากรองเพิ่มอีกชั้น ก่อนจ่ายให้คนในชุมชน</p><ul><li>ไส้กรองต้อง <b>เปลี่ยนตามกำหนด</b> ถ้าใช้นานเกินไป ไส้กรองที่อุดตันอาจกลายเป็นแหล่งสะสมเชื้อโรค</li><li>หัวจ่ายน้ำต้องสะอาด ไม่ให้ภาชนะของผู้ใช้สัมผัสหัวจ่าย</li><li>ดูป้ายวันเปลี่ยนไส้กรองและวันทำความสะอาดก่อนใช้ทุกครั้ง</li></ul><p class="sim-tag">ข้อมูลแบบย่อเพื่อการเรียนรู้</p>'),
+  });
+
+  /* ---------- จุดน้ำรั่วที่ซ่อนอยู่ (ภารกิจย่อย Save Every Drop) ---------- */
+  const leakSpots: [number, number][] = [[403.4, 16.2], [440.9, 7.5], [436, 56.4]];
+  const dripMat = new THREE.MeshStandardMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.55, roughness: 0.05 });
+  const drips = leakSpots.map(([x, z], i) => {
+    const y = h(x, z);
+    sb.pipe(0.06, 0.8, '#b0bec5', x, y + 0.5, z, i === 1 ? 'z' : 'x');
+    const pud = new THREE.Mesh(new THREE.CircleGeometry(0.75, 14), dripMat.clone());
+    pud.rotation.x = -Math.PI / 2;
+    pud.position.set(x, y + 0.03, z);
+    scene.add(pud);
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), dripMat);
+    drop.position.set(x, y + 0.45, z);
+    scene.add(drop);
+    inter.add({
+      id: `leak_spot_${i}`, tag: 'leak_spot', pos: new THREE.Vector3(x, 0, z), radius: 1.6, priority: 1,
+      enabled: () => !state.flag(`leak_spot_${i}`),
+      label: () => 'ตรวจพื้นเปียกตรงนี้',
+      onInteract: () => {
+        if (!quests.isActive('side_drop_save')) { ctx.ui.info('💧 พื้นเปียก', '<p>มีน้ำหยดจากข้อต่อท่อ ถ้าเห็นแบบนี้ควรแจ้งซ่อม</p>'); return; }
+        state.setFlag(`leak_spot_${i}`);
+        bus.emit('interact', { tag: 'leak_spot', id: String(i) });
+        ctx.ui.toast(`🔧 แจ้งซ่อมจุดน้ำรั่วแล้ว ${leakSpots.filter((_, k) => state.flag(`leak_spot_${k}`)).length}/3`, 'success');
+      },
+    });
+    return { pud, drop, y, i };
+  });
+
+  /* ---------- ชาวบ้านที่ต้องการคำแนะนำ (ภารกิจย่อย Water Conservation) ---------- */
+  // รถที่กำลังล้างด้วยสายยาง
+  const cy = h(385, 40.4);
+  sb.rbox(3.6, 0.9, 1.8, '#ef5350', 384.6, cy + 0.35, 40.6, 0, 0.3);
+  sb.rbox(2.0, 0.7, 1.6, '#e0e0e0', 384.4, cy + 1.2, 40.6, 0, 0.25);
+  for (const [dx, dz] of [[-1.1, -0.9], [-1.1, 0.9], [1.1, -0.9], [1.1, 0.9]]) sb.cylR(0.34, 0.25, '#263238', 384.6 + dx, cy + 0.34, 40.6 + dz, Math.PI / 2, 0, 0, 16);
+  col.addBox(382.7, -1, 39.6, 386.5, cy + 2, 41.6);
+  // ถังน้ำล้น (ลูกลอยเสีย)
+  const OV = { x: 442, z: 15.2 };
+  sb.cylR(0.6, 1.2, '#1e88e5', OV.x, h(OV.x, OV.z) + 0.6, OV.z, 0, 0, 0, 16);
+  col.addCyl(OV.x, OV.z, 0.65, -1, 1.3);
+  const overflow = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 1.15, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#81d4fa', transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  overflow.position.set(OV.x, h(OV.x, OV.z) + 0.62, OV.z);
+  scene.add(overflow);
+  // สปริงเกอร์รดน้ำตอนเที่ยง
+  const SPK = { x: 424, z: 56.8 };
+  sb.cylR(0.08, 0.5, '#455a64', SPK.x, h(SPK.x, SPK.z) + 0.25, SPK.z, 0, 0, 0, 10);
+  const sprinkler = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.8, 12, 1, true), new THREE.MeshStandardMaterial({ color: '#b3e5fc', transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  sprinkler.position.set(SPK.x, h(SPK.x, SPK.z) + 0.75, SPK.z);
+  sprinkler.rotation.x = Math.PI;
+  scene.add(sprinkler);
+  const conserve: { id: string; x: number; z: number; title: string; html: string; q: AskDef; obj: THREE.Object3D | null }[] = [
+    { id: 'car', x: 388, z: 40.6, obj: null, title: '🚗 ลุงศักดิ์กำลังล้างรถ', html: 'ลุงศักดิ์เปิดสายยางฉีดล้างรถทิ้งไว้ตลอด ระหว่างถูแชมพูน้ำก็ยังไหลอยู่', q: { text: 'ควรแนะนำลุงศักดิ์อย่างไร?', options: ['ล้างรถทุกวันจะได้สะอาด', 'ใช้ถังน้ำกับฟองน้ำ แล้วใช้สายยางที่มีหัวฉีดเปิด-ปิดเฉพาะตอนล้างน้ำสุดท้าย', 'เปิดน้ำให้แรงขึ้นจะเสร็จเร็ว'], correct: 1, explain: 'ใช้ถังน้ำล้างรถประหยัดน้ำได้มากกว่าเปิดสายยางทิ้งไว้หลายเท่า', wrong: 'ลองคิดถึงวิธีที่น้ำไม่ไหลทิ้งระหว่างถูทำความสะอาด' } },
+    { id: 'sprinkler', x: SPK.x, z: SPK.z - 2.6, obj: sprinkler, title: '🌱 ป้าน้อยรดน้ำต้นไม้ตอนเที่ยง', html: 'ป้าน้อยเปิดสปริงเกอร์รดสนามตอนเที่ยงวันที่แดดร้อนจัด', q: { text: 'รดน้ำต้นไม้ช่วงไหนดีที่สุด?', options: ['ตอนเที่ยง แดดแรงดี', 'ตอนเช้าหรือเย็น', 'ตอนไหนก็ได้ เปิดทิ้งไว้ทั้งวัน'], correct: 1, explain: 'ตอนเช้าหรือเย็นน้ำระเหยน้อยกว่า ต้นไม้ได้น้ำเต็มที่ ใช้น้ำน้อยลง', wrong: 'ตอนแดดร้อนจัด น้ำจะระเหยไปก่อนที่ต้นไม้จะได้ใช้' } },
+    { id: 'tank', x: OV.x, z: OV.z + 1.4, obj: overflow, title: '🛢️ ถังน้ำล้นไม่หยุด', html: 'ถังน้ำข้างบ้านมีน้ำล้นออกมาตลอดเวลา เจ้าของบ้านไม่รู้ว่าเกิดอะไรขึ้น', q: { text: 'น่าจะเกิดจากอะไร และควรทำอย่างไร?', options: ['ลูกลอยเสีย ควรเปลี่ยนลูกลอยเพื่อให้ตัดน้ำเมื่อถังเต็ม', 'ถังเล็กไป ต้องซื้อถังใหม่ใบใหญ่', 'ปล่อยไว้ น้ำล้นไม่เป็นไร'], correct: 0, explain: 'ลูกลอยทำหน้าที่ตัดน้ำเมื่อถังเต็ม ถ้าเสีย น้ำจะล้นทิ้งตลอดวัน', wrong: 'ปกติถังน้ำจะหยุดรับน้ำเองเมื่อเต็ม ลองคิดว่าอุปกรณ์ไหนทำหน้าที่นั้น' } },
+  ];
+  for (const c of conserve) {
+    inter.add({
+      id: `conserve_${c.id}`, tag: 'conserve_help', pos: new THREE.Vector3(c.x, 0, c.z), radius: 1.8, priority: 1,
+      enabled: () => !state.flag(`conserve_${c.id}`),
+      label: () => 'ช่วยแนะนำวิธีประหยัดน้ำ',
+      onInteract: () => {
+        if (!quests.isActive('side_conserve')) { ctx.ui.info(c.title, `<p>${c.html}</p>`); return; }
+        ctx.ui.ask(c.title, c.html, c.q, () => {
+          state.setFlag(`conserve_${c.id}`);
+          bus.emit('interact', { tag: 'conserve_help', id: c.id });
+        });
+      },
+    });
+  }
+
+  /* ---------- NPC ---------- */
+  for (const id of ['somsri', 'kru_dao', 'nurse_jan', 'nong_mew', 'lung_sak', 'pa_noi']) ctx.npcs.spawn(id);
+
+  /* ---------- ป้ายและตกแต่ง ---------- */
+  signs.push(createSign(sb, 'Zone F: ชุมชนผู้ใช้น้ำ', 'Customer Village', ZONE_F_FENCE_X + 6, h(ZONE_F_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#ef6c00', w: 3.8 }));
+  for (const [x, z] of [[384, 24.6], [404, 24.6], [426, 24.6], [446, 24.6], [398, 39.6], [426, 39.6], [446, 39.6]]) lampPost(sb, col, x, h(x, z), z);
+  bench(sb, col, 414, 0, 19.0, 0);
+  bench(sb, col, 418.5, 0, 26.2, Math.PI);
+  // หอนาฬิกา/เสาธงกลางลาน
+  sb.cyl(0.07, 6, '#cfd8dc', SQ.x - 6, 0, 18.6, 10);
+  col.addCyl(SQ.x - 6, 18.6, 0.15, -1, 6);
+  wavingFlag(ctx, SQ.x - 5.93, 5.35, 18.6, '#ef6c00');
+  // สะพานปลายถนน (ขอบโลก) ป้ายสิ้นสุดเส้นทาง
+  signs.push(createSign(sb, '🏁 สิ้นสุดเส้นทางของน้ำ', 'จากแหล่งน้ำ ➜ ถึงก๊อกบ้าน', WORLD_BOUNDS.maxX - 3, 0, 26.6, 0, { w: 3.6, h: 1.2, bg: '#1565c0' }));
+
+  KEEP_CLEAR.push(
+    { x0: 380, x1: 452, z0: 2, z1: 28 }, { x0: 380, x1: 452, z0: 37, z1: 58 },
+  );
+  const d = preset.treeDensity;
+  decorateRoadside(ctx, sb, ZONE_F_FENCE_X + 2, 448, 106, [
+    { x0: ZONE_F_FENCE_X - 2, x1: ZONE_F_FENCE_X + 8, z0: ZONE_F_GATE.z0 - 4, z1: ZONE_F_GATE.z1 + 4 },
+    { x0: 380, x1: 452, z0: 24, z1: 27.6 }, { x0: 380, x1: 452, z0: 36.4, z1: 40 },
+  ], d);
+  const areas: Rect[] = [
+    { x0: 380, x1: 452, z0: -56, z1: 1 }, { x0: 380, x1: 452, z0: 59, z1: 72 },
+  ];
+  const trees = areas.flatMap((a, i) => scatterTrees(col, 131 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 80 * d), 0.3, 0.3));
+  scene.add(createForest(trees));
+  const grass = areas.flatMap((a, i) => scatterSimple(141 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 12 * preset.grass)));
+  scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.4 }))));
+  createBirds(ctx, 415, 10, Math.round(7 * Math.max(0.5, d)), 17);
+  createButterflies(ctx, [[414, 50], [420, 55], [398, 18], [446, 50]], 19);
+
+  /* ---------- Animation ---------- */
+  ctx.animators.push((dt, t) => {
+    for (const s of streams) {
+      const on = !state.flag(`tap_closed_${s.id}`);
+      s.m.visible = on;
+      s.pud.visible = on;
+      if (on) s.m.scale.x = s.m.scale.z = 1 + Math.sin(t * 20 + s.id.length) * 0.15;
+    }
+    for (const dr of drips) {
+      const off = state.flag(`leak_spot_${dr.i}`);
+      dr.drop.visible = !off;
+      dr.pud.material.opacity = off ? 0.2 : 0.55;
+      if (!off) { const u = (t * 1.3 + dr.i * 0.37) % 1; dr.drop.position.y = dr.y + 0.45 - u * u * 0.42; }
+    }
+    overflow.visible = !state.flag('conserve_tank');
+    sprinkler.visible = !state.flag('conserve_sprinkler');
+    sprinkler.rotation.y += dt * 2;
+    placeLid();
+  });
+
+  const mesh = sb.build('zoneF_static');
+  if (mesh) scene.add(mesh);
+  signs.forEach((s) => scene.add(s));
+  signColliders(col, signs);
+}

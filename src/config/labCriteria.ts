@@ -101,3 +101,26 @@ export const CLEAR_TANK_SIM = {
   /** ค่าหลังปรับการเติมคลอรีนและตรวจซ้ำ */
   after: { turbidity: 0.3, ph: 7.1, chlorine: 0.7 },
 };
+
+/**
+ * Quest 12: ตรวจน้ำจากก๊อกบ้าน (จำลอง)
+ * stagnant = น้ำที่ค้างในท่อบ้านข้ามคืน (ถ้าตรวจโดยไม่ปล่อยน้ำทิ้งก่อน), flushed = หลังปล่อยน้ำทิ้งสักครู่
+ */
+export const TAP_SIM = {
+  simulated: true,
+  stagnant: { turbidity: 0.9, ph: 7.2, chlorine: 0.1 },
+  flushed: { turbidity: 0.4, ph: 7.2, chlorine: 0.4 },
+};
+
+/**
+ * ภารกิจย่อย Pollution Detective: ผลตรวจสารปนเปื้อนจากจุดเฝ้าระวัง (จำลองเพื่อการเรียนรู้เท่านั้น)
+ * ค่า guide เป็นเกณฑ์ตัวอย่างในเกม ไม่ใช่มาตรฐานทางกฎหมาย
+ */
+export const POLLUTION_SIM = {
+  simulated: true,
+  results: [
+    { id: 'arsenic', name: 'สารหนู (Arsenic)', value: 0.018, guide: 0.01, unit: 'mg/L' },
+    { id: 'lead', name: 'ตะกั่ว (Lead)', value: 0.004, guide: 0.01, unit: 'mg/L' },
+    { id: 'mercury', name: 'ปรอท (Mercury)', value: 0.0002, guide: 0.001, unit: 'mg/L' },
+  ],
+};

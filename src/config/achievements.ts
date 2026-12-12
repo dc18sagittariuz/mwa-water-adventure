@@ -15,5 +15,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'germ_defender', name: 'ผู้พิชิตเชื้อโรค', icon: '🛡️', description: 'สำเร็จภารกิจ Germ Defender' },
   { id: 'lab_scientist', name: 'นักวิทยาศาสตร์คุณภาพน้ำ', icon: '🧫', description: 'สำเร็จภารกิจ Water Quality Scientist' },
   { id: 'clear_ready', name: 'ผู้ตรวจน้ำใสพร้อมส่ง', icon: '🚰', description: 'สำเร็จภารกิจ Clear Water Ready' },
+  { id: 'pipeline_hero', name: 'ฮีโร่ท่อประปา', icon: '🔧', description: 'สำเร็จภารกิจ Pipeline Hero' },
+  { id: 'water_for_everyone', name: 'น้ำเพื่อทุกคน', icon: '🏘️', description: 'สำเร็จภารกิจ Water for Everyone' },
+  { id: 'water_guardian', name: 'ผู้พิทักษ์สายน้ำ', icon: '🏆', description: 'ดูแลน้ำครบทุกขั้นตอน ตั้งแต่แหล่งน้ำจนถึงก๊อกบ้าน' },
+  { id: 'green_energy', name: 'พลังงานสีเขียว', icon: '☀️', description: 'ติดตั้งแผงโซลาร์เซลล์จำลองครบและตอบคำถามถูก' },
+  { id: 'save_every_drop', name: 'ประหยัดทุกหยด', icon: '🚱', description: 'พบจุดน้ำรั่วที่ซ่อนอยู่ในชุมชนครบ 3 จุด' },
+  { id: 'pollution_detective', name: 'นักสืบมลพิษ', icon: '🕵️', description: 'สำเร็จภารกิจ Pollution Detective' },
+  { id: 'water_saver', name: 'นักใช้น้ำอย่างรู้คุณค่า', icon: '🌱', description: 'ช่วยชาวบ้านใช้น้ำอย่างประหยัดครบ 3 คน' },
   { id: 'smart_scientist', name: 'นักวิทย์ช่างสังเกต', icon: '🔭', description: 'ค้นพบเครื่องมือวิทยาศาสตร์ที่ซ่อนอยู่ครบ 5 ชิ้น' },
 ];

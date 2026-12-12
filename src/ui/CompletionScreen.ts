@@ -30,7 +30,14 @@ const PHASE_TEXT: Record<number, { title: string; intro: string; cert: string; l
     intro: 'ยอดเยี่ยม! เธอตรวจวิเคราะห์ตัวอย่างน้ำทั้งทางกายภาพ เคมี และจุลชีววิทยา แปลผลเทียบกับเกณฑ์ และตรวจถังเก็บน้ำใสจนน้ำพร้อมส่งเข้าระบบจ่าย',
     cert: 'ใบรับรองการฝึกงาน ห้องปฏิบัติการคุณภาพน้ำ',
     learned: 'Water Quality Scientist และ Clear Water Ready',
-    next: 'น้ำพร้อมส่งแล้ว! ภารกิจ 11–12 (สถานีสูบจ่าย ระบบท่อ และบ้านผู้ใช้น้ำ) จะเปิดใน Phase ถัดไป ใบประกาศ Water Guardian ฉบับเต็มจะได้รับเมื่อจบเกม',
+    next: 'ประตูไป <b>Zone E: ระบบจ่ายน้ำ</b> เปิดแล้ว! ภารกิจ 11–12 (สถานีสูบจ่าย ระบบท่อ และชุมชนผู้ใช้น้ำ) รออยู่ ใบประกาศ Water Guardian ฉบับเต็มจะได้รับเมื่อจบเกม',
+  },
+  4: {
+    title: '🏆 ภารกิจพิทักษ์สายน้ำ สำเร็จครบทุกภารกิจ!',
+    intro: 'ยินดีด้วย! เธอติดตามน้ำตั้งแต่ <b>แหล่งน้ำดิบ</b> ผ่าน <b>โรงงานผลิตน้ำ</b> <b>ห้องปฏิบัติการ</b> <b>สถานีสูบจ่ายและระบบท่อ</b> จนถึง <b>ก๊อกน้ำของทุกบ้าน</b> และช่วยชุมชนใช้น้ำอย่างรู้คุณค่า',
+    cert: 'ใบประกาศเกียรติคุณ ผู้พิทักษ์สายน้ำ (Water Guardian)',
+    learned: 'ครบทั้ง 12 ภารกิจหลัก ตั้งแต่ Save the River จนถึง Water for Everyone',
+    next: 'เกมยังเปิดให้สำรวจต่อได้ ลองเล่นภารกิจย่อยที่เหลือ ตามหาหยดน้ำลับ หรือกลับไปทบทวนความรู้ในแต่ละโซน',
   },
 };
 
@@ -42,7 +49,11 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
   const mainTotal = QUESTS.filter((q) => q.kind === 'main' && q.phase <= Math.min(phase, CURRENT_PHASE)).length;
   const mainDone = done.filter((q) => q.kind === 'main').length;
   const badges = ACHIEVEMENTS.filter((a) => prog.hasAchievement(a.id));
-  const knowledge = done.filter((q) => q.phase === phase || q.kind === 'side').flatMap((q) => q.knowledge ?? []);
+  const final = phase === 4;
+  // หน้าสุดท้าย: สรุปความรู้หลัก 1 ข้อต่อภารกิจ เพื่อไม่ให้ยาวเกินไป
+  const knowledge = final
+    ? done.filter((q) => q.kind === 'main').map((q) => q.knowledge?.[0]).filter((k): k is string => !!k)
+    : done.filter((q) => q.phase === phase || q.kind === 'side').flatMap((q) => q.knowledge ?? []);
   m.body.innerHTML = `
     <p>${T.intro}</p>
     <div class="complete-stats">
@@ -55,18 +66,18 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     </div>
     <h4>🏅 เหรียญรางวัล (${badges.length}/${ACHIEVEMENTS.length})</h4>
     <p>${badges.map((b) => `${b.icon} ${escapeHtml(b.name)}`).join(' • ') || '-'}</p>
-    <h4>📚 ความรู้ที่ได้รับใน Phase ${phase}</h4>
+    <h4>📚 ${final ? 'สรุปความรู้ตลอดเส้นทางของน้ำ' : `ความรู้ที่ได้รับใน Phase ${phase}`}</h4>
     <ul>${knowledge.map((k) => `<li>${escapeHtml(k)}</li>`).join('')}</ul>
     <p class="sim-tag">คะแนนเกมแยกจากค่าคุณภาพน้ำ ค่าคุณภาพน้ำทั้งหมดในเกมเป็นข้อมูลจำลอง</p>
     <p>${T.next}</p>`;
-  const cert = el('div', 'certificate');
-  cert.innerHTML = `<div style="font-size:42px">💧</div><div>MWA Water Adventure • ภารกิจพิทักษ์สายน้ำ</div><h3>${T.cert}</h3><div>มอบให้แก่</div>`;
+  const cert = el('div', final ? 'certificate final' : 'certificate');
+  cert.innerHTML = `<div style="font-size:42px">${final ? '🏆' : '💧'}</div><div>MWA Water Adventure • ภารกิจพิทักษ์สายน้ำ</div><h3>${T.cert}</h3><div>มอบให้แก่</div>`;
   const name = el('input') as HTMLInputElement;
   name.placeholder = 'พิมพ์ชื่อเล่นของเธอ (ไม่บันทึก)';
   name.maxLength = 40;
   name.setAttribute('aria-label', 'ชื่อบนใบรับรอง');
   cert.appendChild(name);
-  cert.appendChild(el('div', '', `<p>ผ่านการเรียนรู้ภารกิจ ${T.learned}<br>ระดับ: <b>${prog.level.title} (${prog.level.titleTh})</b></p><small>${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })} • เกมเพื่อการศึกษา (ต้นแบบ Phase ${phase})</small>`));
+  cert.appendChild(el('div', '', `<p>ผ่านการเรียนรู้ภารกิจ ${T.learned}<br>ระดับ: <b>${prog.level.title} (${prog.level.titleTh})</b></p><small>${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })} • ${final ? 'เกมเพื่อการศึกษา MWA Water Adventure • ค่าคุณภาพน้ำในเกมเป็นข้อมูลจำลอง' : `เกมเพื่อการศึกษา (ใบรับรองช่วง Phase ${phase})`}</small>`));
   m.body.appendChild(cert);
   m.foot.append(
     button('🖨️ พิมพ์ใบรับรอง', 'white no-print', () => window.print()),

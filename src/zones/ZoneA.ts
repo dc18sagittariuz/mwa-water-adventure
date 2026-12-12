@@ -128,6 +128,20 @@ export function buildZoneA(ctx: ZoneContext) {
     },
   });
 
+  // ภารกิจย่อย Pollution Detective: เก็บตัวอย่างจากท่อเก็บตัวอย่างของสถานี
+  sb.cyl(0.07, 0.9, '#90a4ae', px - 1.9, 0, pz + 0.6, 8);
+  sb.cylR(0.05, 0.3, '#cfd8dc', px - 1.9, 0.85, pz + 0.75, Math.PI / 2, 0, 0, 10);
+  sb.sphere(0.07, '#ff7043', px - 1.9, 0.95, pz + 0.6);
+  inter.add({
+    id: 'pollution_sample', tag: 'pollution_sample', pos: new THREE.Vector3(px - 2.4, 0, pz + 1.8), radius: 1.4, priority: 2,
+    enabled: () => ctx.quests.isActive('side_pollution') && !ctx.quests.isObjectiveDone('side_pollution', 'sample'),
+    label: () => 'เก็บตัวอย่างไปตรวจสารปนเปื้อน',
+    onInteract: () => {
+      ctx.ui.toast('🧪 เก็บตัวอย่างน้ำดิบแล้ว นำไปตรวจที่เครื่องวิเคราะห์ในห้องเคมี Zone D', 'success');
+      bus.emit('interact', { tag: 'pollution_sample', id: 'pollution_sample' });
+    },
+  });
+
   /* ---------- ท่าเก็บตัวอย่างน้ำ ---------- */
   const jt = BRIDGES[2];
   const jx = (jt.x0 + jt.x1) / 2, jz = (jt.z0 + jt.z1) / 2;

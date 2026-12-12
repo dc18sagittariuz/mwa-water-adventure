@@ -10,7 +10,11 @@ import type { CollectibleSystem } from '../world/Collectibles';
 import type { GraphicsQuality } from '../config/settings';
 
 export type MinigameId = 'flow_puzzle' | 'pump_panel' | 'raw_lab' | 'jar_test' | 'sed_lab' | 'filter_build' | 'chlorine_lab'
-  | 'lab_physical' | 'lab_chemical' | 'lab_micro' | 'lab_report' | 'clear_release';
+  | 'lab_physical' | 'lab_chemical' | 'lab_micro' | 'lab_report' | 'clear_release'
+  | 'pipe_puzzle' | 'leak_fix' | 'tap_test' | 'home_check' | 'advice_quiz' | 'solar_quiz' | 'pollution_lab';
+
+/** คำถามเลือกตอบสั้น ๆ ที่จุดโต้ตอบ (เช่น ช่วยชาวบ้านประหยัดน้ำ) */
+export interface AskDef { text: string; options: string[]; correct: number; explain: string; wrong: string }
 
 /** สิ่งที่แต่ละ Zone ต้องใช้ตอนสร้างฉาก */
 export interface ZoneContext {
@@ -34,5 +38,7 @@ export interface ZoneContext {
     minigame: (id: MinigameId) => void;
     aqua: (text: string) => void;
     toast: (text: string, kind?: 'info' | 'success' | 'warn') => void;
+    /** เปิดหน้าต่างคำถามเลือกตอบ เรียก onCorrect เมื่อตอบถูก */
+    ask: (title: string, html: string, q: AskDef, onCorrect: () => void) => void;
   };
 }

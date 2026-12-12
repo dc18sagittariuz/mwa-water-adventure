@@ -45,6 +45,7 @@ import { openFilterBuilder } from '../minigames/FilterBuilder';
 import { openChlorineLab } from '../minigames/ChlorineLab';
 import { openLabPhysical, openLabChemical, openLabMicro } from '../minigames/LabRooms';
 import { openLabReport, openClearRelease, reportHtml } from '../minigames/LabReport';
+import { openPipePuzzle, openLeakFix, openTapTest, openHomeCheck, openQuizSet, openPollutionLab, openAsk } from '../minigames/Distribution';
 import type { MinigameId } from '../zones/ZoneContext';
 import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X } from '../config/worldLayout';
 import { NPCS, AQUA } from '../config/npcs';
@@ -89,6 +90,9 @@ export class Game {
   private animators: ((dt: number, t: number) => void)[] = [];
   private clock = new THREE.Timer();
   private respawning = false;
+  private cineFocus = new THREE.Vector3();
+  /** ฉากจบ: กล้องเคลื่อนตามเส้นทางของน้ำ ตั้งแต่แหล่งน้ำถึงชุมชน */
+  private cine: { t: number; shots: { from: THREE.Vector3; to: THREE.Vector3; look: THREE.Vector3; dur: number; text: string }[]; cap: HTMLElement; skip: HTMLElement; done: () => void } | null = null;
   private fade = el('div', 'fade');
   private elapsed = 0;
   private menuAngle = 0;
@@ -122,6 +126,7 @@ export class Game {
         minigame: (id) => this.openMinigame(id),
         aqua: (text) => this.aqua.say(text),
         toast: (text, kind) => this.hud.toast(text, kind),
+        ask: (title, html, q, onCorrect) => { this.input.releasePointer(); openAsk(title, html, q, (n) => this.audio.play(n as 'click'), onCorrect); },
       },
     };
     this.zones = new ZoneManager(this.ctx);
@@ -226,8 +231,8 @@ export class Game {
     this.quests.refresh();
     if (d.unlockedZones.includes('B') || ['B', 'C'].includes(CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone ?? '')) this.zones.ensure('B');
     const cpZone = CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone;
-    if (cpZone === 'C' || cpZone === 'D') this.zones.ensure('C');
-    if (cpZone === 'D') this.zones.ensure('D');
+    const order = ['C', 'D', 'E', 'F'];
+    if (cpZone && order.includes(cpZone)) this.zones.ensure(cpZone); // ZoneManager สร้างโซนก่อนหน้าให้เอง
     this.placeAtCheckpoint();
     this.beginPlay();
     this.aqua.say(`ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, 7);
@@ -291,7 +296,8 @@ export class Game {
       if (phase && !this.state.flag(`completion_p${phase}`)) {
         this.state.setFlag(`completion_p${phase}`);
         this.saveGame('quest');
-        setTimeout(() => this.showCompletion(phase), 2600);
+        if (phase === 4) setTimeout(() => this.playEnding(() => this.showCompletion(4)), 2600);
+        else setTimeout(() => this.showCompletion(phase), 2600);
       } else {
         setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
       }
@@ -375,7 +381,85 @@ export class Game {
       case 'lab_micro': openLabMicro(done('lab_micro_done', this.labNext()), hint, sfx); break;
       case 'lab_report': openLabReport(done('lab_report_done', 'แปลผลเสร็จแล้ว! ดูจอสิ ขวด A ผ่าน ส่วนขวด B และ C ไม่ผ่าน ไปรายงาน ดร.พิมพ์ที่ลานหน้าอาคารกัน'), hint, sfx); break;
       case 'clear_release': openClearRelease(done('clear_released', 'ไฟที่แผงควบคุมเป็นสีเขียวแล้ว วาล์วส่งน้ำเปิดแล้ว! กลับไปรายงานพี่กมลกันเถอะ'), hint, sfx); break;
+      case 'pipe_puzzle': openPipePuzzle(done('pipe_connected', this.q11Next('puzzle')), hint, sfx); break;
+      case 'leak_fix': openLeakFix(done('leak_fixed', this.q11Next('leak')), hint, sfx); break;
+      case 'tap_test': openTapTest(done('tap_tested', 'น้ำจากก๊อกบ้านป้าสมศรีผ่านทุกค่า! ต่อไปลองไปดูถังเก็บน้ำข้างบ้านนะ'), hint, sfx); break;
+      case 'home_check': openHomeCheck(done('home_checked', 'ปิดฝาถังให้แล้ว! อย่าลืมปิดก๊อกที่เปิดทิ้งไว้ในชุมชน และแวะดูระบบน้ำของโรงพยาบาลนะ'), hint, sfx); break;
+      case 'advice_quiz': openQuizSet('advice', done('advice_posted', 'ติดคำแนะนำบนบอร์ดชุมชนแล้ว! ทุกคนจะได้ช่วยกันประหยัดน้ำ'), hint, sfx); break;
+      case 'solar_quiz': openQuizSet('solar', done('solar_quiz_done', 'เยี่ยม! แผงโซลาร์ช่วยลดค่าไฟของเครื่องสูบน้ำได้'), hint, sfx); break;
+      case 'pollution_lab': openPollutionLab(done('pollution_tested', 'เธอเป็นนักสืบมลพิษตัวจริง! การปกป้องแหล่งน้ำคือการป้องกันที่ดีที่สุด'), hint, sfx); break;
     }
+  }
+
+  /** ฉากจบ: น้ำเดินทางจากแหล่งน้ำถึงก๊อกบ้าน แล้วมอบรางวัล Water Guardian */
+  playEnding(onDone: () => void) {
+    for (const z of ['B', 'F']) this.zones.ensure(z);
+    this.zones.showAll(true);
+    this.input.releasePointer();
+    this.dialogue.close();
+    this.aqua.hideBubble();
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const shots = [
+      { from: V(-40, 26, 40), to: V(-70, 22, 30), look: V(-62, 0, -10), dur: 5, text: '💧 น้ำเริ่มต้นจากแหล่งน้ำธรรมชาติ ที่ทุกคนต้องช่วยกันปกป้อง' },
+      { from: V(60, 20, 46), to: V(100, 18, 44), look: V(105, 2, 12), dur: 4.5, text: '⚙️ คลองและสถานีสูบส่งน้ำดิบไปยังโรงงานผลิตน้ำ' },
+      { from: V(150, 26, 50), to: V(205, 24, 48), look: V(185, 0, 12), dur: 5, text: '🏭 โรงงานทำให้น้ำสะอาด: ตกตะกอน กรอง และฆ่าเชื้อด้วยคลอรีน' },
+      { from: V(258, 16, 46), to: V(290, 15, 44), look: V(274, 2, 12), dur: 4.5, text: '🔬 ห้องปฏิบัติการตรวจยืนยันคุณภาพน้ำก่อนส่งจ่าย (ข้อมูลในเกมเป็นข้อมูลจำลอง)' },
+      { from: V(330, 18, 44), to: V(362, 22, 40), look: V(355, 4, 4), dur: 4.5, text: '🚰 สถานีสูบจ่ายและหอถังสูงส่งน้ำผ่านท่อไปทั่วชุมชน' },
+      { from: V(398, 14, 44), to: V(426, 16, 40), look: V(414, 2, 18), dur: 5.5, text: '🏘️ น้ำสะอาดถึงบ้าน โรงเรียน และโรงพยาบาล ขอบคุณผู้พิทักษ์สายน้ำ!' },
+    ];
+    const cap = el('div', 'ending-cap');
+    const skip = el('button', 'btn white small ending-skip', 'ข้ามฉากจบ ⏭');
+    skip.addEventListener('click', (e) => { e.stopPropagation(); this.finishEnding(); });
+    uiRoot().append(cap, skip);
+    document.body.classList.add('ending-bars');
+    this.hud.show(false);
+    this.mobile?.show(false);
+    this.audio.play('quest');
+    this.cine = { t: 0, shots, cap, skip, done: onDone };
+  }
+
+  private updateEnding(dt: number) {
+    const c = this.cine!;
+    if (this.input.wasPressed('Escape')) { this.finishEnding(); return; }
+    c.t += dt;
+    let t = c.t, i = 0;
+    while (i < c.shots.length && t > c.shots[i].dur) { t -= c.shots[i].dur; i++; }
+    if (i >= c.shots.length) { this.finishEnding(); return; }
+    const s = c.shots[i];
+    const u = t / s.dur, e = u * u * (3 - 2 * u);
+    const cam = this.world.camera;
+    cam.position.lerpVectors(s.from, s.to, e);
+    cam.lookAt(s.look);
+    this.cineFocus.copy(s.look).lerp(cam.position, 0.3);
+    if (c.cap.textContent !== s.text) c.cap.textContent = s.text;
+    c.cap.style.opacity = String(Math.min(1, u * 5, (1 - u) * 5));
+  }
+
+  private finishEnding() {
+    const c = this.cine;
+    if (!c) return;
+    this.cine = null;
+    this.zones.showAll(false);
+    c.cap.remove();
+    c.skip.remove();
+    document.body.classList.remove('ending-bars');
+    const lvBefore = this.prog.level.level;
+    this.state.setFlag('guardian');
+    this.prog.unlock('water_guardian');
+    if (this.prog.level.level > lvBefore) bus.emit('level:up', { level: this.prog.level.level });
+    bus.emit('progress:changed', {});
+    this.saveGame('quest');
+    this.hud.show(true);
+    this.mobile?.show(true);
+    this.cam.snap();
+    c.done();
+  }
+
+  /** ข้อความของ Aqua หลังจบแต่ละขั้นของภารกิจที่ 11 */
+  private q11Next(cur: 'puzzle' | 'leak') {
+    const other = cur === 'puzzle' ? 'leak' : 'puzzle';
+    if (this.quests.isActive('q11') && !this.quests.isObjectiveDone('q11', other)) return cur === 'puzzle' ? 'ต่อท่อครบแล้ว! แต่ยังมีท่อแตกข้างถนนฝั่งใต้ ไปช่วยช่างนกซ่อมกัน' : 'ซ่อมท่อเสร็จแล้ว! น้ำหยุดรั่วแล้ว ต่อไปไปต่อท่อที่ศูนย์ควบคุมเครือข่ายหน้าสถานีนะ';
+    return 'งานระบบจ่ายน้ำเสร็จครบแล้ว! กลับไปรายงานพี่ประสิทธิ์หน้าสถานีสูบจ่ายกัน';
   }
 
   /** ข้อความของ Aqua หลังจบแต่ละห้องในภารกิจที่ 9 */
@@ -392,6 +476,7 @@ export class Game {
       const msg: Record<number, string> = {
         1: 'ประตูไป Zone C เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปโรงงานผลิตน้ำ แล้วคุยกับ ดร.ใสใจ นะ',
         2: 'ประตูไป Zone D เปิดแล้ว! เดินตามถนนไปทางตะวันออกสุดเพื่อไปศูนย์ห้องปฏิบัติการ แล้วคุยกับ ดร.พิมพ์ นะ',
+        3: 'ประตูไป Zone E เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปสถานีสูบจ่าย แล้วคุยกับพี่ประสิทธิ์นะ',
       };
       this.aqua.say(msg[phase] ?? AQUA.phaseDoneHint, 9);
     });
@@ -475,6 +560,8 @@ export class Game {
       zoneBUnlocked: this.state.data.unlockedZones.includes('B'),
       zoneCUnlocked: this.state.data.unlockedZones.includes('C'),
       zoneDUnlocked: this.state.data.unlockedZones.includes('D'),
+      zoneEUnlocked: this.state.data.unlockedZones.includes('E'),
+      zoneFUnlocked: this.state.data.unlockedZones.includes('F'),
     };
   }
 
@@ -510,7 +597,9 @@ export class Game {
     this.elapsed += dt;
     const t = this.elapsed;
 
-    if (this.mode === 'playing') {
+    if (this.mode === 'playing' && this.cine) {
+      this.updateEnding(dt);
+    } else if (this.mode === 'playing') {
       this.handleKeys();
       const blocked = this.dialogue.open || anyModalOpen() || this.respawning;
       if (!blocked) {
@@ -538,7 +627,7 @@ export class Game {
     this.npcs.update(dt, this.player.pos);
     this.water.update(dt);
     for (const a of this.animators) a(dt, t);
-    this.world.followSun(this.mode === 'playing' ? this.player.pos : new THREE.Vector3(-55, 0, -5));
+    this.world.followSun(this.cine ? this.cineFocus : this.mode === 'playing' ? this.player.pos : new THREE.Vector3(-55, 0, -5));
     this.world.update(dt);
 
     // เสียงแวดล้อม

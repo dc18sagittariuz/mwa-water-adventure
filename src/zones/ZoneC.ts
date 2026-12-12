@@ -425,7 +425,7 @@ export function buildZoneC(ctx: ZoneContext) {
   wheel.rotation.y = Math.PI / 2;
   scene.add(wheel);
   sb.cyl(0.08, 0.6, '#78909c', CW.x0 - 3, 1.3, outZ, 6);
-  signs.push(createSign(sb, 'ท่อส่งน้ำ ➜ สถานีสูบจ่าย', 'Zone E • เปิดใน Phase 4', CW.x0 - 8, 0, outZ + 2.2, 0, { w: 3.4, h: 1.2, postH: 1.1, bg: '#1565c0' }));
+  signs.push(createSign(sb, 'ท่อส่งน้ำ ➜ สถานีสูบจ่าย', 'Zone E • ระบบจ่ายน้ำ', CW.x0 - 8, 0, outZ + 2.2, 0, { w: 3.4, h: 1.2, postH: 1.1, bg: '#1565c0' }));
   // บันไดและฝาตรวจ
   const ladX = 212;
   for (const dx of [-0.32, 0.32]) sb.box(0.07, 3.9, 0.07, '#90a4ae', ladX + dx, 0, CW.z1 + 0.12);

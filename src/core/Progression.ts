@@ -8,17 +8,19 @@ export class Progression {
   constructor(private state: GameState) {}
   get xp() { return this.state.data.player.xp; }
   get coins() { return this.state.data.player.coins; }
+  /** ระดับสูงสุด (Water Guardian) ได้เมื่อจบเกมครบทุกภารกิจหลักเท่านั้น ไม่ใช่จาก XP อย่างเดียว */
+  private reachable(l: (typeof LEVELS)[number]) { return l.level < LEVELS.length || this.state.flag('guardian'); }
   get level() {
     let lv = LEVELS[0];
-    for (const l of LEVELS) if (this.xp >= l.xp) lv = l;
+    for (const l of LEVELS) if (this.xp >= l.xp && this.reachable(l)) lv = l;
     return lv;
   }
-  get nextLevel() { return LEVELS.find((l) => l.xp > this.xp) ?? null; }
+  get nextLevel() { return LEVELS.find((l) => l.level > this.level.level) ?? null; }
   /** สัดส่วน XP ภายในเลเวลปัจจุบัน 0..1 */
   get levelProgress() {
     const n = this.nextLevel;
     if (!n) return 1;
-    return (this.xp - this.level.xp) / (n.xp - this.level.xp);
+    return Math.min(1, (this.xp - this.level.xp) / (n.xp - this.level.xp));
   }
   addXP(n: number) {
     const before = this.level.level;
