@@ -7,6 +7,7 @@ import { terrainHeight } from '../world/Terrain';
 import { createSign, createForest, createGrass, addFence } from '../world/Props';
 import { building, bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple } from './common';
+import { decorateRoadside, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
 import type { ZoneContext } from './ZoneContext';
 import { bus } from '../core/EventBus';
@@ -279,6 +280,9 @@ export function buildZoneB(ctx: ZoneContext) {
   scene.add(createForest(trees));
   const grass = scatterSimple(41, { x0: ZONE_FENCE_X + 1, x1: 122, z0: -56, z1: 72 }, Math.round(600 * preset.grass));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.3 }))));
+
+  decorateRoadside(ctx, sb, 4, 117, 102, [{ x0: ZONE_C_FENCE_X - 6, x1: ZONE_C_FENCE_X + 2, z0: ZONE_C_GATE.z0 - 4, z1: ZONE_C_GATE.z1 + 4 }], d);
+  createBirds(ctx, 60, 10, Math.round(8 * Math.max(0.5, d)), 6);
 
   const mesh = sb.build('zoneB_static');
   if (mesh) scene.add(mesh);

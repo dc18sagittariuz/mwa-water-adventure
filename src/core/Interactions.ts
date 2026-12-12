@@ -20,6 +20,8 @@ export class InteractionSystem {
   add(i: Interactable) { this.list.push(i); return i; }
   remove(id: string) { this.list = this.list.filter((i) => i.id !== id); if (this.current?.id === id) this.current = null; }
   get(id: string) { return this.list.find((i) => i.id === id); }
+  /** มีจุดโต้ตอบอยู่ในรัศมี r รอบ (x, z) หรือไม่ (ใช้ตอนวางของตกแต่ง) */
+  near(x: number, z: number, r: number) { return this.list.some((i) => Math.hypot(i.pos.x - x, i.pos.z - z) < r + i.radius * 0.5); }
 
   update(p: THREE.Vector3) {
     let best: Interactable | null = null;

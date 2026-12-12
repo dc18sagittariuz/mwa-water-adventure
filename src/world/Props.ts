@@ -38,9 +38,16 @@ function signTexture(title: string, sub: string | undefined, bg: string, fg: str
 export function createSign(sb: StaticBuilder, title: string, sub: string | undefined, x: number, y: number, z: number, ry: number, opts: { bg?: string; fg?: string; w?: number; h?: number; postH?: number } = {}) {
   const w = opts.w ?? 3.2, h = opts.h ?? 1.6, postH = opts.postH ?? 1.6;
   const cos = Math.cos(ry), sin = Math.sin(ry);
-  for (const s of [-1, 1]) sb.box(0.16, postH + h, 0.16, '#6d4c41', x + cos * s * (w / 2 - 0.2), y, z - sin * s * (w / 2 - 0.2));
+  for (const s of [-1, 1]) {
+    const px = x + cos * s * (w / 2 - 0.2), pz = z - sin * s * (w / 2 - 0.2);
+    sb.cylR(0.09, postH + h + 0.1, '#7b5a42', px, y + (postH + h + 0.1) / 2 - 0.05, pz, 0, 0, 0, 10);
+    sb.sphere(0.12, '#5d4335', px, y + postH + h + 0.08, pz);
+    sb.cylR(0.16, 0.25, '#9aa5ab', px, y + 0.06, pz, 0, 0, 0, 10);
+  }
+  // กรอบป้ายขอบมน
+  sb.rbox(w + 0.16, h + 0.16, 0.1, '#f4f7fa', x, y + postH - 0.08, z, ry, 0.06);
   const mat = new THREE.MeshStandardMaterial({ map: signTexture(title, sub, opts.bg ?? '#1e88e5', opts.fg ?? '#ffffff'), roughness: 0.7 });
-  const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), [
+  const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), [
     new THREE.MeshStandardMaterial({ color: '#ffffff' }), new THREE.MeshStandardMaterial({ color: '#ffffff' }),
     new THREE.MeshStandardMaterial({ color: '#ffffff' }), new THREE.MeshStandardMaterial({ color: '#ffffff' }),
     mat, mat,
@@ -78,75 +85,8 @@ export function createTextSprite(text: string, opts: { color?: string; bg?: stri
   return sp;
 }
 
-/* ---------------------------- ต้นไม้ / หิน (Instanced) ---------------------------- */
-export interface TreeSpot { x: number; y: number; z: number; s: number; type: 0 | 1 | 2; rot: number }
-
-export function createForest(spots: TreeSpot[]): THREE.Group {
-  const g = new THREE.Group();
-  g.name = 'forest';
-  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 1, 6);
-  trunkGeo.translate(0, 0.5, 0);
-  const pineGeo = new THREE.ConeGeometry(1.4, 3.4, 7);
-  pineGeo.translate(0, 3.2, 0);
-  const pine2Geo = new THREE.ConeGeometry(1.05, 2.4, 7);
-  pine2Geo.translate(0, 4.6, 0);
-  const roundGeo = new THREE.IcosahedronGeometry(1.6, 0);
-  roundGeo.translate(0, 3.0, 0);
-  const bushGeo = new THREE.IcosahedronGeometry(0.9, 0);
-  bushGeo.translate(0, 0.6, 0);
-
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#7b5a3c', flatShading: true });
-  const pineMat = new THREE.MeshStandardMaterial({ color: '#2f8f4e', flatShading: true });
-  const roundMat = new THREE.MeshStandardMaterial({ color: '#58b947', flatShading: true });
-  const bushMat = new THREE.MeshStandardMaterial({ color: '#4aa83f', flatShading: true });
-
-  const trees = spots.filter((s) => s.type !== 2);
-  const pines = spots.filter((s) => s.type === 0);
-  const rounds = spots.filter((s) => s.type === 1);
-  const bushes = spots.filter((s) => s.type === 2);
-  const d = new THREE.Object3D();
-  const color = new THREE.Color();
-
-  const make = (geo: THREE.BufferGeometry, mat: THREE.Material, list: TreeSpot[], trunkScale = false, tint = false) => {
-    if (!list.length) return;
-    const m = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((s, i) => {
-      d.position.set(s.x, s.y, s.z);
-      d.rotation.set(0, s.rot, 0);
-      if (trunkScale) d.scale.set(s.s, s.s * (s.type === 0 ? 2.2 : 2.0), s.s); else d.scale.setScalar(s.s);
-      d.updateMatrix();
-      m.setMatrixAt(i, d.matrix);
-      if (tint) m.setColorAt(i, color.setHSL(0.27 + ((s.x * 13.1 + s.z * 7.3) % 1 + 1) % 1 * 0.08, 0.5, 0.38 + (((s.x * 3.7) % 1 + 1) % 1) * 0.12));
-    });
-    m.castShadow = true;
-    m.receiveShadow = true;
-    m.computeBoundingSphere();
-    g.add(m);
-  };
-  make(trunkGeo, trunkMat, trees, true);
-  make(pineGeo, pineMat, pines, false, true);
-  make(pine2Geo, pineMat, pines, false, true);
-  make(roundGeo, roundMat, rounds, false, true);
-  make(bushGeo, bushMat, bushes, false, true);
-  return g;
-}
-
-export function createRocks(spots: { x: number; y: number; z: number; s: number; rot: number }[], color = '#9aa3a0') {
-  const geo = new THREE.DodecahedronGeometry(1, 0);
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, flatShading: true }), Math.max(1, spots.length));
-  const d = new THREE.Object3D();
-  spots.forEach((s, i) => {
-    d.position.set(s.x, s.y, s.z);
-    d.rotation.set(s.rot, s.rot * 2, 0);
-    d.scale.set(s.s * 1.3, s.s * 0.8, s.s);
-    d.updateMatrix();
-    m.setMatrixAt(i, d.matrix);
-  });
-  m.count = spots.length;
-  m.castShadow = true; m.receiveShadow = true;
-  m.computeBoundingSphere();
-  return m;
-}
+/* ---------------------------- ต้นไม้ / หิน / หญ้า: ดู Foliage.ts ---------------------------- */
+export { createForest, createRocks, createGrass, type TreeSpot } from './Foliage';
 
 /** กอกกและพืชน้ำริมตลิ่ง (ตกแต่ง ไม่มี collision) */
 export function createReeds(spots: { x: number; y: number; z: number; s: number }[]) {
@@ -185,52 +125,26 @@ export function createReeds(spots: { x: number; y: number; z: number; s: number 
   return m;
 }
 
-/** หญ้าและดอกไม้ (ตกแต่ง ไม่มี collision) */
-export function createGrass(spots: { x: number; y: number; z: number; flower: boolean }[]) {
-  const g = new THREE.Group();
-  const bladeGeo = new THREE.ConeGeometry(0.12, 0.6, 3);
-  bladeGeo.translate(0, 0.3, 0);
-  const flowerGeo = new THREE.IcosahedronGeometry(0.16, 0);
-  flowerGeo.translate(0, 0.45, 0);
-  const grass = spots.filter((s) => !s.flower), flowers = spots.filter((s) => s.flower);
-  const d = new THREE.Object3D();
-  const col = new THREE.Color();
-  const palette = ['#ffeb3b', '#ff80ab', '#ffffff', '#b388ff', '#ff8a65'];
-  const mk = (geo: THREE.BufferGeometry, list: typeof spots, matColor: string, tint: boolean) => {
-    if (!list.length) return;
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: matColor, flatShading: true }), list.length);
-    list.forEach((s, i) => {
-      d.position.set(s.x, s.y, s.z);
-      d.rotation.set(0, (s.x * 7) % 6, 0);
-      d.scale.setScalar(0.8 + ((s.z * 3.3) % 1 + 1) % 1 * 0.7);
-      d.updateMatrix();
-      m.setMatrixAt(i, d.matrix);
-      if (tint) m.setColorAt(i, col.set(palette[i % palette.length]));
-    });
-    m.computeBoundingSphere();
-    g.add(m);
-  };
-  mk(bladeGeo, grass, '#4c9f3a', false);
-  mk(flowerGeo, flowers, '#ffffff', true);
-  return g;
-}
-
 /* ---------------------------- รั้ว ---------------------------- */
-const RAIL_GEO = new THREE.BoxGeometry(1, 1, 1);
 export function addFence(sb: StaticBuilder, x0: number, z0: number, x1: number, z1: number, heightAt: (x: number, z: number) => number, color = '#f5f5f5', postEvery = 2.5, h = 1.1) {
+  // รั้วเสากลมหัวมน ราวเป็นท่อกลม (ดูนุ่มกว่ากล่องเหลี่ยม)
   const len = Math.hypot(x1 - x0, z1 - z0);
   const n = Math.max(1, Math.round(len / postEvery));
   const ang = Math.atan2(x1 - x0, z1 - z0);
+  const dark = '#' + new THREE.Color(color).multiplyScalar(0.8).getHexString();
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-    sb.box(0.15, h, 0.15, color, x, heightAt(x, z) - 0.2, z);
+    const y = heightAt(x, z);
+    sb.cylR(0.09, h + 0.2, color, x, y - 0.2 + (h + 0.2) / 2, z, 0, 0, 0, 10);
+    sb.sphere(0.12, dark, x, y + h, z);
+    sb.cylR(0.14, 0.18, dark, x, y + 0.02, z, 0, 0, 0, 10);
     if (i < n) {
       const tx = x0 + (x1 - x0) * (t + 0.5 / n), tz = z0 + (z1 - z0) * (t + 0.5 / n);
-      const y = heightAt(tx, tz);
+      const ym = heightAt(tx, tz);
       const seg = len / n;
-      sb.add(RAIL_GEO, color, tx, y + h * 0.75, tz, 0, ang, 0, 0.08, 0.1, seg);
-      sb.add(RAIL_GEO, color, tx, y + h * 0.35, tz, 0, ang, 0, 0.08, 0.1, seg);
+      sb.cylR(0.045, seg, color, tx, ym + h * 0.8, tz, 0, ang + Math.PI / 2, Math.PI / 2, 10);
+      sb.cylR(0.045, seg, color, tx, ym + h * 0.42, tz, 0, ang + Math.PI / 2, Math.PI / 2, 10);
     }
   }
 }

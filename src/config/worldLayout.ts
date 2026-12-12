@@ -37,12 +37,13 @@ export const SUMP = { x0: 96, x1: 112, z0: -6, z1: 6 };
 export const DAM = { x0: -112, x1: -38, z0: -66, z1: -59, height: 11 };
 export const RESERVOIR_LEVEL = 7.5;
 
-/** ถนนหลัก */
-export const ROAD_PATH: V2[] = [
+/** ถนนหลัก (จุดควบคุม แล้วทำให้โค้งนุ่มนวล) */
+export const ROAD_CONTROL: V2[] = [
   [-100, 52], [-80, 44], [-55, 32], [-30, 24], [0, 22], [40, 24], [80, 32], [122, 32], [232, 32],
 ];
-/** ทางเดินดินสำรวจ */
-export const TRAIL_PATHS: V2[][] = [
+export const ROAD_PATH: V2[] = smoothPath(ROAD_CONTROL, 6);
+/** ทางเดินดินสำรวจ (โค้งตามธรรมชาติ) */
+const TRAIL_CONTROL: V2[][] = [
   [[-80, 44], [-86, 20], [-84, -10], [-82, -40]], // เลียบแม่น้ำฝั่งตะวันตก
   [[-55, 32], [-55, 10], [-52, 4]], // ไปจุดเฝ้าระวังมลพิษ
   [[-30, 24], [-35, 10]], // ไปจุดเก็บตัวอย่าง
@@ -51,6 +52,7 @@ export const TRAIL_PATHS: V2[][] = [
   [[40, 24], [48, 10], [50, 7]], // ไปสะพานคลอง
   [[50, -7], [52, -20], [45, -35]], // ทุ่งฝั่งเหนือคลอง
 ];
+export const TRAIL_PATHS: V2[][] = TRAIL_CONTROL.map((t) => smoothPath(t, 6));
 
 /** พื้นที่สะพาน (ยกเว้นจากการกั้นน้ำ) */
 export interface Bridge { x0: number; x1: number; z0: number; z1: number; deck: number; axis: 'x' | 'z' }

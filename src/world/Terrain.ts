@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, WORLD_BOUNDS } from '../config/worldLayout';
+import { RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, WORLD_BOUNDS, ROAD_PATH, TRAIL_PATHS } from '../config/worldLayout';
 import { distToPolyline, fbm, smoothstep, lerp } from '../core/math';
 
 /** พื้นที่ที่ต้องการให้เรียบ (ฐานอาคาร) */
@@ -31,6 +31,8 @@ function padFactor(x: number, z: number) {
 export function terrainHeight(x: number, z: number): number {
   // เนินเล็ก ๆ ในพื้นที่เล่น
   let h = (fbm(x * 0.035 + 10, z * 0.035 + 3) - 0.5) * 1.6;
+  // เนินลูกคลื่นเล็ก ๆ ให้พื้นไม่แบนเรียบ
+  h += (fbm(x * 0.11 + 4, z * 0.11 - 7, 2) - 0.5) * 0.55;
   h *= 1 - padFactor(x, z);
 
   // ภูเขานอกขอบเขต
@@ -63,24 +65,40 @@ export function buildTerrainMesh(segFactor: number): THREE.Mesh {
   const pos = g.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const grassA = new THREE.Color('#79c257'), grassB = new THREE.Color('#5fae4a'), sand = new THREE.Color('#e3cf95');
-  const rock = new THREE.Color('#8f9b8a'), rockDark = new THREE.Color('#6f7d74'), mud = new THREE.Color('#9c8460');
+  const grassLight = new THREE.Color('#8fcf5e'), grassMid = new THREE.Color('#69b84d'), grassDeep = new THREE.Color('#4d9b45'), grassWarm = new THREE.Color('#a9c95a');
+  const sand = new THREE.Color('#e6d39c'), dirt = new THREE.Color('#c9ad7a'), lawn = new THREE.Color('#7ec65a');
+  const rock = new THREE.Color('#9a9c8c'), rockDark = new THREE.Color('#7b8378'), mud = new THREE.Color('#9c8460'), slope = new THREE.Color('#5f9a52');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const h = terrainHeight(x, z);
     pos.setY(i, h);
-    const n = fbm(x * 0.08, z * 0.08, 2);
-    c.copy(grassA).lerp(grassB, n);
+    // หญ้า: ไล่เฉดตามพื้นที่ (macro) + จุดสีเล็ก (micro) ไม่ให้ดูเป็นสีเดียวทั้งผืน
+    const macro = fbm(x * 0.012 + 50, z * 0.012 - 20, 3);
+    const micro = fbm(x * 0.09, z * 0.09, 2);
+    c.copy(grassMid).lerp(grassDeep, smoothstep(0.45, 0.75, macro)).lerp(grassLight, smoothstep(0.55, 0.3, macro) * 0.7);
+    c.lerp(grassWarm, smoothstep(0.62, 0.8, micro) * 0.45);
+    c.multiplyScalar(0.94 + micro * 0.12);
+    const pf = padFactor(x, z);
+    if (pf > 0.3) c.lerp(lawn, 0.35 * pf);
+    // ขอบถนน/ทางเดิน: ดินและหญ้าที่ถูกเหยียบ
+    const dRoad = distToPolyline(x, z, ROAD_PATH);
+    if (dRoad < 6.5) c.lerp(dirt, (1 - smoothstep(3.6, 6.5, dRoad)) * 0.55);
+    let dTrail = 99;
+    for (const t of TRAIL_PATHS) dTrail = Math.min(dTrail, distToPolyline(x, z, t));
+    if (dTrail < 2.8) c.lerp(dirt, (1 - smoothstep(1.2, 2.8, dTrail)) * 0.5);
     const dr = distToPolyline(x, z, RIVER_PATH);
-    if (dr < RIVER_HALF_WIDTH + 2.5 || (Math.abs(z) < CANAL.halfWidth + 2 && x > -1 && x < SUMP.x1 + 1)) c.copy(sand);
+    if (dr < RIVER_HALF_WIDTH + 3.5) c.lerp(sand, 1 - smoothstep(RIVER_HALF_WIDTH + 1.5, RIVER_HALF_WIDTH + 3.5, dr));
+    if (Math.abs(z) < CANAL.halfWidth + 2 && x > -1 && x < SUMP.x1 + 1) c.copy(sand);
     if (h < -0.8) c.copy(mud);
-    if (h > 5) c.copy(rock).lerp(rockDark, fbm(x * 0.2, z * 0.2, 2));
-    if (h > 22) c.set('#dfe8e4');
+    // ภูเขา: เนินหญ้าเข้ม → หิน
+    if (h > 3) c.lerp(slope, smoothstep(3, 7, h));
+    if (h > 9) c.lerp(rock, smoothstep(9, 16, h) * (0.6 + 0.4 * micro)).lerp(rockDark, smoothstep(14, 24, h) * fbm(x * 0.2, z * 0.2, 2));
+    if (h > 24) c.lerp(new THREE.Color('#e9eee8'), smoothstep(24, 28, h));
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';

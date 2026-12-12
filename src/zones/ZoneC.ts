@@ -6,7 +6,8 @@ import { terrainHeight } from '../world/Terrain';
 import { createSign, createForest, createGrass } from '../world/Props';
 import type { WaterLook } from '../world/WaterShader';
 import { building, lampPost, signColliders } from './buildings';
-import { scatterTrees, scatterSimple } from './common';
+import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
+import { decorateRoadside, waterTower, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 import { bus } from '../core/EventBus';
@@ -399,6 +400,10 @@ export function buildZoneC(ctx: ZoneContext) {
   water.addFlowArrows([[SD.x1 + 0.2, 15], [FT.x1 - 0.4, 15]], WATER_Y + 0.05, 4, 1.4, 0.5);
 
   const d = preset.treeDensity;
+  // หอถังเก็บน้ำของโรงงาน (วางเมื่อพื้นที่ว่างเท่านั้น)
+  if (!col.collides(228, 52, terrainHeight(228, 52), 2, 3.2)) { waterTower(ctx, sb, 228, 52, 0.6, 12); KEEP_CLEAR.push({ x0: 222, x1: 234, z0: 46, z1: 58 }); }
+  decorateRoadside(ctx, sb, 126, 234, 103, [], d);
+  createBirds(ctx, 185, 0, Math.round(8 * Math.max(0.5, d)), 7);
   const areas: Rect[] = [
     { x0: 124, x1: 236, z0: -56, z1: -38 }, { x0: 152, x1: 196, z0: -32, z1: 0 }, { x0: 124, x1: 132, z0: -32, z1: 6 },
     { x0: 150, x1: 236, z0: 40, z1: 72 }, { x0: 124, x1: 150, z0: 56, z1: 72 },

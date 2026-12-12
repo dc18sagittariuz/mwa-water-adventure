@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /**
  * รวมชิ้นส่วนที่ไม่ขยับ (อาคาร ราวกั้น ฯลฯ) เป็น mesh เดียวด้วย vertex color
@@ -12,7 +13,7 @@ const tmpEuler = new THREE.Euler();
 const tmpScale = new THREE.Vector3(1, 1, 1);
 const tmpPos = new THREE.Vector3();
 
-export const sharedStaticMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0.05 });
+export const sharedStaticMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.04 });
 
 export class StaticBuilder {
   private geoms: THREE.BufferGeometry[] = [];
@@ -56,6 +57,30 @@ export class StaticBuilder {
   pipe(r: number, len: number, color: string | number, x: number, y: number, z: number, axis: 'x' | 'z') {
     return this.add(CYL10, color, x, y, z, axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : 0, r, len, r);
   }
+  /** กล่องขอบมน (ดูนุ่มแบบงานการ์ตูน): (x,y,z) คือจุดกึ่งกลางฐาน, r = รัศมีขอบ (เมตร) */
+  rbox(w: number, h: number, d: number, color: string | number, x: number, y: number, z: number, ry = 0, r = 0.12) {
+    const rr = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
+    const key = `${w.toFixed(2)}|${h.toFixed(2)}|${d.toFixed(2)}|${rr.toFixed(3)}`;
+    let g = RBOX_CACHE.get(key);
+    if (!g) { g = new RoundedBoxGeometry(w, h, d, 1, rr); RBOX_CACHE.set(key, g); }
+    return this.add(g, color, x, y + h / 2, z, 0, ry, 0);
+  }
+  /** ทรงกลม/ทรงรี */
+  sphere(r: number, color: string | number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) {
+    return this.add(SPH, color, x, y, z, 0, 0, 0, r * sx, r * sy, r * sz);
+  }
+  /** ทรงกระบอกที่วางตามแกนใดก็ได้ (หมุนด้วยมุม) */
+  cylR(r: number, len: number, color: string | number, x: number, y: number, z: number, rx: number, ry: number, rz: number, seg: 10 | 16 = 16) {
+    return this.add(seg === 16 ? CYL16 : CYL10, color, x, y, z, rx, ry, rz, r, len, r);
+  }
+  /** ท่อโค้ง 90° (ข้องอ) รัศมีโค้ง R รัศมีท่อ r */
+  elbow(R: number, r: number, color: string | number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) {
+    const key = `${R}|${r}`;
+    let g = ELBOW_CACHE.get(key);
+    if (!g) { g = new THREE.TorusGeometry(R, r, 10, 8, Math.PI / 2); ELBOW_CACHE.set(key, g); }
+    return this.add(g, color, x, y, z, rx, ry, rz);
+  }
+
   /** หลังคาจั่ว: ความยาวตามแกน x (ก่อนหมุน) */
   gableRoof(w: number, d: number, h: number, color: string | number, x: number, y: number, z: number, ry = 0) {
     return this.add(PRISM, color, x, y, z, 0, ry, 0, w, h, d);
@@ -77,6 +102,9 @@ export class StaticBuilder {
 }
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
+const SPH = new THREE.SphereGeometry(1, 14, 10);
+const RBOX_CACHE = new Map<string, THREE.BufferGeometry>();
+const ELBOW_CACHE = new Map<string, THREE.BufferGeometry>();
 const CYL6 = new THREE.CylinderGeometry(1, 1, 1, 6);
 const CYL10 = new THREE.CylinderGeometry(1, 1, 1, 10);
 const CYL16 = new THREE.CylinderGeometry(1, 1, 1, 16);

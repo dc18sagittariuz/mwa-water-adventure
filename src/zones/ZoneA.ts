@@ -7,7 +7,8 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createForest, addFence, createGrass } from '../world/Props';
 import { building, bench, lampPost, signColliders } from './buildings';
-import { scatterTrees, scatterSimple } from './common';
+import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
+import { decorateRoadside, waterTower, wavingFlag, createBirds, createButterflies } from '../world/Decor';
 import type { ZoneContext } from './ZoneContext';
 import { bus } from '../core/EventBus';
 
@@ -29,10 +30,10 @@ export function buildZoneA(ctx: ZoneContext) {
   building(sb, col, { x: -104, z: 53, w: 14, d: 9, h: 4.5, wall: '#e3f2fd', roof: '#1e88e5', trim: '#ffffff', door: 'e' });
   building(sb, col, { x: -106, z: 41, w: 6, d: 5, h: 3.2, wall: '#fff8e1', roof: '#43a047', door: 'e' });
   sb.cyl(0.1, 8, '#eceff1', -97, 0, 44, 6);
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1), new THREE.MeshStandardMaterial({ color: '#29b6f6', side: THREE.DoubleSide }));
-  flag.position.set(-96.1, 7.3, 44);
-  scene.add(flag);
-  ctx.animators.push((_, t) => { flag.rotation.y = Math.sin(t * 2) * 0.25; });
+  wavingFlag(ctx, -96.95, 7.3, 44, '#29b6f6');
+  // หอถังเก็บน้ำ: จุดสังเกตของศูนย์ฝึกอบรม
+  waterTower(ctx, sb, -110, 24, 0.3, 11);
+  KEEP_CLEAR.push({ x0: -115, x1: -105, z0: 19, z1: 29 });
   bench(sb, col, -92, 0, 56, 0);
   bench(sb, col, -88, 0, 56, 0);
   signs.push(createSign(sb, 'ศูนย์ฝึกอบรมเจ้าหน้าที่', 'จุดเริ่มต้นการเดินทาง', -95, 0, 60, 0.2, { bg: '#0d47a1' }));
@@ -144,6 +145,8 @@ export function buildZoneA(ctx: ZoneContext) {
   ctx.npcs.spawn('chief');
   ctx.npcs.spawn('tara');
   ctx.npcs.spawn('boonmee');
+  ctx.npcs.spawn('fon');
+  ctx.npcs.spawn('phu');
 
   /* ---------- ขยะ (Quest 01) ---------- */
   const q01 = QUESTS.find((q) => q.id === 'q01')!;
@@ -197,6 +200,11 @@ export function buildZoneA(ctx: ZoneContext) {
   scene.add(createForest(trees));
   const grass = scatterSimple(21, { x0: -122, x1: 2, z0: -56, z1: 72 }, Math.round(700 * preset.grass));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.25 }))));
+
+  /* ---------- ของตกแต่งริมถนน และชีวิตชีวาของฉาก ---------- */
+  decorateRoadside(ctx, sb, -122, 0, 101, [{ x0: -2, x1: 8, z0: 10, z1: 40 }], d);
+  createBirds(ctx, -60, 5, Math.round(10 * Math.max(0.5, d)), 5);
+  createButterflies(ctx, [[-70, 50], [-50, 44], [-92, 30], [-28, 40], [-64, 58], [-40, 50]]);
 
   const mesh = sb.build('zoneA_static');
   if (mesh) scene.add(mesh);
