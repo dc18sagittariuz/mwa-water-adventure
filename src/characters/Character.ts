@@ -94,6 +94,7 @@ export class Character {
       this.root.remove(this.visual);
       this.glb = g;
       this.visual = g.object;
+      if (!this.shadowOn) { this.shadowOn = true; this.setCastShadow(false); }
       this.root.add(this.visual);
       this.kind = 'glb';
       this.asm.setBackend(g);
@@ -106,6 +107,14 @@ export class Character {
 
   /** ซ่อนเฉพาะโมเดล (ป้ายชื่อ/เครื่องหมายยังแสดง) ใช้ลดภาระเมื่ออยู่ไกลมาก */
   setModelVisible(v: boolean) { this.visual.visible = v; this.contact.visible = v; }
+
+  private shadowOn = true;
+  /** เปิด/ปิดการสร้างเงาของโมเดล (NPC ที่อยู่ไกลไม่ต้องวาดลง shadow map ลด draw call) */
+  setCastShadow(v: boolean) {
+    if (v === this.shadowOn) return;
+    this.shadowOn = v;
+    this.visual.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = v; });
+  }
 
   /** เล่นท่าครั้งเดียว: wave, pickup, inspect, celebrate, interact */
   play(a: OneShot) { this.asm.request(a); }

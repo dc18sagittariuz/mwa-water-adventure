@@ -100,6 +100,8 @@ export class NPCManager {
       n.roleTag.visible = d < 9 && !camNear;
       // ไกลมาก: ซ่อนโมเดลและไม่คำนวณท่าทาง (ป้ายชื่อและเครื่องหมาย ! ? ยังมองเห็น)
       n.character.setModelVisible(d < 85);
+      // V2: เงาของ NPC เฉพาะที่อยู่ใกล้ (ไกลกว่านี้เงาเล็กมากจนมองไม่เห็น แต่ยังเสีย draw call ใน shadow pass)
+      n.character.setCastShadow(d < 28);
       if (d > 85) return;
       // ใกล้: มองผู้เล่นด้วยศีรษะก่อน แล้วค่อยหมุนตัวเมื่อผู้เล่นอยู่นอกมุมมอง
       const near = d < 8 || n.talking;
