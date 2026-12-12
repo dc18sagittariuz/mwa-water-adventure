@@ -11,6 +11,7 @@ import { zoneGate } from './gate';
 import { wqTable } from './ZoneA';
 import { bus } from '../core/EventBus';
 import type { ZoneContext, MinigameId } from './ZoneContext';
+import { placeInstances, placeAnimated, type AnimatedModel, type Placement } from '../assets/GLBAssets';
 
 /** เสาป้ายความรู้ขนาดเล็ก (ใช้ร่วมกับ Zone F) */
 export function infoPost(sb: StaticBuilder, ctx: ZoneContext, x: number, z: number, color: string) {
@@ -46,6 +47,21 @@ export function buildZoneE(ctx: ZoneContext) {
   const signs: THREE.Object3D[] = [];
   const h = terrainHeight;
   const released = () => state.flag('clear_released');
+  // V2: โมเดลจาก Asset Pack V2 (โหลดแบบ async) ของเดิมแยกไว้ใน legacy builder ใช้เมื่อโหลดไม่สำเร็จ
+  const env = new THREE.Group();
+  env.name = 'zoneE_glb';
+  scene.add(env);
+  const legacy = (name: string) => {
+    const b = new StaticBuilder();
+    return { b, use: () => { const m = b.build(name); if (m) env.add(m); } };
+  };
+  const D = (n: string) => `assets/distribution/${n}.glb`;
+  const valves: { m: AnimatedModel | null; flag: () => boolean; last: boolean }[] = [];
+  const valve = (p: Placement, flag: () => boolean) => {
+    const v = { m: null as AnimatedModel | null, flag, last: flag() };
+    valves.push(v);
+    void placeAnimated(env, D('gate_valve'), p).then((m) => { v.m = m; });
+  };
 
   /* ---------- ลานคอนกรีตและอาคารสถานีสูบจ่าย ---------- */
   const ST = DIST.station;
@@ -74,17 +90,22 @@ export function buildZoneE(ctx: ZoneContext) {
   col.addBox(PY.x0 + 1, -1, 13.4, PY.x1 + 2, 1.4, 14.6);
   const couplings: THREE.Mesh[] = [];
   const cplMat = new THREE.MeshStandardMaterial({ color: '#ffb300', roughness: 0.5 });
+  const pumpL = legacy('zoneE_pumps_legacy');
+  const skids: Placement[] = [];
   for (let i = 0; i < 3; i++) {
     const px = PY.x0 + 3.5 + i * 5.5;
-    sb.rbox(2.4, 0.4, 6.4, '#607d8b', px, 0, 10, 0, 0.08); // ฐานเครื่อง
-    sb.cylR(0.75, 1.6, '#1976d2', px, 1.35, 8.6, Math.PI / 2, 0, 0, 16); // ตัวเรือนเครื่องสูบ
-    sb.cylR(0.6, 2.4, '#43a047', px, 1.25, 11.8, Math.PI / 2, 0, 0, 16); // มอเตอร์
-    for (let k = 0; k < 5; k++) sb.cylR(0.64, 0.06, '#388e3c', px, 1.25, 10.9 + k * 0.45, Math.PI / 2, 0, 0, 16);
+    pumpL.b.rbox(2.4, 0.4, 6.4, '#607d8b', px, 0, 10, 0, 0.08); // ฐานเครื่อง
+    pumpL.b.cylR(0.75, 1.6, '#1976d2', px, 1.35, 8.6, Math.PI / 2, 0, 0, 16); // ตัวเรือนเครื่องสูบ
+    pumpL.b.cylR(0.6, 2.4, '#43a047', px, 1.25, 11.8, Math.PI / 2, 0, 0, 16); // มอเตอร์
+    for (let k = 0; k < 5; k++) pumpL.b.cylR(0.64, 0.06, '#388e3c', px, 1.25, 10.9 + k * 0.45, Math.PI / 2, 0, 0, 16);
+    // V2: ชุดเครื่องสูบ + มอเตอร์ (GLB) วางตามแนวท่อ (แกนยาวตาม z)
+    skids.push({ x: px, y: 0.15, z: 10.2, ry: -Math.PI / 2, s: [2.5, 1.35, 1.7] });
     sb.cylR(0.25, 2.4, '#1e88e5', px, 1.1, 7.0, Math.PI / 2, 0, 0, 10); // ท่อดูด
     sb.cylR(0.25, 4.6, '#0d47a1', px, 2.2, 11.6, 0, 0, 0, 10); // ท่อส่งขึ้น
     sb.cylR(0.25, 2.4, '#0d47a1', px, 4.4, 12.8, Math.PI / 2, 0, 0, 10);
     sb.cylR(0.25, 3.6, '#0d47a1', px, 2.6, 14, 0, 0, 0, 10);
-    sb.cylR(0.32, 0.2, '#e53935', px + 0.45, 2.6, 13.6, 0, 0, Math.PI / 2, 16); // วาล์ว
+    // วาล์วด้านส่ง (GLB, clip Turn เล่นเมื่อเริ่มจ่ายน้ำ เป็นเพียงภาพประกอบ)
+    valve({ x: px, y: 0.9 - 0.22 * 1.8, z: 14, ry: Math.PI / 2, s: 1.8 }, released);
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 8), cplMat);
     c.rotation.x = Math.PI / 2;
     c.position.set(px, 1.3, 10.2);
@@ -92,6 +113,9 @@ export function buildZoneE(ctx: ZoneContext) {
     couplings.push(c);
     col.addBox(px - 1.2, -1, 7, px + 1.2, 2.2, 13);
   }
+  void placeInstances(env, D('pump_motor_skid'), skids, { onFail: pumpL.use });
+  // เกจวัดแรงดันบนท่อรวมด้านส่ง (ไม่มีตัวเลข เป็นเพียงภาพประกอบ)
+  void placeInstances(env, D('pressure_gauge'), [0, 1, 2].map((i) => ({ x: PY.x0 + 5.3 + i * 5.5, y: 0.9 + 0.38, z: 14, s: 1.5 })), { castShadow: false });
   // ท่อส่งออกไปหอถังสูง และท่อจ่ายลงใต้ถนน
   const T = DIST.tower;
   sb.pipe(0.42, 14 - T.z - 1, '#0d47a1', PY.x1 + 2, 0.9, (14 + T.z + 1) / 2, 'z');
@@ -190,6 +214,8 @@ export function buildZoneE(ctx: ZoneContext) {
   sb.rbox(2.2, 0.5, 0.15, '#ffffff', L.x + 3.6, ly + 0.5, L.z, Math.PI / 2, 0.03);
   sb.box(0.15, 0.2, 2.2, '#e53935', L.x + 3.6, ly + 0.7, L.z);
   col.addBox(L.x - 2.2, -1, L.z - 1.4, L.x + 2.2, ly + 1.2, L.z + 1.4);
+  // วาล์วปิด-เปิดช่วงท่อที่ซ่อม (GLB): หมุนเมื่อซ่อมเสร็จ (ภาพประกอบเท่านั้น)
+  valve({ x: L.x - 1.7, y: ly + 0.05 - 0.22 * 1.3, z: L.z, ry: Math.PI / 2, s: 1.3 }, () => state.flag('leak_fixed'));
   signs.push(createSign(sb, '⚠ งานซ่อมท่อ', 'ขออภัยในความไม่สะดวก', L.x - 3.8, ly, L.z - 2.4, 0, { w: 2.6, h: 1.0, postH: 0.9, bg: '#ef6c00' }));
   // น้ำพุ่งจากท่อแตก (ซ่อนเมื่อซ่อมเสร็จ)
   const spray = new THREE.Group();
@@ -224,11 +250,13 @@ export function buildZoneE(ctx: ZoneContext) {
   const slots: [number, number][] = [[322, 46], [327.5, 46], [333, 46], [338.5, 46]];
   const panelMat = new THREE.MeshStandardMaterial({ color: '#1a3a6b', metalness: 0.4, roughness: 0.25 });
   const frameMat = new THREE.MeshStandardMaterial({ color: '#cfd8dc', metalness: 0.5, roughness: 0.4 });
+  const solarL = legacy('zoneE_solar_posts_legacy');
+  let solarGLB = false;
   const panels = slots.map(([x, z], i) => {
     const y = h(x, z);
     sb.rbox(4.6, 0.25, 0.6, '#9e9e9e', x, y, z + 1.0, 0, 0.05);
     sb.rbox(4.6, 0.25, 0.6, '#9e9e9e', x, y, z - 1.0, 0, 0.05);
-    for (const s of [-1.8, 1.8]) { sb.box(0.12, 1.5, 0.12, '#90a4ae', x + s, y, z - 0.9); sb.box(0.12, 0.8, 0.12, '#90a4ae', x + s, y, z + 0.9); }
+    for (const s of [-1.8, 1.8]) { solarL.b.box(0.12, 1.5, 0.12, '#90a4ae', x + s, y, z - 0.9); solarL.b.box(0.12, 0.8, 0.12, '#90a4ae', x + s, y, z + 0.9); }
     col.addBox(x - 2.3, -1, z - 1.3, x + 2.3, y + 1.3, z + 1.3);
     const g = new THREE.Group();
     const p = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 2.4), panelMat);
@@ -240,6 +268,13 @@ export function buildZoneE(ctx: ZoneContext) {
     g.rotation.x = -0.45;
     g.visible = state.flag(`solar_${i}`);
     scene.add(g);
+    // V2: แผงโซลาร์ (GLB) แสดงเมื่อติดตั้งแล้ว หันรับแดดทางใต้ (-z) เหมือนแผงเดิม
+    const holder = new THREE.Group();
+    holder.position.set(x, y + 0.12, z);
+    holder.visible = false;
+    env.add(holder);
+    g.userData.glb = holder;
+    void placeInstances(holder, D('solar_array'), [{ x: 0, y: 0, z: 0, ry: Math.PI, s: [1.6, 1.15, 1.35] }]).then((m) => { if (m) solarGLB = true; else solarL.use(); });
     inter.add({
       id: `solar_slot_${i}`, tag: 'solar_slot', pos: new THREE.Vector3(x, 0, z - 2.2), radius: 2.0, priority: 1,
       enabled: () => !state.flag(`solar_${i}`),
@@ -247,7 +282,6 @@ export function buildZoneE(ctx: ZoneContext) {
       onInteract: () => {
         if (!quests.isActive('side_energy')) { ctx.ui.aqua('ฐานแผงโซลาร์ว่างอยู่ ภารกิจ Green Energy จะเปิดเมื่อจบภารกิจ Clear Water Ready'); return; }
         state.setFlag(`solar_${i}`);
-        g.visible = true;
         bus.emit('interact', { tag: 'solar_slot', id: String(i) });
         ctx.ui.toast(`☀️ ติดตั้งแผงโซลาร์แล้ว ${slots.filter((_, k) => state.flag(`solar_${k}`)).length}/4`, 'success');
       },
@@ -280,6 +314,24 @@ export function buildZoneE(ctx: ZoneContext) {
     signTitle: 'Zone F: ชุมชนผู้ใช้น้ำ', signSub: 'เปิดเมื่อสำเร็จภารกิจ Pipeline Hero',
   });
   signs.push(createSign(sb, 'Zone E: ระบบจ่ายน้ำ', 'Water Distribution', ZONE_E_FENCE_X + 6, h(ZONE_E_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#1565c0', w: 3.8 }));
+
+  /* ---------- V2: ถังเก็บน้ำใส ต้นทางท่อประธาน + ท่อจ่ายแบบตัดขวาง ---------- */
+  const RV = { x: 317.6, z: 3.8 };
+  void placeInstances(env, D('clear_water_reservoir'), [{ x: RV.x, y: h(RV.x, RV.z), z: RV.z, ry: 0, s: 1 }]);
+  col.addBox(RV.x - 3.3, -1, RV.z - 2.8, RV.x + 3.3, 3.5, RV.z + 3.15);
+  inter.add({
+    id: 'info_reservoir', tag: 'info', pos: new THREE.Vector3(ST.x0 - 4.6, 0, 12.4), radius: 2.0,
+    label: () => 'อ่านป้าย: ถังเก็บน้ำใส และท่อประธาน',
+    onInteract: () => ctx.ui.info('🛢️ ถังเก็บน้ำใส (แบบจำลอง)', '<p>น้ำที่ผ่านการผลิตและฆ่าเชื้อแล้วถูกพักไว้ใน <b>ถังปิดมิดชิด</b> ก่อนเครื่องสูบจ่ายจะดันเข้าท่อประธาน</p><p>ถังต้องปิดสนิท ป้องกันสิ่งปนเปื้อน และทำความสะอาดเป็นระยะ และยังต้องตรวจคลอรีนคงเหลือก่อนจ่ายออกไป</p><p class="sim-tag">โมเดลเพื่อการเรียนรู้ ไม่ใช่ผังของสถานีจริง</p>'),
+  });
+  const CW = { x: 364, z: 25.5 };
+  void placeInstances(env, D('pipeline_cutaway'), [{ x: CW.x, y: h(CW.x, CW.z), z: CW.z, ry: 0, s: 1 }]);
+  col.addBox(CW.x - 2.15, -1, CW.z - 1.25, CW.x + 2.15, 1.1, CW.z + 1.25);
+  inter.add({
+    id: 'info_pipeline_cutaway', tag: 'info', pos: new THREE.Vector3(CW.x, 0, CW.z - 2.1), radius: 2.0,
+    label: () => 'ดูท่อจ่ายน้ำแบบตัดขวาง',
+    onInteract: () => ctx.ui.info('🔧 ท่อจ่ายน้ำใต้ดิน (ภาพตัดขวางจำลอง)', '<p>ท่อจ่ายน้ำส่วนใหญ่ <b>ฝังอยู่ใต้ดิน</b> มีทรายรองรอบท่อเพื่อกันกระแทก และมีวาล์วแบ่งช่วงไว้ปิดเฉพาะส่วนเมื่อต้องซ่อม</p><p>เมื่อท่อแตก นอกจากน้ำจะสูญเสีย สิ่งสกปรกยังอาจซึมเข้าท่อได้ หลังซ่อมจึงต้องล้างท่อและตรวจคลอรีนก่อนจ่ายน้ำต่อ</p><p class="sim-tag">โมเดลจัดแสดง ไม่ใช่แผนผังเครือข่ายท่อจริง</p>'),
+  });
 
   /* ---------- ตกแต่ง ---------- */
   for (const [x, z] of [[318, 22.5], [346, 22.5], [372, 22.5], [330, 38], [366, 38]]) lampPost(sb, col, x, h(x, z), z);
@@ -323,7 +375,19 @@ export function buildZoneE(ctx: ZoneContext) {
         dr.position.set(L.x + 0.3 + Math.cos(a) * r * 0.5, ly + 0.2 + u * 3.6 - u * u * 3.4, L.z + Math.sin(a) * r * 0.5);
       }
     }
-    panels.forEach((g, i) => { g.visible = state.flag(`solar_${i}`); });
+    panels.forEach((g, i) => {
+      const on = state.flag(`solar_${i}`);
+      g.visible = on && !solarGLB;
+      (g.userData.glb as THREE.Object3D).visible = on && solarGLB;
+    });
+    // วาล์ว: หมุน (Turn) หนึ่งครั้งเมื่อสถานะเปลี่ยน และอัปเดต mixer เฉพาะตอนผู้เล่นอยู่ใน Zone E
+    const pp = ctx.playerPos?.();
+    const nearE = !pp || (pp.x > 305 && pp.x < 385);
+    for (const v of valves) {
+      const f = v.flag();
+      if (f !== v.last && v.m) { v.m.play('Turn', true); v.last = f; }
+      if (nearE && v.m) v.m.mixer.update(dt);
+    }
     drawScreen();
   });
 
