@@ -59,7 +59,7 @@ export function buildZoneA(ctx: ZoneContext) {
   sb.box(12, 0.6, 2, '#b0bec5', -75, DAM.height + 3, (DAM.z0 + DAM.z1) / 2);
   building(sb, col, { x: -96, z: -63, w: 6, d: 4, h: 3, y: DAM.height, wall: '#fafafa', roof: '#0277bd', roofType: 'flat', door: 's' });
   col.addBox(damX0, -5, DAM.z0, damX1, DAM.height + 1, DAM.z1 + 4.5);
-  water.addEllipse(-75, -88, 46, 26, RESERVOIR_LEVEL, '#2f7fc4');
+  water.addLake(-128, -22, -118, -62.5, RESERVOIR_LEVEL, terrainHeight, { foam: 0.45, deep: '#1b5c8c', shallow: '#4f9fae' });
   water.addFall(-75, DAM.z1 - 1, DAM.z1 + 5, RESERVOIR_LEVEL, -0.5, 9.5);
   signs.push(createSign(sb, 'เขื่อน (แบบจำลอง)', 'กักเก็บน้ำดิบไว้ใช้ตลอดปี', -88, h(-88, -50), -50, 0.35, { bg: '#455a64' }));
   inter.add({

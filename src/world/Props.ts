@@ -148,6 +148,43 @@ export function createRocks(spots: { x: number; y: number; z: number; s: number;
   return m;
 }
 
+/** กอกกและพืชน้ำริมตลิ่ง (ตกแต่ง ไม่มี collision) */
+export function createReeds(spots: { x: number; y: number; z: number; s: number }[]) {
+  const blade = new THREE.ConeGeometry(0.06, 1.6, 3);
+  blade.translate(0, 0.8, 0);
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 6; i++) {
+    const b = blade.clone();
+    b.rotateZ((i % 2 ? 1 : -1) * (0.08 + (i * 0.05)));
+    b.rotateY(i * 1.05);
+    b.translate(Math.cos(i * 2.1) * 0.18, 0, Math.sin(i * 2.1) * 0.18);
+    b.scale(1, 0.7 + (i % 3) * 0.2, 1);
+    parts.push(b);
+  }
+  // รวมเป็นกอเดียว
+  const flat = parts.map((p) => p.toNonIndexed().getAttribute('position').array as Float32Array);
+  const pos = new Float32Array(flat.reduce((a, f) => a + f.length, 0));
+  let o = 0;
+  for (const f of flat) { pos.set(f, o); o += f.length; }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: '#6d9a3c', flatShading: true, side: THREE.DoubleSide }), Math.max(1, spots.length));
+  const d = new THREE.Object3D();
+  const c = new THREE.Color();
+  spots.forEach((s, i) => {
+    d.position.set(s.x, s.y, s.z);
+    d.rotation.set(0, (s.x * 13.7) % 6.28, 0);
+    d.scale.setScalar(s.s);
+    d.updateMatrix();
+    m.setMatrixAt(i, d.matrix);
+    m.setColorAt(i, c.set(i % 3 === 0 ? '#8fae4a' : i % 3 === 1 ? '#5f8f35' : '#7aa443'));
+  });
+  m.count = spots.length;
+  m.computeBoundingSphere();
+  return m;
+}
+
 /** หญ้าและดอกไม้ (ตกแต่ง ไม่มี collision) */
 export function createGrass(spots: { x: number; y: number; z: number; flower: boolean }[]) {
   const g = new THREE.Group();

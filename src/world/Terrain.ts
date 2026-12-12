@@ -44,7 +44,7 @@ export function terrainHeight(x: number, z: number): number {
 
   // ร่องแม่น้ำ
   const dr = distToPolyline(x, z, RIVER_PATH);
-  if (dr < RIVER_HALF_WIDTH + 3) h = lerp(-2.2, h, smoothstep(RIVER_HALF_WIDTH - 1.5, RIVER_HALF_WIDTH + 3, dr));
+  if (dr < RIVER_HALF_WIDTH + 4) h = lerp(-2.4, h, smoothstep(RIVER_HALF_WIDTH - 2, RIVER_HALF_WIDTH + 4, dr));
 
   // คลองส่งน้ำและบ่อสูบ (ขอบตั้งตรง ปิดด้วยผนังคอนกรีต)
   if (x > CANAL.x0 - 1 && x < CANAL.x1 + 1 && Math.abs(z) < CANAL.halfWidth + 0.6) h = -2.4;

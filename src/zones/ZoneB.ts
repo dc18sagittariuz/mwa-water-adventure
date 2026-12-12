@@ -37,7 +37,7 @@ export function buildZoneB(ctx: ZoneContext) {
     }
     for (const [a, b] of [[CANAL.x0 + 4, 46], [54, CANAL.x1]]) sb.box(b - a, 0.1, 0.12, '#eceff1', (a + b) / 2, 1.2, s * (hw + 0.6));
   }
-  water.addPlane(CANAL.x0 - 1, CANAL.x1, -hw, hw, -0.8, '#3a8fd4', 0.12, 0);
+  water.addPlane(CANAL.x0 - 1, CANAL.x1, -hw, hw, -0.8, { flowAxis: 'x', depth: 1.6, flow: [0, 0.9], deep: '#1f6f9e', shallow: '#4fb3c9' });
   const canalArrows = water.addFlowArrows([[CANAL.x0 + 4, 0], [CANAL.x1 - 1, 0]], -0.74, 8, 2.4, 1.2);
   // เครื่องหมายระดับน้ำ
   for (let x = 20; x < CANAL.x1; x += 25) sb.box(0.2, 2.6, 0.08, '#ffeb3b', x, -2.4, hw - 0.02);
@@ -106,7 +106,7 @@ export function buildZoneB(ctx: ZoneContext) {
   /* ---------- บ่อสูบและตะแกรงดักขยะ ---------- */
   for (const s of [-1, 1]) sb.box(SUMP.x1 - SUMP.x0 + 1, 3.2, 0.7, '#cfd8dc', (SUMP.x0 + SUMP.x1) / 2, -2.9, s * (SUMP.z1 + 0.35));
   sb.box(0.7, 3.2, SUMP.z1 * 2 + 1.4, '#cfd8dc', SUMP.x1 + 0.35, -2.9, 0);
-  water.addPlane(SUMP.x0 - 0.2, SUMP.x1, SUMP.z0, SUMP.z1, -0.9, '#3584c9', 0.02, 0);
+  water.addPlane(SUMP.x0 - 0.2, SUMP.x1, SUMP.z0, SUMP.z1, -0.9, { flowAxis: 'x', depth: 1.6, flow: [0, 0.15], deep: '#1d6690', shallow: '#3f9fc0' });
   for (let z = -hw + 0.3; z < hw; z += 0.45) sb.box(0.08, 3.6, 0.08, '#607d8b', SUMP.x0, -2.6, z);
   sb.box(0.3, 0.3, hw * 2 + 1, '#455a64', SUMP.x0, 1.0, 0);
   for (const s of [-1, 1]) sb.box(0.5, 3.8, 0.5, '#90a4ae', SUMP.x0, -2.6, s * (hw + 0.5));
