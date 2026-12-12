@@ -11,6 +11,8 @@ import { decorateRoadside, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
 import type { ZoneContext } from './ZoneContext';
 import { bus } from '../core/EventBus';
+import { placeInstances, placeAnimated, type AnimatedModel } from '../assets/GLBAssets';
+import { glbSign } from './zoneAEnv';
 
 const PUMP_X = [100, 105, 110];
 const PUMP_Z = 14;
@@ -268,6 +270,38 @@ export function buildZoneB(ctx: ZoneContext) {
   });
   signs.push(createSign(sb, 'Zone C: โรงงานผลิตน้ำ', 'เปิดเมื่อสำเร็จภารกิจ Start the Pump', cx - 3, h(cx - 3, 38.5), 38.5, -0.5, { bg: '#7e57c2', w: 3.8 }));
   signs.push(createSign(sb, 'Zone B: การส่งน้ำดิบ', 'Raw Water Transportation', ZONE_FENCE_X + 6, h(ZONE_FENCE_X + 6, 30), 30.5, -0.2, { bg: '#1565c0', w: 3.6 }));
+
+  /* ---------- V2: โมเดลจาก Asset Pack V2 ---------- */
+  const env = new THREE.Group();
+  env.name = 'zoneB_glb';
+  scene.add(env);
+  // นิทรรศการจุดรับน้ำดิบ (แบบจำลอง) หน้าโถงสูบน้ำ
+  const RI = { x: 87.5, z: 12.5 };
+  void placeInstances(env, 'assets/treatment/raw_water_intake.glb', [{ x: RI.x, y: h(RI.x, RI.z), z: RI.z, ry: 0, s: 1.1 }]);
+  col.addBox(RI.x - 2.75, -1, RI.z - 2.1, RI.x + 2.75, h(RI.x, RI.z) + 2.7, RI.z + 2.1);
+  glbSign(env, col, 'จุดรับน้ำดิบ (แบบจำลอง)', 'Raw Water Intake', RI.x - 3.9, RI.z + 2.6, 0, '#0277bd');
+  inter.add({
+    id: 'info_intake', tag: 'info', pos: new THREE.Vector3(RI.x, 0, RI.z + 3.1), radius: 2.0,
+    label: () => 'อ่านป้าย: จุดรับน้ำดิบ',
+    onInteract: () => ctx.ui.info('🌊 จุดรับน้ำดิบ (แบบจำลอง)', '<p>จุดรับน้ำดิบ <b>ดึงน้ำจากแหล่งน้ำ</b> เข้าสู่คลองหรือท่อส่งน้ำดิบ มีตะแกรงช่วยกันขยะชิ้นใหญ่ และมีประตูน้ำควบคุมปริมาณน้ำที่เข้ามา</p><p>น้ำดิบยังไม่ใช่น้ำดื่ม แม้จะดูใส ก็อาจมีตะกอนเล็ก ๆ หรือเชื้อโรคที่มองไม่เห็น ต้องผ่านกระบวนการผลิตและตรวจคุณภาพก่อนเสมอ</p><p class="sim-tag">นิทรรศการจำลอง ไม่ใช่ผังจุดรับน้ำจริง</p>'),
+  });
+  // เอฟเฟกต์น้ำไหลผ่านประตูน้ำ (เมื่อเปิด) และฟองอากาศในบ่อสูบ (เมื่อปั๊มทำงาน) เป็นภาพประกอบเท่านั้น
+  const fx: { m: AnimatedModel; on: () => boolean; clip: string; playing: boolean }[] = [];
+  const addFx = (path: string, p: { x: number; y: number; z: number; ry?: number; s?: number | [number, number, number] }, clip: string, on: () => boolean) =>
+    void placeAnimated(env, path, p, undefined, { castShadow: false }).then((m) => { if (m) { m.root.visible = false; fx.push({ m, on, clip, playing: false }); } });
+  addFx('assets/effects/spillway_water.glb', { x: gx + 2.4, y: -0.72, z: 0, ry: Math.PI / 2, s: [hw * 2 / 2.2, 1, 1.6] }, 'Spill', gateOpen);
+  for (const px of PUMP_X) addFx('assets/effects/bubble_column.glb', { x: px, y: -1.25, z: PUMP_Z - 10.4, s: 1.6 }, 'Rise', pumpRunning);
+  ctx.animators.push((dt) => {
+    const pp = ctx.playerPos?.();
+    const near = !pp || pp.x < 140;
+    for (const f of fx) {
+      const on = f.on();
+      f.m.root.visible = on;
+      if (on && !f.playing) { f.m.play(f.clip); f.playing = true; }
+      if (!on) f.playing = false;
+      if (on && near) f.m.mixer.update(dt);
+    }
+  });
 
   /* ---------- หยดน้ำลับ / ต้นไม้ / หญ้า ---------- */
   HIDDEN_DROPS.forEach(([x, z], i) => { if (x >= ZONE_FENCE_X) ctx.collectibles.addDrop(i, x, h(x, z), z); });
