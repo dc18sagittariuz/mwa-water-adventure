@@ -83,6 +83,21 @@ export function buildZoneA(ctx: ZoneContext) {
   }
   for (const x of [fb.x0 + 4, fb.x1 - 4]) sb.box(0.6, 3, 0.6, '#795548', x, -2.6, fbCz);
   col.addBox(fb.x0, -4, fb.z0, fb.x1, fb.deck, fb.z1);
+  // ทางลาดขึ้นสะพานทั้งสองฝั่ง: ตลิ่งแม่น้ำลาดต่ำกว่าพื้นสะพาน จึงต้องมีทางลาดให้เดินขึ้นได้ทั้งความกว้าง
+  for (const dir of [-1, 1]) {
+    const ex = dir < 0 ? fb.x0 : fb.x1;
+    const len = 3.2, n = 16, w = fb.z1 - fb.z0;
+    const gEnd = h(ex + dir * len, fbCz);
+    for (let i = 0; i < n; i++) {
+      const a = ex + dir * (i * len) / n, b = ex + dir * ((i + 1) * len) / n;
+      const top = fb.deck + (gEnd - fb.deck) * ((i + 0.5) / n);
+      col.addBox(Math.min(a, b), -4, fb.z0, Math.max(a, b), Math.max(top, -3.9), fb.z1);
+    }
+    const dy = fb.deck - gEnd, slope = Math.atan2(dy, len);
+    const cx = ex + dir * len / 2, cy = (fb.deck + gEnd) / 2;
+    sb.add(new THREE.BoxGeometry(1, 1, 1), '#8d6e63', cx, cy - 0.1, fbCz, 0, 0, -dir * slope, Math.hypot(len, dy) + 0.1, 0.2, w);
+    sb.box(0.5, 0.6, w, '#795548', cx + dir * len / 2 - dir * 0.25, gEnd - 0.55, fbCz);
+  }
   signs.push(createSign(sb, 'สะพานไม้', 'ไปเส้นทางเดินป่าฝั่งเหนือ', fb.x0 - 3, h(fb.x0 - 3, -20), -20, -1.2, { bg: '#6d4c41', w: 2.8, h: 1.3 }));
 
   /* ---------- จุดเฝ้าระวังมลพิษ ---------- */
