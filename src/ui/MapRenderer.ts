@@ -1,4 +1,4 @@
-import { WORLD_BOUNDS, RIVER_PATH, RIVER_HALF_WIDTH, ROAD_PATH, TRAIL_PATHS, CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_GATE, ZONE_C_FENCE_X, ZONE_C_GATE, PLANT, CHECKPOINTS, DAM, type V2, type Rect } from '../config/worldLayout';
+import { WORLD_BOUNDS, RIVER_PATH, RIVER_HALF_WIDTH, ROAD_PATH, TRAIL_PATHS, CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_GATE, ZONE_C_FENCE_X, ZONE_C_GATE, ZONE_D_FENCE_X, ZONE_D_GATE, PLANT, LAB, CHECKPOINTS, DAM, type V2, type Rect } from '../config/worldLayout';
 import { NPCS } from '../config/npcs';
 import { CURRENT_PHASE } from '../config/quests';
 import { THAI_FONT } from '../world/Props';
@@ -16,6 +16,7 @@ export interface MapDynamic {
   checkpoint: string;
   zoneBUnlocked: boolean;
   zoneCUnlocked?: boolean;
+  zoneDUnlocked?: boolean;
 }
 
 /** วาดแผนที่พื้นหลังครั้งเดียว (แบบจำลองเพื่อการศึกษา) */
@@ -30,6 +31,9 @@ export function buildStaticMap(): HTMLCanvasElement {
   c.fillStyle = 'rgba(126,87,194,0.14)';
   const [gx] = toMap(ZONE_C_FENCE_X, 0);
   c.fillRect(gx, 0, mapW - gx, mapH);
+  c.fillStyle = 'rgba(0,131,143,0.16)';
+  const [hx] = toMap(ZONE_D_FENCE_X, 0);
+  c.fillRect(hx, 0, mapW - hx, mapH);
   // ป่า (โทนเข้ม)
   c.fillStyle = 'rgba(46,125,50,0.35)';
   const [a0, b0] = toMap(-122, -56), [a1, b1] = toMap(-80, 34); c.fillRect(a0, b0, a1 - a0, b1 - b0);
@@ -65,11 +69,17 @@ export function buildStaticMap(): HTMLCanvasElement {
   pr(PLANT.inlet, '#8d9b6e'); pr(PLANT.rapidMix, '#7fa38f'); pr(PLANT.floc, '#5f9fae'); pr(PLANT.sed, '#3d8fc0');
   pr(PLANT.filters, '#29a3d6'); pr(PLANT.contact, '#1e88e5'); pr(PLANT.clearTank, '#90a4ae');
   pr(PLANT.chem, '#00897b'); pr(PLANT.chlorine, '#f9a825'); pr(PLANT.lab, '#26a69a');
+  // ศูนย์ห้องปฏิบัติการ (Zone D)
+  pr(LAB.plaza, '#dfe6ea'); pr(LAB.physical, '#29b6f6'); pr(LAB.chemical, '#ff9800'); pr(LAB.micro, '#8e5bd0');
+  c.fillStyle = '#4fc3f7'; { const [x0, z0] = toMap(263.6, 49.2), [x1, z1] = toMap(272.4, 54.8); c.fillRect(x0, z0, x1 - x0, z1 - z0); }
+  c.fillStyle = '#b0bec5'; { const [x0, z0] = toMap(292, 41), [x1, z1] = toMap(308, 51); c.fillRect(x0, z0, x1 - x0, z1 - z0); }
   // รั้วกั้นโซน
   line([[ZONE_FENCE_X, B.minZ], [ZONE_FENCE_X, ZONE_GATE.z0]], 0.6, '#ffffff', [8, 6]);
   line([[ZONE_FENCE_X, ZONE_GATE.z1], [ZONE_FENCE_X, B.maxZ]], 0.6, '#ffffff', [8, 6]);
   line([[ZONE_C_FENCE_X, B.minZ], [ZONE_C_FENCE_X, ZONE_C_GATE.z0]], 0.6, '#ffffff', [8, 6]);
   line([[ZONE_C_FENCE_X, ZONE_C_GATE.z1], [ZONE_C_FENCE_X, B.maxZ]], 0.6, '#ffffff', [8, 6]);
+  line([[ZONE_D_FENCE_X, B.minZ], [ZONE_D_FENCE_X, ZONE_D_GATE.z0]], 0.6, '#ffffff', [8, 6]);
+  line([[ZONE_D_FENCE_X, ZONE_D_GATE.z1], [ZONE_D_FENCE_X, B.maxZ]], 0.6, '#ffffff', [8, 6]);
   // ชื่อสถานที่
   c.fillStyle = '#0d2b45'; c.textAlign = 'center';
   const label = (t: string, x: number, z: number, size = 22) => { c.font = `700 ${size}px ${THAI_FONT}`; const [px, pz] = toMap(x, z); c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,0.85)'; c.strokeText(t, px, pz); c.fillText(t, px, pz); };
@@ -93,6 +103,12 @@ export function buildStaticMap(): HTMLCanvasElement {
   label('สารสร้างตะกอน', 140, -9, 15);
   label('ถังเก็บน้ำใส', 214, -21, 18);
   label('ห้องปฏิบัติการ', 137, 56, 18);
+  label('Zone D: ห้องปฏิบัติการ', 274, 68, 28);
+  label('ห้องกายภาพ', 257, -1, 15);
+  label('ห้องเคมี', 273, -1, 15);
+  label('ห้องจุลชีวะ', 290, -1, 15);
+  label('จอแสดงผล', 274, 34.5, 15);
+  label('สวน', 268, 60, 16);
   return cv;
 }
 

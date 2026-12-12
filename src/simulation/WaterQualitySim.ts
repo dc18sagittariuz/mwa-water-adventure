@@ -1,5 +1,5 @@
 import { WQ_STAGES, type WQStage } from '../config/waterQuality';
-import { CANAL, PLANT, ZONE_C_FENCE_X } from '../config/worldLayout';
+import { CANAL, PLANT, ZONE_C_FENCE_X, ZONE_D_FENCE_X } from '../config/worldLayout';
 import type { GameState } from '../core/GameState';
 
 /**
@@ -11,6 +11,8 @@ export class WaterQualitySim {
   stageAt(x: number, z: number): WQStage {
     if (x < -30 && z < -38) return WQ_STAGES.reservoir;
     if (x < CANAL.x0 + 2) return WQ_STAGES.river;
+    if (x >= ZONE_D_FENCE_X) return WQ_STAGES.lab;
+    if (x > PLANT.clearTank.x0 - 16 && z < PLANT.clearTank.z1 + 4) return this.state.flag('clear_released') ? WQ_STAGES.clear : WQ_STAGES.clear_check;
     if (x >= ZONE_C_FENCE_X) {
       if (x < PLANT.rapidMix.x0 - 1) return WQ_STAGES.inlet;
       if (x < PLANT.sed.x0 + 4) return WQ_STAGES.coag;

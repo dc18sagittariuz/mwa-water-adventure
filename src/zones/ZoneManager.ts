@@ -3,6 +3,7 @@ import { buildBaseWorld } from './BaseWorld';
 import { buildZoneA } from './ZoneA';
 import { buildZoneB } from './ZoneB';
 import { buildZoneC } from './ZoneC';
+import { buildZoneD } from './ZoneD';
 import { ZONES } from '../config/worldLayout';
 
 /**
@@ -25,6 +26,7 @@ export class ZoneManager {
     if (id === 'A') buildZoneA(this.ctx);
     else if (id === 'B') buildZoneB(this.ctx);
     else if (id === 'C') buildZoneC(this.ctx);
+    else if (id === 'D') { this.ensure('C'); buildZoneD(this.ctx); }
     else return;
     this.loaded.add(id);
     console.info(`[Zone] โหลด Zone ${id} ใน ${(performance.now() - t0).toFixed(0)} ms`);

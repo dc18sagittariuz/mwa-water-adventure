@@ -3,7 +3,7 @@
 
 export type V2 = [number, number];
 
-export const WORLD_BOUNDS = { minX: -122, maxX: 236, minZ: -56, maxZ: 72 };
+export const WORLD_BOUNDS = { minX: -122, maxX: 312, minZ: -56, maxZ: 72 };
 
 /** จุดควบคุมแนวแม่น้ำ จากเขื่อนไปยังจุดรับน้ำเข้าคลอง */
 export const RIVER_CONTROL: V2[] = [
@@ -39,7 +39,7 @@ export const RESERVOIR_LEVEL = 7.5;
 
 /** ถนนหลัก (จุดควบคุม แล้วทำให้โค้งนุ่มนวล) */
 export const ROAD_CONTROL: V2[] = [
-  [-100, 52], [-80, 44], [-55, 32], [-30, 24], [0, 22], [40, 24], [80, 32], [122, 32], [232, 32],
+  [-100, 52], [-80, 44], [-55, 32], [-30, 24], [0, 22], [40, 24], [80, 32], [122, 32], [232, 32], [300, 32], [440, 32],
 ];
 export const ROAD_PATH: V2[] = smoothPath(ROAD_CONTROL, 6);
 /** ทางเดินดินสำรวจ (โค้งตามธรรมชาติ) */
@@ -71,6 +71,9 @@ export const ZONES: ZoneInfo[] = [
   { id: 'A', name: 'Raw Water Source', nameTh: 'Zone A: แหล่งน้ำดิบ', x0: -122, x1: ZONE_FENCE_X, color: '#4caf50', phase: 1 },
   { id: 'B', name: 'Raw Water Transportation', nameTh: 'Zone B: การส่งน้ำดิบ', x0: ZONE_FENCE_X, x1: 122, color: '#2196f3', phase: 1 },
   { id: 'C', name: 'Water Treatment Plant', nameTh: 'Zone C: โรงงานผลิตน้ำ', x0: 122, x1: 237, color: '#7e57c2', phase: 2 },
+  { id: 'D', name: 'Water Quality Laboratory', nameTh: 'Zone D: ห้องปฏิบัติการคุณภาพน้ำ', x0: 237, x1: 313, color: '#00838f', phase: 3 },
+  { id: 'E', name: 'Water Distribution', nameTh: 'Zone E: ระบบจ่ายน้ำ', x0: 313, x1: 378, color: '#1565c0', phase: 4 },
+  { id: 'F', name: 'Customer Village', nameTh: 'Zone F: ชุมชนผู้ใช้น้ำ', x0: 378, x1: 453, color: '#ef6c00', phase: 4 },
 ];
 
 /** แนวรั้วและประตูระหว่าง Zone B และ Zone C (เปิดเมื่อจบ Quest 03) */
@@ -96,6 +99,50 @@ export const PLANT = {
   walkZ: 25.5,
 } satisfies Record<string, Rect | number>;
 
+/** แนวรั้วและประตูระหว่าง Zone C และ Zone D (เปิดเมื่อจบ Quest 08) */
+export const ZONE_D_FENCE_X = 237;
+export const ZONE_D_GATE = { z0: 27, z1: 37 };
+
+/**
+ * ผังศูนย์ห้องปฏิบัติการคุณภาพน้ำแบบจำลอง (Zone D)
+ * อาคารหลักมี 3 ห้องเปิดด้านหน้า (กายภาพ เคมี จุลชีววิทยา) และลานหน้าอาคารมีจอแสดงผล
+ */
+export const LAB = {
+  building: { x0: 250, x1: 298, z0: 2, z1: 22 },
+  physical: { x0: 250, x1: 264, z0: 2, z1: 22 },
+  chemical: { x0: 264, x1: 282, z0: 2, z1: 22 },
+  micro: { x0: 282, x1: 298, z0: 2, z1: 22 },
+  plaza: { x0: 246, x1: 302, z0: 22, z1: 29.5 },
+  board: { x: 274, z: 26.2 },
+  garden: { x0: 250, x1: 298, z0: 40, z1: 62 },
+} satisfies Record<string, Rect | { x: number; z: number }>;
+
+/** แนวรั้วและประตูระหว่าง Zone D และ Zone E (เปิดเมื่อจบ Quest 10) */
+export const ZONE_E_FENCE_X = 313;
+export const ZONE_E_GATE = { z0: 27, z1: 37 };
+
+/** ผังระบบจ่ายน้ำ (Zone E) และชุมชน (Zone F) แบบจำลองเพื่อการศึกษา */
+export const DIST = {
+  station: { x0: 322, x1: 342, z0: 2, z1: 16 },
+  pumpYard: { x0: 346, x1: 364, z0: 3, z1: 17 },
+  tower: { x: 368, z: -10 },
+  kiosk: { x: 340, z: 24.6 },
+  leak: { x: 356, z: 46 },
+  meter: { x: 324, z: 26.5 },
+  sampleTap: { x: 371, z: 26.6 },
+  solar: { x0: 318, x1: 340, z0: 40, z1: 52 },
+} as const;
+export const VILLAGE = {
+  square: { x: 414, z: 26 },
+  kioskDrink: { x: 420, z: 22.5 },
+  board: { x: 409, z: 22.6 },
+  home: { x: 396, z: 10 },
+  homes: [[396, 10], [408, 8], [392, 48], [405, 50], [446, 10]] as [number, number][],
+  school: { x: 432, z: 8 },
+  hospital: { x: 434, z: 50 },
+  park: { x: 416, z: 48 },
+} as const;
+
 export interface CheckpointDef { id: string; name: string; x: number; z: number; zone: string }
 export const CHECKPOINTS: CheckpointDef[] = [
   { id: 'cp_start', name: 'จุดเริ่มต้น ศูนย์ฝึกอบรม', x: -90, z: 46, zone: 'A' },
@@ -104,6 +151,9 @@ export const CHECKPOINTS: CheckpointDef[] = [
   { id: 'cp_pump', name: 'สถานีสูบน้ำดิบ', x: 86, z: 27, zone: 'B' },
   { id: 'cp_plant', name: 'ทางเข้าโรงงานผลิตน้ำ', x: 128, z: 27.5, zone: 'C' },
   { id: 'cp_filter', name: 'ลานถังกรอง', x: 200, z: 29, zone: 'C' },
+  { id: 'cp_lab', name: 'ศูนย์ห้องปฏิบัติการ', x: 244, z: 28, zone: 'D' },
+  { id: 'cp_dist', name: 'สถานีสูบจ่ายน้ำ', x: 318, z: 28, zone: 'E' },
+  { id: 'cp_village', name: 'ชุมชนผู้ใช้น้ำ', x: 384, z: 28, zone: 'F' },
 ];
 
 export const SPAWN = { x: -94, z: 49, yaw: Math.PI * 0.8 };

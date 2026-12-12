@@ -43,6 +43,8 @@ import { openJarTest } from '../minigames/JarTest';
 import { openSedLab } from '../minigames/SedLab';
 import { openFilterBuilder } from '../minigames/FilterBuilder';
 import { openChlorineLab } from '../minigames/ChlorineLab';
+import { openLabPhysical, openLabChemical, openLabMicro } from '../minigames/LabRooms';
+import { openLabReport, openClearRelease, reportHtml } from '../minigames/LabReport';
 import type { MinigameId } from '../zones/ZoneContext';
 import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X } from '../config/worldLayout';
 import { NPCS, AQUA } from '../config/npcs';
@@ -114,6 +116,7 @@ export class Game {
     this.ctx = {
       scene, col: this.col, water: this.water, inter: this.inter, state: this.state, npcs: this.npcs, quests: this.quests,
       inv: this.inv, collectibles: this.collectibles, quality: this.settings.graphics, animators: this.animators,
+      playerPos: () => this.player.pos,
       ui: {
         info: (title, html) => this.info(title, html),
         minigame: (id) => this.openMinigame(id),
@@ -222,7 +225,9 @@ export class Game {
     this.state.reset(d);
     this.quests.refresh();
     if (d.unlockedZones.includes('B') || ['B', 'C'].includes(CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone ?? '')) this.zones.ensure('B');
-    if (CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone === 'C') this.zones.ensure('C');
+    const cpZone = CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone;
+    if (cpZone === 'C' || cpZone === 'D') this.zones.ensure('C');
+    if (cpZone === 'D') this.zones.ensure('D');
     this.placeAtCheckpoint();
     this.beginPlay();
     this.aqua.say(`ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, 7);
@@ -365,13 +370,30 @@ export class Game {
       case 'sed_lab': openSedLab(done('sed_done', 'ถังตกตะกอนทำงานดีแล้ว ฟล็อกจมลงก้นถังเกือบหมด กลับไปหาพี่กมลกัน'), hint, sfx); break;
       case 'filter_build': openFilterBuilder(done('filter_built', 'ดูสิ ถังกรองมีน้ำเต็มแล้ว! ไปบอกช่างแก้วว่าถังพร้อมใช้งาน'), hint, sfx); break;
       case 'chlorine_lab': openChlorineLab(done('chlorine_ok', 'ไฟที่อาคารคลอรีนเปลี่ยนเป็นสีเขียวแล้ว! ไปรายงานพี่กมลกันเถอะ'), hint, sfx); break;
+      case 'lab_physical': openLabPhysical(done('lab_physical_done', this.labNext()), hint, sfx); break;
+      case 'lab_chemical': openLabChemical(done('lab_chemical_done', this.labNext()), hint, sfx); break;
+      case 'lab_micro': openLabMicro(done('lab_micro_done', this.labNext()), hint, sfx); break;
+      case 'lab_report': openLabReport(done('lab_report_done', 'แปลผลเสร็จแล้ว! ดูจอสิ ขวด A ผ่าน ส่วนขวด B และ C ไม่ผ่าน ไปรายงาน ดร.พิมพ์ที่ลานหน้าอาคารกัน'), hint, sfx); break;
+      case 'clear_release': openClearRelease(done('clear_released', 'ไฟที่แผงควบคุมเป็นสีเขียวแล้ว วาล์วส่งน้ำเปิดแล้ว! กลับไปรายงานพี่กมลกันเถอะ'), hint, sfx); break;
     }
+  }
+
+  /** ข้อความของ Aqua หลังจบแต่ละห้องในภารกิจที่ 9 */
+  private labNext() {
+    const names: Record<string, string> = { lab_physical_done: 'ห้องกายภาพ', lab_chemical_done: 'ห้องเคมี', lab_micro_done: 'ห้องจุลชีววิทยา' };
+    const left = Object.keys(names).filter((f) => !this.state.flag(f));
+    // ข้อความสร้างตอนเปิดมินิเกม (ห้องที่กำลังทำยังไม่ถูกตั้ง flag) จึงลบออก 1 ห้อง
+    return left.length > 1 ? `บันทึกผลแล้ว! ยังเหลือ ${left.length - 1} ห้อง ลองไปห้องถัดไปนะ` : 'ตรวจครบทั้ง 3 ห้องแล้ว! ไปแปลผลที่จอแสดงผลใหญ่หน้าอาคารกัน';
   }
 
   private showCompletion(phase: number) {
     this.input.releasePointer();
     openCompletionScreen(phase, this.quests, this.prog, this.state.data.playTime, () => {
-      this.aqua.say(phase === 1 ? 'ประตูไป Zone C เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปโรงงานผลิตน้ำ แล้วคุยกับ ดร.ใสใจ นะ' : AQUA.phaseDoneHint, 9);
+      const msg: Record<number, string> = {
+        1: 'ประตูไป Zone C เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปโรงงานผลิตน้ำ แล้วคุยกับ ดร.ใสใจ นะ',
+        2: 'ประตูไป Zone D เปิดแล้ว! เดินตามถนนไปทางตะวันออกสุดเพื่อไปศูนย์ห้องปฏิบัติการ แล้วคุยกับ ดร.พิมพ์ นะ',
+      };
+      this.aqua.say(msg[phase] ?? AQUA.phaseDoneHint, 9);
     });
   }
 
@@ -427,6 +449,7 @@ export class Game {
         this.info('📘 คู่มือนักสำรวจ', `<h4>ความรู้ที่เก็บได้</h4>${known.length ? `<ul>${known.map((k) => `<li>${k}</li>`).join('')}</ul>` : '<p>ยังไม่มี ลองทำภารกิจเพื่อเก็บความรู้นะ</p>'}<h4>เส้นทางของน้ำประปา</h4><p>แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ (เติมสารสร้างตะกอน ➜ กวนเร็ว ➜ กวนช้า ➜ ตกตะกอน ➜ กรอง ➜ ฆ่าเชื้อ) ➜ ถังเก็บน้ำใส ➜ ห้องปฏิบัติการตรวจคุณภาพ ➜ สถานีสูบจ่าย ➜ ท่อประปา ➜ บ้านของเรา</p>`);
         break;
       }
+      case 'wq_report': this.info('📑 รายงานผลตรวจคุณภาพน้ำ (ข้อมูลจำลอง)', reportHtml()); break;
       case 'raw_report': this.info('📋 รายงานผลน้ำดิบเข้าโรงงาน (ข้อมูลจำลอง)', `${wqTable('inlet')}<p>ความเค็ม (Salinity): 0.12 ppt (จำลอง)</p><p>สรุป: น้ำดิบขุ่นปานกลาง ต้องเติมสารสร้างตะกอน แล้วผ่านการตกตะกอน กรอง และฆ่าเชื้อ</p>`); break;
       case 'jar_card': {
         const J = PHASE2_SIM.jar;
@@ -451,6 +474,7 @@ export class Game {
       checkpoint: this.state.data.checkpoint,
       zoneBUnlocked: this.state.data.unlockedZones.includes('B'),
       zoneCUnlocked: this.state.data.unlockedZones.includes('C'),
+      zoneDUnlocked: this.state.data.unlockedZones.includes('D'),
     };
   }
 

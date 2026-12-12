@@ -110,9 +110,9 @@ export function buildBaseWorld(ctx: ZoneContext) {
 
   // ป่าบนภูเขารอบนอก (ไม่มี collider เพราะอยู่นอกพื้นที่เล่น)
   const far: TreeSpot[] = [];
-  const n = Math.round(560 * preset.treeDensity);
+  const n = Math.round(820 * preset.treeDensity);
   for (let i = 0; i < n; i++) {
-    const x = -170 + rng() * 460, z = -130 + rng() * 250;
+    const x = -170 + rng() * 720, z = -130 + rng() * 250;
     const b = WORLD_BOUNDS;
     const outside = x < b.minX - 4 || x > b.maxX + 4 || z < b.minZ - 6 || z > b.maxZ + 4;
     if (!outside) continue;

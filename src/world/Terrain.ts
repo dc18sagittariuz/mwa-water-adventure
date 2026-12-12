@@ -11,7 +11,10 @@ const FLAT_PADS = [
   { x0: 78, x1: 122, z0: 5, z1: 40 }, // สถานีสูบน้ำ
   { x0: 44, x1: 56, z0: -12, z1: 12 }, // สะพานคลอง
   { x0: -80, x1: -54, z0: -31, z1: -19 }, // สะพานไม้
-  { x0: 123, x1: 234, z0: -34, z1: 52 }, // โรงงานผลิตน้ำ (Zone C)
+  { x0: 123, x1: 240, z0: -34, z1: 52 }, // โรงงานผลิตน้ำ (Zone C)
+  { x0: 240, x1: 304, z0: -6, z1: 36 }, // ศูนย์ห้องปฏิบัติการ (Zone D)
+  { x0: 314, x1: 376, z0: -16, z1: 52 }, // สถานีสูบจ่ายน้ำ (Zone E)
+  { x0: 380, x1: 450, z0: -4, z1: 60 }, // ชุมชน (Zone F)
 ];
 
 const RESERVOIR = { cx: -75, cz: -88, rx: 46, rz: 26 };
@@ -57,11 +60,11 @@ export function terrainHeight(x: number, z: number): number {
 
 /** สร้าง mesh พื้นพร้อมสีตามความสูง/ความชัน */
 export function buildTerrainMesh(segFactor: number): THREE.Mesh {
-  const W = 500, D = 300;
-  const segX = Math.round(250 * segFactor), segZ = Math.round(150 * segFactor);
+  const W = 760, D = 300;
+  const segX = Math.round(380 * segFactor), segZ = Math.round(150 * segFactor);
   const g = new THREE.PlaneGeometry(W, D, segX, segZ);
   g.rotateX(-Math.PI / 2);
-  g.translate(57, 0, -20);
+  g.translate(175, 0, -20);
   const pos = g.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();

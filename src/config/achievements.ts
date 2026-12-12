@@ -13,4 +13,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'sed_master', name: 'เซียนการตกตะกอน', icon: '🌀', description: 'สำเร็จภารกิจ Sedimentation Master' },
   { id: 'filter_builder', name: 'นักสร้างถังกรอง', icon: '🧱', description: 'สำเร็จภารกิจ Filter Builder' },
   { id: 'germ_defender', name: 'ผู้พิชิตเชื้อโรค', icon: '🛡️', description: 'สำเร็จภารกิจ Germ Defender' },
+  { id: 'lab_scientist', name: 'นักวิทยาศาสตร์คุณภาพน้ำ', icon: '🧫', description: 'สำเร็จภารกิจ Water Quality Scientist' },
+  { id: 'clear_ready', name: 'ผู้ตรวจน้ำใสพร้อมส่ง', icon: '🚰', description: 'สำเร็จภารกิจ Clear Water Ready' },
+  { id: 'smart_scientist', name: 'นักวิทย์ช่างสังเกต', icon: '🔭', description: 'ค้นพบเครื่องมือวิทยาศาสตร์ที่ซ่อนอยู่ครบ 5 ชิ้น' },
 ];

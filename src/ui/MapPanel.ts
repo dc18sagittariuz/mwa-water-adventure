@@ -7,6 +7,7 @@ import { t } from '../localization/i18n';
 export function openMapPanel(staticMap: HTMLCanvasElement, getData: () => MapDynamic) {
   let raf = 0;
   const m = openModal(`🗺️ ${t('map.title')}`, { wide: true, onClose: () => cancelAnimationFrame(raf) });
+  const d0 = getData();
   const wrap = el('div', 'map-wrap');
   const cv = el('canvas');
   cv.width = mapW; cv.height = mapH;
@@ -18,9 +19,9 @@ export function openMapPanel(staticMap: HTMLCanvasElement, getData: () => MapDyn
     <div><span class="dot" style="background:#42a5f5"></span> แม่น้ำ / คลองส่งน้ำดิบ</div>
     <hr><b>พื้นที่ทั้งหมด</b>
     <div>✅ Zone A: แหล่งน้ำดิบ</div>
-    <div>✅ Zone B: การส่งน้ำดิบ</div>
-    <div>🔒 Zone C: โรงงานผลิตน้ำ (Phase 2)</div>
-    <div>🔒 Zone D: ห้องปฏิบัติการ (Phase 3)</div>
+    <div>${d0.zoneBUnlocked ? '✅' : '🔒'} Zone B: การส่งน้ำดิบ</div>
+    <div>${d0.zoneCUnlocked ? '✅' : '🔒'} Zone C: โรงงานผลิตน้ำ</div>
+    <div>${d0.zoneDUnlocked ? '✅' : '🔒'} Zone D: ห้องปฏิบัติการ</div>
     <div>🔒 Zone E: ระบบจ่ายน้ำ (Phase 4)</div>
     <div>🔒 Zone F: ชุมชนผู้ใช้น้ำ (Phase 4)</div>
     <p style="font-size:12px;color:#607d8b">แผนที่นี้เป็นแบบจำลองเพื่อการศึกษา ไม่ได้แสดงตำแหน่งหรือผังโครงสร้างพื้นฐานจริง</p>`);

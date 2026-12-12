@@ -5,7 +5,7 @@ import type { Inventory } from '../inventory/Inventory';
 import { bus } from '../core/EventBus';
 import { createGlowMarker } from './Props';
 
-type Kind = 'trash_bottle' | 'trash_can' | 'trash_bag' | 'drop';
+type Kind = 'trash_bottle' | 'trash_can' | 'trash_bag' | 'drop' | 'tool';
 
 interface Item {
   id: string;
@@ -35,6 +35,17 @@ export class CollectibleSystem {
     } else if (kind === 'trash_bag') {
       const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: '#eceff1', flatShading: true }));
       b.scale.set(1, 0.7, 0.9); b.position.y = 0.2; g.add(b);
+    } else if (kind === 'tool') {
+      // เครื่องมือวิทยาศาสตร์: ขวดรูปชมพู่ทรงกลมเรืองแสงสีเขียว
+      const glass = new THREE.MeshStandardMaterial({ color: '#b9f6ca', emissive: '#00c853', emissiveIntensity: 0.55, roughness: 0.15, transparent: true, opacity: 0.9 });
+      const pts = [[0.001, 0], [0.2, 0.01], [0.23, 0.07], [0.09, 0.4], [0.07, 0.58], [0.095, 0.62]].map(([r, y]) => new THREE.Vector2(r, y));
+      const flask = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), glass);
+      flask.position.y = 0.75; g.add(flask);
+      const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.12, 14), new THREE.MeshBasicMaterial({ color: '#00e676' }));
+      liquid.position.y = 0.82; g.add(liquid);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.035, 6, 20), new THREE.MeshBasicMaterial({ color: '#b9f6ca' }));
+      halo.position.y = 1.0; g.add(halo);
+      return g;
     } else {
       const pts: THREE.Vector2[] = [];
       for (let i = 0; i <= 16; i++) { const t = Math.PI - (i / 16) * Math.PI; pts.push(new THREE.Vector2(Math.max(0.0001, Math.sin(t) * Math.sin(t / 2) * 0.4), Math.cos(t) * 0.4)); }
@@ -84,6 +95,15 @@ export class CollectibleSystem {
     this.items.push({ id, kind: 'drop', group, visible: () => true, base: y });
   }
 
+  addTool(index: number, x: number, y: number, z: number) {
+    const id = `lab_tool_${index}`;
+    if (this.state.isCollected(id)) return;
+    const group = this.mesh('tool');
+    group.position.set(x, y, z);
+    this.scene.add(group);
+    this.items.push({ id, kind: 'tool', group, visible: () => true, base: y });
+  }
+
   private collect(item: Item) {
     this.state.markCollected(item.id);
     this.scene.remove(item.group);
@@ -98,13 +118,18 @@ export class CollectibleSystem {
       const vis = it.visible();
       it.group.visible = vis;
       if (!vis) continue;
-      it.group.rotation.y += dt * (it.kind === 'drop' ? 1.8 : 0.4);
+      it.group.rotation.y += dt * (it.kind === 'drop' || it.kind === 'tool' ? 1.8 : 0.4);
       const m = it.group.getObjectByName('marker');
       if (m) m.position.y = 1.6 + Math.sin(t * 4) * 0.15;
-      if (it.kind === 'drop') {
+      if (it.kind === 'drop' || it.kind === 'tool') {
         it.group.position.y = it.base + Math.sin(t * 2.5 + it.base) * 0.15;
         const d = Math.hypot(player.x - it.group.position.x, player.z - it.group.position.z);
-        if (d < 1.4 && Math.abs(player.y + 1 - (it.group.position.y + 1)) < 2.2) {
+        if (d < 1.4 && Math.abs(player.y + 1 - (it.group.position.y + 1)) < 2.2 && it.kind === 'tool') {
+          this.collect(it);
+          this.inv.add('lab_tool', 1, true);
+          bus.emit('item:collected', { item: 'lab_tool', count: 1, source: it.id });
+          bus.emit('toast', { text: `พบเครื่องมือวิทยาศาสตร์! 🔭 ${this.inv.count('lab_tool')}/5`, kind: 'success' });
+        } else if (d < 1.4 && Math.abs(player.y + 1 - (it.group.position.y + 1)) < 2.2) {
           this.collect(it);
           this.inv.add('water_drop', 1, true);
           bus.emit('item:collected', { item: 'water_drop', count: 1, source: it.id });

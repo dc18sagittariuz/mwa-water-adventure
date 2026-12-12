@@ -17,5 +17,7 @@ export const ITEMS: Record<string, ItemDef> = {
   raw_report: { id: 'raw_report', name: 'รายงานผลน้ำดิบ', icon: '📋', description: 'ผลตรวจน้ำดิบที่เข้าโรงงาน (ข้อมูลจำลอง) กด F เพื่อเปิดดู', stackable: false, usable: true },
   jar_card: { id: 'jar_card', name: 'บัตรผลจาร์เทสต์', icon: '⚗️', description: 'บันทึกปริมาณสารสร้างตะกอนที่เหมาะสมจากการทดลอง (จำลอง) กด F เพื่อเปิดดู', stackable: false, usable: true },
   filter_key: { id: 'filter_key', name: 'กุญแจห้องควบคุมถังกรอง', icon: '🔑', description: 'ได้จากช่างแก้ว เป็นของที่ระลึกว่าเธอประกอบถังกรองสำเร็จ', stackable: false },
+  wq_report: { id: 'wq_report', name: 'รายงานผลตรวจคุณภาพน้ำ', icon: '📑', description: 'ผลตรวจตัวอย่างน้ำ 3 ขวดจากห้องปฏิบัติการ (ข้อมูลจำลอง) กด F เพื่อเปิดดู', stackable: false, usable: true },
+  lab_tool: { id: 'lab_tool', name: 'เครื่องมือวิทยาศาสตร์', icon: '🔭', description: 'เครื่องมือที่วางลืมไว้รอบศูนย์ห้องปฏิบัติการ', stackable: true },
   pump_pass: { id: 'pump_pass', name: 'บัตรผ่านสถานีสูบน้ำ', icon: '🪪', description: 'บัตรที่ได้จากช่างซ่อมบำรุง ใช้แสดงตัวที่สถานีสูบน้ำดิบ', stackable: false, usable: true },
 };
