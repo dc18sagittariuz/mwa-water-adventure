@@ -12,6 +12,7 @@ import { bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { wqTable } from './ZoneA';
+import { placeInstances, type Placement } from '../assets/GLBAssets';
 import { zoneGate } from './gate';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 
@@ -102,6 +103,19 @@ export function buildZoneD(ctx: ZoneContext) {
   signs.push(createSign(sb, 'ศูนย์ห้องปฏิบัติการคุณภาพน้ำ', 'Water Quality Laboratory (แบบจำลอง)', 248, 0, 27.6, 0.25, { w: 4.4, h: 1.5, bg: '#00838f' }));
 
   /* ---------- อุปกรณ์ในห้อง ---------- */
+  // V2: เครื่องมือบนโต๊ะใช้โมเดล GLB จาก Asset Pack V2 (วางที่ความสูงผิวโต๊ะ 0.94 m)
+  // ของเดิม (procedural) แยกไว้ใน legacy builder ใช้เมื่อโหลด GLB ชิ้นนั้นไม่สำเร็จ
+  const env = new THREE.Group();
+  env.name = 'zoneD_glb';
+  scene.add(env);
+  const legacy = (name: string) => {
+    const b = new StaticBuilder();
+    return { b, use: () => { const m = b.build(name); if (m) env.add(m); } };
+  };
+  const L = (n: string) => `assets/laboratory/${n}.glb`;
+  const TOP = 0.94;
+  const tabletop = (file: string, list: (Omit<Placement, 'y'> & { y?: number })[], fallback?: { use: () => void }) =>
+    void placeInstances(env, L(file), list.map((p) => ({ ...p, y: p.y ?? TOP })), { onFail: fallback?.use });
   const island = (cx: number, z: number, w: number, top = '#eceff1') => {
     sb.rbox(w, 0.86, 1.2, '#cfd8dc', cx, 0, z, 0, 0.06);
     sb.rbox(w + 0.2, 0.08, 1.36, top, cx, 0.86, z, 0, 0.03);
@@ -130,9 +144,12 @@ export function buildZoneD(ctx: ZoneContext) {
   // ห้องกายภาพ
   const PX = (LAB.physical.x0 + LAB.physical.x1) / 2;
   island(PX, 12, 7);
-  sb.rbox(0.6, 0.34, 0.46, '#37474f', PX - 2, 0.94, 12, 0, 0.06); // เครื่องวัดความขุ่น
-  sb.box(0.34, 0.12, 0.02, '#80cbc4', PX - 2, 1.06, 12.24);
-  sb.cyl(0.08, 0.06, '#eceff1', PX - 2.1, 1.28, 11.95, 10);
+  const turbL = legacy('zoneD_turbidity_legacy');
+  turbL.b.rbox(0.6, 0.34, 0.46, '#37474f', PX - 2, 0.94, 12, 0, 0.06); // เครื่องวัดความขุ่น
+  turbL.b.box(0.34, 0.12, 0.02, '#80cbc4', PX - 2, 1.06, 12.24);
+  turbL.b.cyl(0.08, 0.06, '#eceff1', PX - 2.1, 1.28, 11.95, 10);
+  tabletop('turbidity_meter', [{ x: PX - 2.2, z: 12, s: 1.4 }], turbL);
+  tabletop('lab_glassware', [{ x: PX - 2.9, z: 11.7 }]);
   LAB_SAMPLES.forEach((s, i) => sb.cyl(0.04, 0.16, s.tint, PX - 1.3 + i * 0.14, 0.94, 12.2, 6));
   sb.rbox(1.3, 0.08, 0.32, '#8d6e63', PX + 0.8, 0.94, 12, 0, 0.03); // ชุดหลอดเทียบสี
   COLOR_STANDARDS.forEach((v, i) => sb.cyl(0.045, 0.34, colorOf(v), PX + 0.3 + i * 0.2, 1.0, 12, 6));
@@ -145,17 +162,24 @@ export function buildZoneD(ctx: ZoneContext) {
   // ห้องเคมี
   const CX = (LAB.chemical.x0 + LAB.chemical.x1) / 2;
   island(CX, 12, 8);
-  sb.rbox(0.5, 0.14, 0.36, '#eceff1', CX - 2.4, 0.94, 12, 0, 0.04); // เครื่องวัด pH
-  sb.box(0.3, 0.02, 0.18, '#263238', CX - 2.4, 1.08, 11.98);
-  sb.cyl(0.02, 0.7, '#90a4ae', CX - 1.9, 0.94, 11.9, 6);
-  sb.cylR(0.015, 0.4, '#90a4ae', CX - 1.75, 1.6, 11.9, 0, 0, Math.PI / 2, 10);
-  sb.cylR(0.025, 0.3, '#263238', CX - 1.58, 1.42, 11.9, 0, 0, 0, 10);
+  const phL = legacy('zoneD_ph_legacy');
+  phL.b.rbox(0.5, 0.14, 0.36, '#eceff1', CX - 2.4, 0.94, 12, 0, 0.04); // เครื่องวัด pH
+  phL.b.box(0.3, 0.02, 0.18, '#263238', CX - 2.4, 1.08, 11.98);
+  phL.b.cyl(0.02, 0.7, '#90a4ae', CX - 1.9, 0.94, 11.9, 6);
+  phL.b.cylR(0.015, 0.4, '#90a4ae', CX - 1.75, 1.6, 11.9, 0, 0, Math.PI / 2, 10);
+  phL.b.cylR(0.025, 0.3, '#263238', CX - 1.58, 1.42, 11.9, 0, 0, 0, 10);
+  tabletop('ph_meter', [{ x: CX - 2.2, z: 11.95, s: 1.4 }], phL);
   [['#fdd835', 'pH 4'], ['#66bb6a', 'pH 7'], ['#42a5f5', 'pH 10']].forEach(([c], i) => bottle(CX - 3.4 + i * 0.25, 12.35, c as string, '#eceff1'));
-  sb.rbox(0.36, 0.3, 0.26, '#1565c0', CX - 0.3, 0.94, 12, 0, 0.05); // เครื่องวัดการนำไฟฟ้า
-  sb.box(0.22, 0.1, 0.02, '#80cbc4', CX - 0.3, 1.08, 12.14);
+  const ecL = legacy('zoneD_ec_legacy');
+  ecL.b.rbox(0.36, 0.3, 0.26, '#1565c0', CX - 0.3, 0.94, 12, 0, 0.05); // เครื่องวัดการนำไฟฟ้า
+  ecL.b.box(0.22, 0.1, 0.02, '#80cbc4', CX - 0.3, 1.08, 12.14);
+  tabletop('conductivity_meter', [{ x: CX - 0.45, z: 11.95, s: 1.4 }], ecL);
   LAB_SAMPLES.forEach((s, i) => sb.cyl(0.11, 0.16, s.tint, CX + 0.3 + i * 0.3, 0.94, 12.15, 10));
-  sb.rbox(0.7, 0.18, 0.3, '#fafafa', CX + 2.4, 0.94, 12, 0, 0.04); // ชุดเทียบสี DPD
-  ['#fbf7f9', '#f2b5cf', '#d6508e'].forEach((c, i) => sb.box(0.12, 0.16, 0.12, c, CX + 2.2 + i * 0.2, 1.12, 12));
+  // เครื่องวัดคลอรีน (GLB) + แถบเทียบสี DPD (ของเดิม ยังใช้อธิบายผล)
+  sb.rbox(0.7, 0.18, 0.3, '#fafafa', CX + 2.9, 0.94, 12.2, 0, 0.04); // ชุดเทียบสี DPD
+  ['#fbf7f9', '#f2b5cf', '#d6508e'].forEach((c, i) => sb.box(0.12, 0.16, 0.12, c, CX + 2.7 + i * 0.2, 1.12, 12.2));
+  tabletop('chlorine_colorimeter', [{ x: CX + 2.1, z: 11.95, s: 1.4 }]);
+  tabletop('lab_glassware', [{ x: CX + 1.4, z: 11.65 }]);
   // ตู้ดูดควัน
   const fhX = LAB.chemical.x0 + 2.4;
   sb.rbox(3.2, 0.9, 1.2, '#cfd8dc', fhX, 0, B.z0 + 0.9, 0, 0.06);
@@ -177,7 +201,10 @@ export function buildZoneD(ctx: ZoneContext) {
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3 + (i % 2); k++) sb.cyl(0.11, 0.025, k % 2 ? '#fff59d' : '#ffe082', MX - 2.6 + i * 0.32, 0.94 + k * 0.028, 11.8 + (i % 2) * 0.3, 10);
   sb.rbox(1.3, 0.12, 0.34, '#90a4ae', MX, 0.94, 12, 0, 0.04); // ชุดกรองเมมเบรน
   for (let i = -1; i <= 1; i++) { sb.cyl(0.04, 0.16, '#cfd8dc', MX + i * 0.42, 1.06, 12, 6); sb.cyl(0.12, 0.24, '#e1f5fe', MX + i * 0.42, 1.22, 12, 10); }
-  sb.rbox(0.4, 0.26, 0.3, '#455a64', MX + 1.4, 0.94, 12, 0, 0.05);
+  const msL = legacy('zoneD_microscope_legacy');
+  msL.b.rbox(0.4, 0.26, 0.3, '#455a64', MX + 1.4, 0.94, 12, 0, 0.05);
+  tabletop('microscope', [{ x: MX + 1.45, z: 11.95, ry: -0.35, s: 1.4 }], msL);
+  tabletop('sample_rack', [{ x: MX - 1.2, z: 12.35 }]);
   LAB_SAMPLES.forEach((s, i) => bottle(MX + 2.3 + (i - 1) * 0.3, 12.1, s.tint, '#8e24aa'));
   // ตู้ปลอดเชื้อ
   const bsX = LAB.micro.x0 + 2.2;
@@ -201,6 +228,17 @@ export function buildZoneD(ctx: ZoneContext) {
   sb.box(0.05, 0.5, 0.06, '#90a4ae', fX - 0.4, 1.2, B.z0 + 1.22);
   col.addBox(fX - 0.6, -1, B.z0, fX + 0.6, 2.1, B.z0 + 1.25);
   for (const x of [MX - 2.5, MX + 2.5]) stool(x, 13.6);
+
+  // V2: ตู้เก็บของและอ่างล้างตามผนังข้าง (ไม่บังประตูและทางเดินรอบโต๊ะ) + ชุด Jar Test บนเคาน์เตอร์หลังห้องเคมี
+  const side = (file: string, list: Placement[], hx: number, hz: number, top: number) => {
+    void placeInstances(env, L(file), list);
+    for (const p of list) col.addBox(p.x - hx, -1, p.z - hz, p.x + hx, top, p.z + hz);
+  };
+  const wl = LAB.physical.x0 + WALL_T / 2, wr = LAB.micro.x1 - WALL_T / 2;
+  side('lab_cabinet', [{ x: wl + 0.24, y: 0.1, z: 5.2, ry: Math.PI / 2 }, { x: wl + 0.24, y: 0.1, z: 6.35, ry: Math.PI / 2 },
+    { x: wr - 0.24, y: 0.1, z: 7.4, ry: -Math.PI / 2 }, { x: wr - 0.24, y: 0.1, z: 8.55, ry: -Math.PI / 2 }], 0.33, 0.58, 2.1);
+  side('lab_sink', [{ x: wl + 0.4, y: 0.1, z: 8.6, ry: Math.PI / 2 }, { x: wr - 0.4, y: 0.1, z: 10.6, ry: -Math.PI / 2 }], 0.45, 0.78, 1.0);
+  tabletop('jar_test_station', [{ x: 276.5, y: 0.93, z: B.z0 + 0.95 }]);
 
   // กระจก (โปร่งใส รวมเป็น mesh เดียว)
   if (glassGeoms.length) {
