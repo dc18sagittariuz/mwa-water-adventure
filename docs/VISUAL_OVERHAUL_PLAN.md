@@ -83,3 +83,29 @@ FPS ใน SwiftShader (~2–4 fps) ไม่สะท้อน GPU จริง
 - พิกัดภารกิจ/checkpoint/spawn ไม่เปลี่ยน, save เดิมโหลดได้
 - ไม่มี 404 ของ asset, ไม่มี console error ใหม่, build ผ่าน, path ใช้ได้บน GitHub Pages (base `./`)
 - draw calls ไม่สูงกว่า baseline อย่างมีนัยสำคัญ
+
+---
+
+## 8. Asset Pack V2 Integration (สถานะบน `feature/visual-overhaul-v2`)
+
+นำเข้า GLB 52 ไฟล์ไว้ใน `public/assets/{treatment,laboratory,distribution,community,items,effects}` (ไม่ทับไฟล์ V1)
+แต่ละ Zone สร้าง group `zoneX_glb` และโหลดโมเดลแบบ async ผ่าน `placeInstances` (1 InstancedMesh ต่อชนิด) หรือ `placeAnimated` (AnimationMixer)
+โมเดลเดิมแบบ procedural เก็บไว้ใน legacy builder และใช้เมื่อโหลด GLB ชิ้นนั้นไม่สำเร็จ ส่วน collider และ interaction ของเควสต์เดิมยังเหมือนเดิม
+
+| Zone | สิ่งที่เพิ่ม/เปลี่ยน | ทดสอบ (`/root/tests`) |
+|---|---|---|
+| C | ลานจำลองกระบวนการ 6 สถานี (`zoneCGallery.ts`) ได้แก่ treatment_hall + dosing skid + console, rapid_mix (Mix), flocculation (Flocculate), clarifier (Scrape), filter_basin + filter_cutaway, disinfection basin, floc_particles (Settle, เล่นซ้ำได้) และ flow_indicators (Flow) มีราวกันตก ไฟทางเดิน ม้านั่ง ป้ายความรู้ 6 ป้าย และจุดฝึกมินิเกมซ้ำที่เปิดตาม flag ของเควสต์ (โหมดฝึก ไม่มีรางวัล) | `v2zonec.mjs` 17/17 |
+| D | วาง turbidity / pH / conductivity / chlorine colorimeter / microscope / sample rack / glassware บนโต๊ะเดิมที่ y 0.94 มีตู้และอ่างล้างตามผนังข้าง (collider แยก) และ jar test station บนเคาน์เตอร์ห้องเคมี | `v2zoned.mjs` 18/18 |
+| E | ใช้ pump_motor_skid ×3, gate_valve ×4 (เล่น Turn เมื่อเริ่มจ่ายน้ำหรือซ่อมท่อเสร็จ), pressure_gauge ×3, clear_water_reservoir, pipeline_cutaway (มีป้ายความรู้) และ solar_array (แสดงเมื่อติดตั้งแล้ว) | `v2zonee.mjs` 16/16 |
+| F | house_warm/blue ×5 และ school (ใช้ collider เดิม), drinking_water_station, community_garden ×2 และ kitchen_room ที่เดินเข้าได้ ก๊อกในครัวใช้ตรรกะ tap_test เดียวกับ Quest 12 | `v2zonef.mjs` |
+| B | raw_water_intake (นิทรรศการ + ป้าย), spillway_water เมื่อเปิดประตูน้ำ และ bubble_column ในบ่อสูบเมื่อปั๊มทำงาน | `v2zoneb.mjs` 9/9 |
+| Items | water_drop_coin (หยดน้ำลับ), quest_marker (เหนือขยะ), sample_cooler (ท่าเก็บตัวอย่าง) และ repair_wrench (จุดซ่อมท่อ) | `v2items*.mjs` |
+
+**ยังไม่ได้ใช้**
+- distribution_pump_hall: อาคารสถานีเดิมยังใช้อยู่ และขนาดโมเดลไม่พอดีกับลานเครื่องสูบ
+- clinic: โรงพยาบาลเดิมยังใช้อยู่เพื่อคงสัญลักษณ์ H สีฟ้า
+- corner_shop: ยังไม่มีพื้นที่ว่างที่ไม่ชนเควสต์
+- pipe_straight / elbow / tee: ท่อ procedural เดิมยังใช้อยู่
+- water_scanner / water_passport: ยังเป็น UI 2D
+
+**ประสิทธิภาพ:** NPC ที่ไกลเกิน 28 m ไม่วาดลง shadow map ตัวเลข draw call และสามเหลี่ยมก่อน/หลังรายโซนอยู่ในรายงานของ thread
