@@ -9,6 +9,8 @@ import type { Inventory } from '../inventory/Inventory';
 import type { CollectibleSystem } from '../world/Collectibles';
 import type { GraphicsQuality } from '../config/settings';
 
+export type MinigameId = 'flow_puzzle' | 'pump_panel' | 'raw_lab' | 'jar_test' | 'sed_lab' | 'filter_build' | 'chlorine_lab';
+
 /** สิ่งที่แต่ละ Zone ต้องใช้ตอนสร้างฉาก */
 export interface ZoneContext {
   scene: THREE.Scene;
@@ -26,7 +28,7 @@ export interface ZoneContext {
   /** UI callbacks */
   ui: {
     info: (title: string, html: string) => void;
-    minigame: (id: 'flow_puzzle' | 'pump_panel') => void;
+    minigame: (id: MinigameId) => void;
     aqua: (text: string) => void;
     toast: (text: string, kind?: 'info' | 'success' | 'warn') => void;
   };

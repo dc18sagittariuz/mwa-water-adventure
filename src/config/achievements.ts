@@ -7,5 +7,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'pump_operator', name: 'ผู้ควบคุมเครื่องสูบน้ำ', icon: '⚙️', description: 'สำเร็จภารกิจ Start the Pump' },
   { id: 'sampler', name: 'นักเก็บตัวอย่าง', icon: '🧪', description: 'เก็บตัวอย่างน้ำดิบได้สำเร็จ' },
   { id: 'drop_hunter', name: 'นักล่าหยดน้ำ', icon: '💧', description: 'ค้นพบหยดน้ำลับครบทุกหยดใน Zone A และ B' },
-  { id: 'explorer', name: 'นักเดินทาง', icon: '🚩', description: 'ไปถึง Checkpoint ครบทุกจุดใน Phase 1' },
+  { id: 'explorer', name: 'นักเดินทาง', icon: '🚩', description: 'ไปถึง Checkpoint ครบทุกจุด' },
+  { id: 'lab_detective', name: 'นักสืบน้ำดิบ', icon: '🔬', description: 'สำเร็จภารกิจ Raw Water Detective' },
+  { id: 'jar_master', name: 'มือหนึ่งจาร์เทสต์', icon: '⚗️', description: 'สำเร็จภารกิจ Jar Test Challenge' },
+  { id: 'sed_master', name: 'เซียนการตกตะกอน', icon: '🌀', description: 'สำเร็จภารกิจ Sedimentation Master' },
+  { id: 'filter_builder', name: 'นักสร้างถังกรอง', icon: '🧱', description: 'สำเร็จภารกิจ Filter Builder' },
+  { id: 'germ_defender', name: 'ผู้พิชิตเชื้อโรค', icon: '🛡️', description: 'สำเร็จภารกิจ Germ Defender' },
 ];

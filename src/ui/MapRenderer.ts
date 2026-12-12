@@ -1,4 +1,4 @@
-import { WORLD_BOUNDS, RIVER_PATH, RIVER_HALF_WIDTH, ROAD_PATH, TRAIL_PATHS, CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_GATE, CHECKPOINTS, DAM, type V2 } from '../config/worldLayout';
+import { WORLD_BOUNDS, RIVER_PATH, RIVER_HALF_WIDTH, ROAD_PATH, TRAIL_PATHS, CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_GATE, ZONE_C_FENCE_X, ZONE_C_GATE, PLANT, CHECKPOINTS, DAM, type V2, type Rect } from '../config/worldLayout';
 import { NPCS } from '../config/npcs';
 import { CURRENT_PHASE } from '../config/quests';
 import { THAI_FONT } from '../world/Props';
@@ -15,6 +15,7 @@ export interface MapDynamic {
   npcMarks: Record<string, string>;
   checkpoint: string;
   zoneBUnlocked: boolean;
+  zoneCUnlocked?: boolean;
 }
 
 /** วาดแผนที่พื้นหลังครั้งเดียว (แบบจำลองเพื่อการศึกษา) */
@@ -26,6 +27,9 @@ export function buildStaticMap(): HTMLCanvasElement {
   c.fillStyle = 'rgba(33,150,243,0.12)';
   const [fx] = toMap(ZONE_FENCE_X, 0);
   c.fillRect(fx, 0, mapW - fx, mapH);
+  c.fillStyle = 'rgba(126,87,194,0.14)';
+  const [gx] = toMap(ZONE_C_FENCE_X, 0);
+  c.fillRect(gx, 0, mapW - gx, mapH);
   // ป่า (โทนเข้ม)
   c.fillStyle = 'rgba(46,125,50,0.35)';
   const [a0, b0] = toMap(-122, -56), [a1, b1] = toMap(-80, 34); c.fillRect(a0, b0, a1 - a0, b1 - b0);
@@ -54,9 +58,18 @@ export function buildStaticMap(): HTMLCanvasElement {
   rect(-50, 4, 3, 2, '#ff7043');
   rect(20, 10, 10, 6, '#ef6c00'); rect(11, 10, 2.2, 1, '#37474f');
   rect(105, 15.25, 20, 15.5, '#0288d1');
+  // โรงงานผลิตน้ำ (Zone C)
+  const pr = (r: Rect, color: string) => rect((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, r.z1 - r.z0, color);
+  c.fillStyle = '#cfd8dc';
+  { const [x0, z0] = toMap(124, 4), [x1, z1] = toMap(234, 28); c.fillRect(x0, z0, x1 - x0, z1 - z0); }
+  pr(PLANT.inlet, '#8d9b6e'); pr(PLANT.rapidMix, '#7fa38f'); pr(PLANT.floc, '#5f9fae'); pr(PLANT.sed, '#3d8fc0');
+  pr(PLANT.filters, '#29a3d6'); pr(PLANT.contact, '#1e88e5'); pr(PLANT.clearTank, '#90a4ae');
+  pr(PLANT.chem, '#00897b'); pr(PLANT.chlorine, '#f9a825'); pr(PLANT.lab, '#26a69a');
   // รั้วกั้นโซน
   line([[ZONE_FENCE_X, B.minZ], [ZONE_FENCE_X, ZONE_GATE.z0]], 0.6, '#ffffff', [8, 6]);
   line([[ZONE_FENCE_X, ZONE_GATE.z1], [ZONE_FENCE_X, B.maxZ]], 0.6, '#ffffff', [8, 6]);
+  line([[ZONE_C_FENCE_X, B.minZ], [ZONE_C_FENCE_X, ZONE_C_GATE.z0]], 0.6, '#ffffff', [8, 6]);
+  line([[ZONE_C_FENCE_X, ZONE_C_GATE.z1], [ZONE_C_FENCE_X, B.maxZ]], 0.6, '#ffffff', [8, 6]);
   // ชื่อสถานที่
   c.fillStyle = '#0d2b45'; c.textAlign = 'center';
   const label = (t: string, x: number, z: number, size = 22) => { c.font = `700 ${size}px ${THAI_FONT}`; const [px, pz] = toMap(x, z); c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,0.85)'; c.strokeText(t, px, pz); c.fillText(t, px, pz); };
@@ -70,7 +83,16 @@ export function buildStaticMap(): HTMLCanvasElement {
   label('คลองส่งน้ำดิบ', 70, -8);
   label('อาคารควบคุมประตูน้ำ', 20, 2, 18);
   label('สถานีสูบน้ำดิบ', 105, 2);
-  label('➜ Zone C (Phase 2)', 108, 42, 18);
+  label('Zone C: โรงงานผลิตน้ำ', 180, 62, 30);
+  label('บ่อรับน้ำ', 129, 8, 15);
+  label('ถังกวน', 148, 6, 16);
+  label('ถังตกตะกอน', 173, 5, 18);
+  label('ถังกรอง', 201, 3, 18);
+  label('ถังสัมผัสคลอรีน', 224, 30, 15);
+  label('อาคารคลอรีน', 221, -8, 15);
+  label('สารสร้างตะกอน', 140, -9, 15);
+  label('ถังเก็บน้ำใส', 214, -21, 18);
+  label('ห้องปฏิบัติการ', 137, 56, 18);
   return cv;
 }
 

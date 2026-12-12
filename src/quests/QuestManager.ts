@@ -1,4 +1,4 @@
-import { QUESTS, CURRENT_PHASE, type QuestDef, type ObjectiveDef } from '../config/quests';
+import { QUESTS, CURRENT_PHASE, PHASE_FINAL_QUESTS, type QuestDef, type ObjectiveDef } from '../config/quests';
 import { NPCS, AQUA } from '../config/npcs';
 import { ITEMS } from '../config/items';
 import type { GameState } from '../core/GameState';
@@ -43,6 +43,11 @@ export class QuestManager {
       if (!ok) continue;
       if (q.giver) r.state = 'available';
       else { r.state = 'active'; } // ภารกิจย่อยที่ไม่มีผู้มอบ เริ่มทันที
+    }
+    // เซฟจากเวอร์ชันก่อนหน้า: ปลดล็อกโซนที่ควรได้จากภารกิจที่สำเร็จแล้ว
+    for (const q of QUESTS) {
+      const z = q.rewards.unlockZone;
+      if (z && this.rt(q.id).state === 'completed' && !this.state.data.unlockedZones.includes(z)) this.state.data.unlockedZones.push(z);
     }
     if (!this.state.data.activeQuest || this.rt(this.state.data.activeQuest).state === 'completed') {
       this.state.data.activeQuest = this.firstActiveMain()?.id ?? null;
@@ -195,7 +200,7 @@ export class QuestManager {
       return `ภารกิจถัดไป "${n.title}" ไปคุยกับ${giver?.name ?? ''} (${giver?.role ?? ''}) ได้เลย ดูตำแหน่งบนแผนที่ (M)`;
     }
     const drops = this.inv.count('water_drop');
-    if (this.rt('q03').state === 'completed') return drops < 5 ? `${AQUA.phaseDoneHint} (หยดน้ำลับ ${drops}/5)` : AQUA.phaseDoneHint;
+    if (this.rt(PHASE_FINAL_QUESTS[CURRENT_PHASE]).state === 'completed') return drops < 5 ? `${AQUA.phaseDoneHint} (หยดน้ำลับ ${drops}/5)` : AQUA.phaseDoneHint;
     return AQUA.noQuestHint;
   }
 

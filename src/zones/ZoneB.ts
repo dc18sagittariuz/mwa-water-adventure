@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { CANAL, SUMP, BRIDGES, ZONE_FENCE_X } from '../config/worldLayout';
+import { CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_C_FENCE_X, ZONE_C_GATE, WORLD_BOUNDS } from '../config/worldLayout';
 import { HIDDEN_DROPS } from '../config/quests';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createForest, createGrass } from '../world/Props';
+import { createSign, createForest, createGrass, addFence } from '../world/Props';
 import { building, bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple } from './common';
 import { wqTable } from './ZoneA';
@@ -167,10 +167,10 @@ export function buildZoneB(ctx: ZoneContext) {
     lights.push(lm);
   }
   // ท่อรวม (header) ออกไปทางตะวันออก → โรงงานผลิตน้ำ
-  sb.pipe(0.45, 30, '#37474f', 112, HEADER_Y, HEADER_Z, 'x');
-  for (const x of [118, 122]) { sb.box(0.5, HEADER_Y - 0.4, 0.5, '#90a4ae', x, 0, HEADER_Z); col.addCyl(x, HEADER_Z, 0.35, -1, HEADER_Y); }
-  const pipeArrows = water.addFlowArrows([[98, HEADER_Z], [127, HEADER_Z]], HEADER_Y + 0.5, 3, 3, 0.45);
-  signs.push(createSign(sb, '➜ โรงงานผลิตน้ำ (Zone C)', 'เปิดใน Phase 2', 119, h(119, 24.5), 24.5, 0, { bg: '#546e7a', w: 3.6 }));
+  sb.pipe(0.45, 34, '#37474f', 114, HEADER_Y, HEADER_Z, 'x');
+  for (const x of [118, 124.5]) { sb.box(0.5, HEADER_Y - 0.4, 0.5, '#90a4ae', x, 0, HEADER_Z); col.addCyl(x, HEADER_Z, 0.35, -1, HEADER_Y); }
+  const pipeArrows = water.addFlowArrows([[98, HEADER_Z], [130, HEADER_Z]], HEADER_Y + 0.5, 3, 3, 0.45);
+  signs.push(createSign(sb, '➜ โรงงานผลิตน้ำ (Zone C)', 'ท่อส่งน้ำดิบ', 117, h(117, 24.5), 24.5, 0, { bg: '#546e7a', w: 3.6 }));
 
   // แผงควบคุมเครื่องสูบน้ำ (minigame Quest 03)
   sb.box(2.6, 1.3, 0.8, '#eceff1', 108, 0.3, 20.8);
@@ -234,18 +234,46 @@ export function buildZoneB(ctx: ZoneContext) {
     },
   });
 
-  /* ---------- สุดถนน: ทางไป Zone C ---------- */
-  sb.box(0.4, 1.2, 8, '#e53935', 121, h(121, 32), 32);
-  for (let z = 28.5; z < 36; z += 1.4) sb.box(0.42, 0.3, 0.7, '#ffffff', 121, h(121, z) + 0.6, z);
-  signs.push(createSign(sb, 'Zone C: โรงงานผลิตน้ำ', 'กำลังก่อสร้าง • เปิดใน Phase 2', 118, h(118, 37.5), 37.5, -0.5, { bg: '#f57c00', w: 3.6 }));
+  /* ---------- รั้วและประตูระหว่าง Zone B และ Zone C (เปิดเมื่อจบ Quest 03) ---------- */
+  const cx = ZONE_C_FENCE_X;
+  for (const [z0, z1] of [[WORLD_BOUNDS.minZ, ZONE_C_GATE.z0], [ZONE_C_GATE.z1, WORLD_BOUNDS.maxZ]] as [number, number][]) {
+    addFence(sb, cx, z0, cx, z1, h, '#eceff1', 2.5, 1.3);
+    col.addBox(cx - 0.25, -5, z0, cx + 0.25, 4, z1);
+  }
+  sb.box(1.4, 3, 1.4, '#ffffff', cx, h(cx, ZONE_C_GATE.z0 - 1), ZONE_C_GATE.z0 - 1);
+  sb.box(1.4, 3, 1.4, '#ffffff', cx, h(cx, ZONE_C_GATE.z1 + 1), ZONE_C_GATE.z1 + 1);
+  const cArm = new THREE.Group();
+  cArm.position.set(cx, h(cx, ZONE_C_GATE.z0 - 1) + 1.8, ZONE_C_GATE.z0 - 1);
+  for (let i = 0; i < 6; i++) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 1.85), new THREE.MeshStandardMaterial({ color: i % 2 ? '#ffffff' : '#7e57c2' }));
+    seg.position.z = 0.9 + i * 1.85;
+    seg.castShadow = true;
+    cArm.add(seg);
+  }
+  scene.add(cArm);
+  const cGateCol = col.addBox(cx - 0.3, -2, ZONE_C_GATE.z0, cx + 0.3, 5, ZONE_C_GATE.z1, 'zone_c_gate');
+  let cArmAngle = 0;
+  const cUnlocked = () => state.data.unlockedZones.includes('C');
+  ctx.animators.push((dt) => {
+    const target = cUnlocked() ? -1.35 : 0;
+    cArmAngle += (target - cArmAngle) * (1 - Math.exp(-dt * 3));
+    cArm.rotation.x = cArmAngle;
+    cGateCol.enabled = !cUnlocked();
+  });
+  inter.add({
+    id: 'zone_c_gate', tag: 'gate', pos: new THREE.Vector3(cx - 1, 0, 32), radius: 4, enabled: () => !cUnlocked(),
+    label: () => 'ประตูไป Zone C (ปิดอยู่)',
+    onInteract: () => ctx.ui.aqua('ประตูโรงงานผลิตน้ำจะเปิดเมื่อเธอเดินเครื่องสูบน้ำสำเร็จ (ภารกิจ Start the Pump) นะ'),
+  });
+  signs.push(createSign(sb, 'Zone C: โรงงานผลิตน้ำ', 'เปิดเมื่อสำเร็จภารกิจ Start the Pump', cx - 3, h(cx - 3, 38.5), 38.5, -0.5, { bg: '#7e57c2', w: 3.8 }));
   signs.push(createSign(sb, 'Zone B: การส่งน้ำดิบ', 'Raw Water Transportation', ZONE_FENCE_X + 6, h(ZONE_FENCE_X + 6, 30), 30.5, -0.2, { bg: '#1565c0', w: 3.6 }));
 
   /* ---------- หยดน้ำลับ / ต้นไม้ / หญ้า ---------- */
   HIDDEN_DROPS.forEach(([x, z], i) => { if (x >= ZONE_FENCE_X) ctx.collectibles.addDrop(i, x, h(x, z), z); });
   const d = preset.treeDensity;
   const trees = [
-    ...scatterTrees(col, 31, { x0: ZONE_FENCE_X + 3, x1: 122, z0: -56, z1: -8 }, Math.round(60 * d), 0.35, 0.25),
-    ...scatterTrees(col, 32, { x0: ZONE_FENCE_X + 3, x1: 122, z0: 36, z1: 72 }, Math.round(40 * d), 0.2, 0.3),
+    ...scatterTrees(col, 31, { x0: ZONE_FENCE_X + 3, x1: 119, z0: -56, z1: -8 }, Math.round(60 * d), 0.35, 0.25),
+    ...scatterTrees(col, 32, { x0: ZONE_FENCE_X + 3, x1: 119, z0: 40, z1: 72 }, Math.round(40 * d), 0.2, 0.3),
     ...scatterTrees(col, 33, { x0: 30, x1: 76, z0: 8, z1: 22 }, Math.round(12 * d), 0.1, 0.4),
   ];
   scene.add(createForest(trees));

@@ -2,11 +2,12 @@ import type { ZoneContext } from './ZoneContext';
 import { buildBaseWorld } from './BaseWorld';
 import { buildZoneA } from './ZoneA';
 import { buildZoneB } from './ZoneB';
+import { buildZoneC } from './ZoneC';
 import { ZONES } from '../config/worldLayout';
 
 /**
  * โหลดทรัพยากรแต่ละ Zone เมื่อจำเป็น:
- * Zone A สร้างตอนเริ่มเกม ส่วน Zone B สร้างเมื่อผู้เล่นเดินเข้าใกล้ หรือเมื่อโหลดเซฟที่อยู่ใน Zone B
+ * Zone A สร้างตอนเริ่มเกม ส่วน Zone B และ C สร้างเมื่อผู้เล่นเดินเข้าใกล้ หรือเมื่อโหลดเซฟที่อยู่ใน Zone B
  */
 export class ZoneManager {
   loaded = new Set<string>();
@@ -23,6 +24,7 @@ export class ZoneManager {
     const t0 = performance.now();
     if (id === 'A') buildZoneA(this.ctx);
     else if (id === 'B') buildZoneB(this.ctx);
+    else if (id === 'C') buildZoneC(this.ctx);
     else return;
     this.loaded.add(id);
     console.info(`[Zone] โหลด Zone ${id} ใน ${(performance.now() - t0).toFixed(0)} ms`);

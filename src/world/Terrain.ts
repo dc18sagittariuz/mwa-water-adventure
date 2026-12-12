@@ -11,6 +11,7 @@ const FLAT_PADS = [
   { x0: 78, x1: 122, z0: 5, z1: 40 }, // สถานีสูบน้ำ
   { x0: 44, x1: 56, z0: -12, z1: 12 }, // สะพานคลอง
   { x0: -80, x1: -54, z0: -31, z1: -19 }, // สะพานไม้
+  { x0: 123, x1: 234, z0: -34, z1: 52 }, // โรงงานผลิตน้ำ (Zone C)
 ];
 
 const RESERVOIR = { cx: -75, cz: -88, rx: 46, rz: 26 };
@@ -54,11 +55,11 @@ export function terrainHeight(x: number, z: number): number {
 
 /** สร้าง mesh พื้นพร้อมสีตามความสูง/ความชัน */
 export function buildTerrainMesh(segFactor: number): THREE.Mesh {
-  const W = 380, D = 300;
-  const segX = Math.round(190 * segFactor), segZ = Math.round(150 * segFactor);
+  const W = 500, D = 300;
+  const segX = Math.round(250 * segFactor), segZ = Math.round(150 * segFactor);
   const g = new THREE.PlaneGeometry(W, D, segX, segZ);
   g.rotateX(-Math.PI / 2);
-  g.translate(0, 0, -20);
+  g.translate(57, 0, -20);
   const pos = g.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();

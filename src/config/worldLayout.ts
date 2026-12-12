@@ -3,7 +3,7 @@
 
 export type V2 = [number, number];
 
-export const WORLD_BOUNDS = { minX: -122, maxX: 122, minZ: -56, maxZ: 72 };
+export const WORLD_BOUNDS = { minX: -122, maxX: 236, minZ: -56, maxZ: 72 };
 
 /** จุดควบคุมแนวแม่น้ำ จากเขื่อนไปยังจุดรับน้ำเข้าคลอง */
 export const RIVER_CONTROL: V2[] = [
@@ -39,7 +39,7 @@ export const RESERVOIR_LEVEL = 7.5;
 
 /** ถนนหลัก */
 export const ROAD_PATH: V2[] = [
-  [-100, 52], [-80, 44], [-55, 32], [-30, 24], [0, 22], [40, 24], [80, 32], [122, 32],
+  [-100, 52], [-80, 44], [-55, 32], [-30, 24], [0, 22], [40, 24], [80, 32], [122, 32], [232, 32],
 ];
 /** ทางเดินดินสำรวจ */
 export const TRAIL_PATHS: V2[][] = [
@@ -68,7 +68,31 @@ export interface ZoneInfo { id: string; name: string; nameTh: string; x0: number
 export const ZONES: ZoneInfo[] = [
   { id: 'A', name: 'Raw Water Source', nameTh: 'Zone A: แหล่งน้ำดิบ', x0: -122, x1: ZONE_FENCE_X, color: '#4caf50', phase: 1 },
   { id: 'B', name: 'Raw Water Transportation', nameTh: 'Zone B: การส่งน้ำดิบ', x0: ZONE_FENCE_X, x1: 122, color: '#2196f3', phase: 1 },
+  { id: 'C', name: 'Water Treatment Plant', nameTh: 'Zone C: โรงงานผลิตน้ำ', x0: 122, x1: 237, color: '#7e57c2', phase: 2 },
 ];
+
+/** แนวรั้วและประตูระหว่าง Zone B และ Zone C (เปิดเมื่อจบ Quest 03) */
+export const ZONE_C_FENCE_X = 122;
+export const ZONE_C_GATE = { z0: 27, z1: 37 };
+
+/**
+ * ผังโรงงานผลิตน้ำแบบจำลอง (Zone C) — น้ำไหลจากตะวันตกไปตะวันออก
+ * ขนาดและตำแหน่งออกแบบเพื่อการเล่นเกมเท่านั้น ไม่ได้อ้างอิงโรงงานจริง
+ */
+export interface Rect { x0: number; x1: number; z0: number; z1: number }
+export const PLANT = {
+  inlet: { x0: 126, x1: 132, z0: 11, z1: 19 },
+  rapidMix: { x0: 134, x1: 140, z0: 11, z1: 19 },
+  floc: { x0: 142, x1: 158, z0: 9, z1: 21 },
+  sed: { x0: 160, x1: 186, z0: 8, z1: 22 },
+  filters: { x0: 190, x1: 212, z0: 6, z1: 24 },
+  contact: { x0: 216, x1: 232, z0: 8, z1: 22 },
+  clearTank: { x0: 200, x1: 228, z0: -30, z1: -12 },
+  chem: { x0: 134, x1: 146, z0: -6, z1: 3 },
+  chlorine: { x0: 216, x1: 226, z0: -5, z1: 3 },
+  lab: { x0: 128, x1: 146, z0: 43, z1: 52 },
+  walkZ: 25.5,
+} satisfies Record<string, Rect | number>;
 
 export interface CheckpointDef { id: string; name: string; x: number; z: number; zone: string }
 export const CHECKPOINTS: CheckpointDef[] = [
@@ -76,6 +100,8 @@ export const CHECKPOINTS: CheckpointDef[] = [
   { id: 'cp_river', name: 'ริมแม่น้ำ', x: -62, z: 22, zone: 'A' },
   { id: 'cp_gate', name: 'อาคารควบคุมประตูน้ำ', x: 16, z: 26, zone: 'B' },
   { id: 'cp_pump', name: 'สถานีสูบน้ำดิบ', x: 86, z: 27, zone: 'B' },
+  { id: 'cp_plant', name: 'ทางเข้าโรงงานผลิตน้ำ', x: 128, z: 27.5, zone: 'C' },
+  { id: 'cp_filter', name: 'ลานถังกรอง', x: 200, z: 29, zone: 'C' },
 ];
 
 export const SPAWN = { x: -94, z: 49, yaw: Math.PI * 0.8 };

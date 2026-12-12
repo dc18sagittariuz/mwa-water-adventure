@@ -37,13 +37,19 @@ import { el, uiRoot } from '../ui/dom';
 import type { MapDynamic } from '../ui/MapRenderer';
 import { openFlowPuzzle } from '../minigames/FlowPuzzle';
 import { openPumpPanel } from '../minigames/PumpPanel';
+import { openRawLab } from '../minigames/RawLab';
+import { openJarTest } from '../minigames/JarTest';
+import { openSedLab } from '../minigames/SedLab';
+import { openFilterBuilder } from '../minigames/FilterBuilder';
+import { openChlorineLab } from '../minigames/ChlorineLab';
+import type { MinigameId } from '../zones/ZoneContext';
 import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X } from '../config/worldLayout';
 import { NPCS, AQUA } from '../config/npcs';
 import { ACHIEVEMENTS } from '../config/achievements';
 import { ITEMS } from '../config/items';
-import { QUESTS, PHASE1_FINAL_QUEST } from '../config/quests';
+import { QUESTS, PHASE_FINAL_QUESTS } from '../config/quests';
 import { LEVELS } from '../config/levels';
-import { WQ_PARAMS } from '../config/waterQuality';
+import { WQ_PARAMS, PHASE2_SIM } from '../config/waterQuality';
 import type { GameSettings } from '../config/settings';
 import { setLanguage } from '../localization/i18n';
 
@@ -83,7 +89,6 @@ export class Game {
   private fade = el('div', 'fade');
   private elapsed = 0;
   private menuAngle = 0;
-  private completionShown = false;
 
   async start() {
     const touch = isTouchDevice() && matchMedia('(pointer: coarse)').matches;
@@ -192,7 +197,6 @@ export class Game {
     this.mode = 'playing';
     this.hud.show(true);
     this.mobile?.show(true);
-    this.completionShown = this.quests.rt(PHASE1_FINAL_QUEST).state === 'completed';
     this.clock.update();
   }
 
@@ -215,7 +219,8 @@ export class Game {
     if (!d) { this.newGame(); return; }
     this.state.reset(d);
     this.quests.refresh();
-    if (d.unlockedZones.includes('B') || CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone === 'B') this.zones.ensure('B');
+    if (d.unlockedZones.includes('B') || ['B', 'C'].includes(CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone ?? '')) this.zones.ensure('B');
+    if (CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone === 'C') this.zones.ensure('C');
     this.placeAtCheckpoint();
     this.beginPlay();
     this.aqua.say(`ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, 7);
@@ -274,9 +279,11 @@ export class Game {
       this.audio.play('quest');
       this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${q.rewards.xp} XP • 💧 +${q.rewards.coins}`);
       this.saveGame('quest');
-      if (e.quest === PHASE1_FINAL_QUEST && !this.completionShown) {
-        this.completionShown = true;
-        setTimeout(() => this.showCompletion(), 2600);
+      const phase = Number(Object.keys(PHASE_FINAL_QUESTS).find((k) => PHASE_FINAL_QUESTS[+k] === e.quest) ?? 0);
+      if (phase && !this.state.flag(`completion_p${phase}`)) {
+        this.state.setFlag(`completion_p${phase}`);
+        this.saveGame('quest');
+        setTimeout(() => this.showCompletion(phase), 2600);
       } else {
         setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
       }
@@ -294,7 +301,7 @@ export class Game {
     });
     bus.on('zone:unlocked', (e) => {
       this.zones.ensure(e.zone);
-      this.hud.banner(`🔓 ปลดล็อก Zone ${e.zone}`, 'การส่งน้ำดิบ • ประตูเปิดแล้ว');
+      this.hud.banner(`🔓 ปลดล็อก Zone ${e.zone}`, e.zone === 'C' ? 'โรงงานผลิตน้ำ • ประตูเปิดแล้ว' : 'การส่งน้ำดิบ • ประตูเปิดแล้ว');
     });
     bus.on('item:collected', (e) => {
       if (e.item === 'raw_sample') this.prog.unlock('sampler');
@@ -325,28 +332,30 @@ export class Game {
     this.audio.play('ui');
   }
 
-  private openMinigame(id: 'flow_puzzle' | 'pump_panel') {
+  private openMinigame(id: MinigameId) {
     this.input.releasePointer();
     const sfx = (n: string) => this.audio.play(n as 'click');
-    if (id === 'flow_puzzle') {
-      openFlowPuzzle(() => {
-        this.state.setFlag('gate_open');
-        bus.emit('minigame:complete', { id });
-        this.aqua.say('ประตูน้ำเปิดแล้ว! ดูลูกศรบนคลองสิ น้ำไหลไปทางตะวันออก กลับไปบอกช่างสมชายนะ', 7);
-      }, (txt) => this.hud.toast(`💡 ${txt}`), sfx);
-    } else {
-      openPumpPanel(() => {
-        this.state.setFlag('pump_running');
-        bus.emit('minigame:complete', { id });
-        this.aqua.say('ได้ยินเสียงเครื่องจักรไหม? ปั๊มกำลังส่งน้ำดิบไปโรงงานแล้ว ไปรายงานวิศวกรนทีกันเถอะ', 7);
-      }, (txt) => this.hud.toast(`💡 ${txt}`), sfx);
+    const hint = (txt: string) => this.hud.toast(`💡 ${txt}`);
+    const done = (flag: string, aqua: string) => () => {
+      this.state.setFlag(flag);
+      bus.emit('minigame:complete', { id });
+      this.aqua.say(aqua, 7);
+    };
+    switch (id) {
+      case 'flow_puzzle': openFlowPuzzle(done('gate_open', 'ประตูน้ำเปิดแล้ว! ดูลูกศรบนคลองสิ น้ำไหลไปทางตะวันออก กลับไปบอกช่างสมชายนะ'), hint, sfx); break;
+      case 'pump_panel': openPumpPanel(done('pump_running', 'ได้ยินเสียงเครื่องจักรไหม? ปั๊มกำลังส่งน้ำดิบไปโรงงานแล้ว ไปรายงานวิศวกรนทีกันเถอะ'), hint, sfx); break;
+      case 'raw_lab': openRawLab(() => { if (this.inv.has('raw_sample')) this.inv.remove('raw_sample', 1); done('raw_lab_done', 'ตรวจน้ำดิบครบแล้ว! กลับไปรายงาน ดร.ใสใจ หน้าห้องปฏิบัติการนะ')(); }, hint, sfx); break;
+      case 'jar_test': openJarTest(done('jar_done', 'ได้ปริมาณสารที่เหมาะสมแล้ว! ไปบอกพี่กมลที่ทางเดินระหว่างถังตกตะกอนกับถังกรองกัน'), hint, sfx); break;
+      case 'sed_lab': openSedLab(done('sed_done', 'ถังตกตะกอนทำงานดีแล้ว ฟล็อกจมลงก้นถังเกือบหมด กลับไปหาพี่กมลกัน'), hint, sfx); break;
+      case 'filter_build': openFilterBuilder(done('filter_built', 'ดูสิ ถังกรองมีน้ำเต็มแล้ว! ไปบอกช่างแก้วว่าถังพร้อมใช้งาน'), hint, sfx); break;
+      case 'chlorine_lab': openChlorineLab(done('chlorine_ok', 'ไฟที่อาคารคลอรีนเปลี่ยนเป็นสีเขียวแล้ว! ไปรายงานพี่กมลกันเถอะ'), hint, sfx); break;
     }
   }
 
-  private showCompletion() {
+  private showCompletion(phase: number) {
     this.input.releasePointer();
-    openCompletionScreen(this.quests, this.prog, this.state.data.playTime, () => {
-      this.aqua.say(AQUA.phaseDoneHint, 8);
+    openCompletionScreen(phase, this.quests, this.prog, this.state.data.playTime, () => {
+      this.aqua.say(phase === 1 ? 'ประตูไป Zone C เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปโรงงานผลิตน้ำ แล้วคุยกับ ดร.ใสใจ นะ' : AQUA.phaseDoneHint, 9);
     });
   }
 
@@ -399,7 +408,13 @@ export class Game {
       case 'raw_sample': this.info('ตัวอย่างน้ำดิบ 🫙', `<p>น้ำดิบดูขุ่นเล็กน้อย การดูด้วยตาเปล่าบอกไม่ได้ว่าน้ำปลอดภัยหรือไม่ ต้องตรวจในห้องปฏิบัติการ</p>${wqTable('river')}`); break;
       case 'field_guide': {
         const known = QUESTS.filter((q) => this.quests.rt(q.id).state === 'completed').flatMap((q) => q.knowledge ?? []);
-        this.info('📘 คู่มือนักสำรวจ', `<h4>ความรู้ที่เก็บได้</h4>${known.length ? `<ul>${known.map((k) => `<li>${k}</li>`).join('')}</ul>` : '<p>ยังไม่มี ลองทำภารกิจเพื่อเก็บความรู้นะ</p>'}<h4>เส้นทางของน้ำประปา</h4><p>แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ (ตกตะกอน กรอง ฆ่าเชื้อ) ➜ ห้องปฏิบัติการตรวจคุณภาพ ➜ สถานีสูบจ่าย ➜ ท่อประปา ➜ บ้านของเรา</p>`);
+        this.info('📘 คู่มือนักสำรวจ', `<h4>ความรู้ที่เก็บได้</h4>${known.length ? `<ul>${known.map((k) => `<li>${k}</li>`).join('')}</ul>` : '<p>ยังไม่มี ลองทำภารกิจเพื่อเก็บความรู้นะ</p>'}<h4>เส้นทางของน้ำประปา</h4><p>แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ (เติมสารสร้างตะกอน ➜ กวนเร็ว ➜ กวนช้า ➜ ตกตะกอน ➜ กรอง ➜ ฆ่าเชื้อ) ➜ ถังเก็บน้ำใส ➜ ห้องปฏิบัติการตรวจคุณภาพ ➜ สถานีสูบจ่าย ➜ ท่อประปา ➜ บ้านของเรา</p>`);
+        break;
+      }
+      case 'raw_report': this.info('📋 รายงานผลน้ำดิบเข้าโรงงาน (ข้อมูลจำลอง)', `${wqTable('inlet')}<p>ความเค็ม (Salinity): 0.12 ppt (จำลอง)</p><p>สรุป: น้ำดิบขุ่นปานกลาง ต้องเติมสารสร้างตะกอน แล้วผ่านการตกตะกอน กรอง และฆ่าเชื้อ</p>`); break;
+      case 'jar_card': {
+        const J = PHASE2_SIM.jar;
+        this.info('⚗️ บัตรผลจาร์เทสต์ (ข้อมูลจำลอง)', `<table class="wq-table"><tr><th>สาร (mg/L)</th><th>ความขุ่น (NTU)</th><th>pH</th></tr>${J.doses.map((d, i) => `<tr${i === J.best ? ' style="background:#e8f5e9;font-weight:700"' : ''}><td>${d}</td><td>${J.turbidity[i]}</td><td>${J.ph[i]}</td></tr>`).join('')}</table><p>ปริมาณที่เหมาะสมของน้ำดิบวันนี้คือ <b>${J.doses[J.best]} mg/L</b> ใส่มากกว่านี้ไม่ได้ช่วยให้ใสขึ้น</p>`);
         break;
       }
       case 'pump_pass':
@@ -419,6 +434,7 @@ export class Game {
       npcMarks: marks,
       checkpoint: this.state.data.checkpoint,
       zoneBUnlocked: this.state.data.unlockedZones.includes('B'),
+      zoneCUnlocked: this.state.data.unlockedZones.includes('C'),
     };
   }
 

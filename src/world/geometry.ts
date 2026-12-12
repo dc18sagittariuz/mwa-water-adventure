@@ -31,7 +31,7 @@ export function buildRibbon(points: V2[], width: number, heightAt: (x: number, z
     }
     if (i < pts.length - 1) {
       const a = i * 2;
-      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); // หันหน้าขึ้นด้านบน
     }
   }
   const g = new THREE.BufferGeometry();
