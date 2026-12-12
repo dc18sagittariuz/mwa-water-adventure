@@ -11,6 +11,8 @@ import { questAction } from './ZoneE';
 import { wqTable } from './ZoneA';
 import { bus } from '../core/EventBus';
 import type { ZoneContext, AskDef } from './ZoneContext';
+import { placeInstances } from '../assets/GLBAssets';
+import { glbSign } from './zoneAEnv';
 
 /**
  * Zone F: ชุมชนผู้ใช้น้ำ (แบบจำลองเพื่อการศึกษา)
@@ -22,6 +24,15 @@ export function buildZoneF(ctx: ZoneContext) {
   const preset = GRAPHICS_PRESETS[ctx.quality];
   const signs: THREE.Object3D[] = [];
   const h = terrainHeight;
+  // V2: โมเดลจาก Asset Pack V2 (async) ของเดิมแยกไว้ใน legacy builder ใช้เมื่อโหลด GLB ไม่สำเร็จ
+  const env = new THREE.Group();
+  env.name = 'zoneF_glb';
+  scene.add(env);
+  const legacy = (name: string) => {
+    const b = new StaticBuilder();
+    return { b, use: () => { const m = b.build(name); if (m) env.add(m); } };
+  };
+  const C = (n: string) => `assets/community/${n}.glb`;
 
   /* ---------- ลานชุมชน ---------- */
   const SQ = VILLAGE.square;
@@ -33,10 +44,16 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- บ้านเรือน ---------- */
   const houseColors = [['#fff3e0', '#e57373'], ['#e3f2fd', '#5c6bc0'], ['#f1f8e9', '#8d6e63'], ['#fce4ec', '#26a69a'], ['#fffde7', '#ef6c00']];
+  // บ้าน: collider กล่องเดิม 8x7 m (บ้านปิด ตกแต่งภายนอก) โมเดล GLB ปรับขนาดให้พอดีกับฐานเดิม
+  const homeL = legacy('zoneF_homes_legacy');
+  const blue: { x: number; y: number; z: number; ry: number; s: [number, number, number] }[] = [];
+  const warm: typeof blue = [];
   VILLAGE.homes.forEach(([x, z], i) => {
     const south = z > 30;
     const [wall, roof] = houseColors[i % houseColors.length];
-    building(sb, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
+    building(homeL.b, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
+    const ry = south ? Math.PI : 0;
+    (i % 2 ? blue : warm).push({ x, y: 0, z: z + (south ? 0.52 : -0.52), ry, s: [1.45, 1.3, 1.2] });
     // ทางเดินหน้าบ้าน + กระถางต้นไม้
     const fz = south ? z - 3.5 : z + 3.5, dir = south ? -1 : 1;
     for (let k = 0; k < 4; k++) sb.rbox(1.1, 0.06, 0.8, '#d7ccc8', x, h(x, fz + dir * (1 + k * 1.2)) - 0.02, fz + dir * (1 + k * 1.2), 0, 0.15);
@@ -48,7 +65,23 @@ export function buildZoneF(ctx: ZoneContext) {
       col.addCyl(px, pz, 0.35, -1, 0.9);
     }
   });
+  void placeInstances(env, C('house_warm'), warm, { onFail: homeL.use }).then((m) => { if (m) void placeInstances(env, C('house_blue'), blue, { onFail: homeL.use }); });
   signs.push(createSign(sb, 'บ้านป้าสมศรี', 'ประธานชุมชน', 391.2, 0, 17.2, 0, { w: 2.2, h: 0.9, postH: 0.9, bg: '#7cb342' }));
+
+  /* ---------- V2: ครัวบ้านป้าสมศรี (ห้องเปิดด้านหน้า เดินเข้าได้) ---------- */
+  const KR = { x: 386.4, z: 9.2 };
+  const ky = h(KR.x, KR.z);
+  void placeInstances(env, C('kitchen_room'), [{ x: KR.x, y: ky, z: KR.z }]);
+  // collider แยกผนังหลัง ผนังข้าง และเคาน์เตอร์ (ไม่ใช่กล่องทึบทั้งห้อง)
+  col.addBox(KR.x - 2.6, -1, KR.z - 2.2, KR.x + 2.6, ky + 3, KR.z - 1.95);
+  for (const sx of [-1, 1]) col.addBox(KR.x + sx * 2.575 - 0.15, -1, KR.z - 2.2, KR.x + sx * 2.575 + 0.15, ky + 3, KR.z + 2.18);
+  col.addBox(KR.x - 2.45, -1, KR.z - 2.0, KR.x + 2.45, ky + 0.95, KR.z - 0.95);
+  inter.add({
+    id: 'kitchen_tap', tag: 'tap_test', pos: new THREE.Vector3(KR.x, 0, KR.z - 0.2), radius: 1.6, priority: 1,
+    label: () => (quests.isActive('q12') && !quests.isObjectiveDone('q12', 'taptest') ? 'ตรวจคุณภาพน้ำจากก๊อกในครัว' : 'ดูก๊อกน้ำในครัว'),
+    onInteract: questAction(ctx, 'tap_test', 'q12', 'taptest', '🚰 ก๊อกน้ำในครัวบ้านป้าสมศรี', () => `<p>น้ำจากก๊อกในครัวมาจากท่อเส้นเดียวกับก๊อกหน้าบ้าน ควรตรวจคลอรีนคงเหลือเป็นระยะ และดูแลก๊อกกับอ่างให้สะอาด</p><p>สีของน้ำที่ดูใส <b>ไม่ได้บอกว่าปลอดภัยเสมอไป</b> ต้องอาศัยผลตรวจคุณภาพ</p>${wqTable('tap')}`),
+  });
+  glbSign(env, col, 'ครัวบ้านป้าสมศรี', 'เดินเข้าไปตรวจก๊อกในครัวได้', KR.x - 3.6, KR.z + 3.2, 0, '#7cb342');
 
   /* ---------- ก๊อกน้ำหน้าบ้านป้าสมศรี (Quest 12: ตรวจน้ำจากก๊อก) ---------- */
   const tapPost = (x: number, z: number, ry = 0) => {
@@ -132,7 +165,9 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- โรงเรียน ---------- */
   const SC = VILLAGE.school;
-  building(sb, col, { x: SC.x, z: SC.z, w: 14, d: 9, h: 4.2, wall: '#fff8e1', roof: '#f57c00', door: 's', roofType: 'gable', windowColor: '#b3e5fc' });
+  const schoolL = legacy('zoneF_school_legacy');
+  building(schoolL.b, col, { x: SC.x, z: SC.z, w: 14, d: 9, h: 4.2, wall: '#fff8e1', roof: '#f57c00', door: 's', roofType: 'gable', windowColor: '#b3e5fc' });
+  void placeInstances(env, C('school'), [{ x: SC.x, y: 0, z: SC.z - 0.59, s: [1.65, 1.3, 1.29] }], { onFail: schoolL.use });
   signs.push(createSign(sb, 'โรงเรียนชุมชน', 'Community School', SC.x + 4.5, 0, 14.6, 0, { w: 3.0, h: 1.1, postH: 1.0, bg: '#f57c00' }));
   sb.cyl(0.07, 6, '#cfd8dc', SC.x - 6, 0, 15.4, 10);
   col.addCyl(SC.x - 6, 15.4, 0.15, -1, 6);
@@ -180,6 +215,10 @@ export function buildZoneF(ctx: ZoneContext) {
     col.addCyl(x, z, 1.1, -1, 0.5);
   }
   bench(sb, col, 411.5, h(411.5, 47), 47, Math.PI / 2);
+  // V2: แปลงผักชุมชน (รดน้ำด้วยบัวรดน้ำ ประหยัดกว่าสายยาง)
+  const gardens = [{ x: 419.6, z: 54.6 }, { x: 419.6, z: 57.0 }].map((g) => ({ ...g, y: h(g.x, g.z), ry: 0 }));
+  void placeInstances(env, C('community_garden'), gardens);
+  for (const g of gardens) col.addBox(g.x - 1.41, -1, g.z - 0.85, g.x + 1.41, g.y + 0.6, g.z + 0.85);
   bench(sb, col, 421.5, h(421.5, 46), 46, -Math.PI / 2);
   signs.push(createSign(sb, 'สวนสาธารณะชุมชน', 'ช่วยกันรักษาความสะอาด', 410.4, h(410.4, 40.4), 40.4, 0, { w: 2.8, h: 1.0, postH: 0.9, bg: '#43a047' }));
 
@@ -199,11 +238,13 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- ตู้น้ำดื่มชุมชน ---------- */
   const DK = VILLAGE.kioskDrink;
-  sb.rbox(1.4, 2.1, 1.0, '#29b6f6', DK.x, 0, DK.z, 0, 0.12);
-  sb.box(1.0, 0.6, 0.05, '#e1f5fe', DK.x, 1.2, DK.z + 0.52);
-  sb.box(0.3, 0.2, 0.1, '#263238', DK.x, 0.65, DK.z + 0.52);
-  sb.rbox(1.6, 0.15, 1.2, '#0277bd', DK.x, 2.1, DK.z, 0, 0.05);
-  col.addBox(DK.x - 0.7, -1, DK.z - 0.5, DK.x + 0.7, 2.2, DK.z + 0.5);
+  const dkL = legacy('zoneF_kiosk_legacy');
+  dkL.b.rbox(1.4, 2.1, 1.0, '#29b6f6', DK.x, 0, DK.z, 0, 0.12);
+  dkL.b.box(1.0, 0.6, 0.05, '#e1f5fe', DK.x, 1.2, DK.z + 0.52);
+  dkL.b.box(0.3, 0.2, 0.1, '#263238', DK.x, 0.65, DK.z + 0.52);
+  dkL.b.rbox(1.6, 0.15, 1.2, '#0277bd', DK.x, 2.1, DK.z, 0, 0.05);
+  void placeInstances(env, C('drinking_water_station'), [{ x: DK.x, y: 0, z: DK.z - 0.1 }], { onFail: dkL.use });
+  col.addBox(DK.x - 1.1, -1, DK.z - 0.85, DK.x + 1.1, 2.3, DK.z + 0.6);
   inter.add({
     id: 'drink_kiosk', tag: 'drink_kiosk', pos: new THREE.Vector3(DK.x, 0, DK.z + 1.4), radius: 2.0, priority: 1,
     label: () => 'ดูตู้น้ำดื่มชุมชน',
