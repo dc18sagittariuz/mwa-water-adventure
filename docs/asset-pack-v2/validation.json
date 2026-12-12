@@ -1,0 +1,942 @@
+{
+  "method": "GLB header, buffer ranges, finite mesh/animation values, valid indices, increasing animation timestamps, trimesh import and finite scene bounds; not browser/runtime validation",
+  "count": 52,
+  "assets": [
+    {
+      "asset": "public/assets/community/clinic.glb",
+      "status": "pass",
+      "mesh_count": 8,
+      "bounds_m": [
+        [
+          -3.1371,
+          0.0,
+          -2.58
+        ],
+        [
+          3.1371,
+          4.2675,
+          2.61
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/community_garden.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.41,
+          0.0,
+          -0.85
+        ],
+        [
+          1.41,
+          0.57,
+          0.85
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/corner_shop.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -2.4899,
+          0.0,
+          -2.18
+        ],
+        [
+          2.4899,
+          4.0066,
+          2.795
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/drinking_water_station.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -1.15,
+          0.0,
+          -0.775
+        ],
+        [
+          1.15,
+          2.395,
+          0.775
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/house_blue.glb",
+      "status": "pass",
+      "mesh_count": 10,
+      "bounds_m": [
+        [
+          -2.6377,
+          0.0,
+          -2.48
+        ],
+        [
+          2.6377,
+          3.7473,
+          3.35
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/house_warm.glb",
+      "status": "pass",
+      "mesh_count": 11,
+      "bounds_m": [
+        [
+          -2.6377,
+          0.0,
+          -2.48
+        ],
+        [
+          2.6377,
+          3.7473,
+          3.35
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/kitchen_room.glb",
+      "status": "pass",
+      "mesh_count": 8,
+      "bounds_m": [
+        [
+          -2.575,
+          0.0,
+          -2.175
+        ],
+        [
+          2.575,
+          3.0,
+          2.18
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/community/school.glb",
+      "status": "pass",
+      "mesh_count": 8,
+      "bounds_m": [
+        [
+          -4.2353,
+          0.0,
+          -3.03
+        ],
+        [
+          4.2353,
+          5.048,
+          3.95
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/clear_water_reservoir.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -3.3,
+          0.0,
+          -2.8
+        ],
+        [
+          3.3,
+          3.4866,
+          3.15
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/distribution_pump_hall.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -3.9866,
+          0.0,
+          -2.98
+        ],
+        [
+          3.9866,
+          5.1777,
+          3.0325
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/gate_valve.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.29,
+          -0.06,
+          -0.6
+        ],
+        [
+          0.29,
+          0.89,
+          0.6
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/distribution/pipe_elbow.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.23,
+          -0.01,
+          -0.23
+        ],
+        [
+          0.98,
+          0.45,
+          0.8904
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/pipe_straight.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.234,
+          -0.014,
+          -1.0
+        ],
+        [
+          0.234,
+          0.454,
+          1.0
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/pipe_tee.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.24,
+          -0.02,
+          -1.0
+        ],
+        [
+          1.0,
+          0.46,
+          1.0
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/pipeline_cutaway.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -2.15,
+          0.0,
+          -1.25
+        ],
+        [
+          2.15,
+          1.1,
+          1.25
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/pressure_gauge.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.15,
+          0.0,
+          -0.055
+        ],
+        [
+          0.15,
+          0.69,
+          0.092
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/pump_motor_skid.glb",
+      "status": "pass",
+      "mesh_count": 6,
+      "bounds_m": [
+        [
+          -1.125,
+          0.0,
+          -0.625
+        ],
+        [
+          1.23,
+          1.55,
+          0.625
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/solar_array.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.375,
+          0.0,
+          -0.9
+        ],
+        [
+          1.375,
+          1.423,
+          0.9
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/distribution/water_meter.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.35,
+          0.03,
+          -0.14
+        ],
+        [
+          0.35,
+          0.293,
+          0.14
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/effects/bubble_column.glb",
+      "status": "pass",
+      "mesh_count": 12,
+      "bounds_m": [
+        [
+          -0.2549,
+          0.0883,
+          -0.247
+        ],
+        [
+          0.2167,
+          0.7181,
+          0.1984
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/effects/floc_particles.glb",
+      "status": "pass",
+      "mesh_count": 18,
+      "bounds_m": [
+        [
+          -0.5095,
+          0.2344,
+          -0.5222
+        ],
+        [
+          0.5925,
+          1.1852,
+          0.5013
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/effects/flow_indicators.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.1344,
+          0.0375,
+          -0.215
+        ],
+        [
+          0.1344,
+          0.0625,
+          2.0723
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/effects/spillway_water.glb",
+      "status": "pass",
+      "mesh_count": 10,
+      "bounds_m": [
+        [
+          -1.1,
+          0.0,
+          -1.01
+        ],
+        [
+          1.1,
+          0.085,
+          0.9
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/items/quest_marker.glb",
+      "status": "pass",
+      "mesh_count": 1,
+      "bounds_m": [
+        [
+          -0.064,
+          -0.034,
+          -0.064
+        ],
+        [
+          0.064,
+          0.43,
+          0.064
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/items/repair_wrench.glb",
+      "status": "pass",
+      "mesh_count": 2,
+      "bounds_m": [
+        [
+          -0.0806,
+          0.0,
+          -0.0809
+        ],
+        [
+          0.081,
+          0.31,
+          0.0809
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/items/sample_cooler.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.22,
+          0.0,
+          -0.16
+        ],
+        [
+          0.22,
+          0.419,
+          0.16
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/items/water_drop_coin.glb",
+      "status": "pass",
+      "mesh_count": 3,
+      "bounds_m": [
+        [
+          -0.12,
+          0.0,
+          -0.025
+        ],
+        [
+          0.12,
+          0.24,
+          0.042
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/items/water_passport.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.09,
+          0.0,
+          -0.0175
+        ],
+        [
+          0.09,
+          0.24,
+          0.041
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/items/water_scanner.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.11,
+          0.0,
+          -0.0425
+        ],
+        [
+          0.11,
+          0.37,
+          0.074
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/chlorine_colorimeter.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.155,
+          0.0,
+          -0.2
+        ],
+        [
+          0.155,
+          0.3,
+          0.2
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/conductivity_meter.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -0.155,
+          0.0,
+          -0.2
+        ],
+        [
+          0.256,
+          0.57,
+          0.2
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/incubator.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.375,
+          0.0,
+          -0.31
+        ],
+        [
+          0.375,
+          0.78,
+          0.393
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/jar_test_station.glb",
+      "status": "pass",
+      "mesh_count": 12,
+      "bounds_m": [
+        [
+          -0.7,
+          0.0,
+          -0.26
+        ],
+        [
+          0.7,
+          0.6708,
+          0.26
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/lab_bench.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -1.1,
+          0.0,
+          -0.425
+        ],
+        [
+          1.1,
+          0.9,
+          0.478
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/lab_cabinet.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.55,
+          0.0,
+          -0.235
+        ],
+        [
+          0.55,
+          2.1,
+          0.316
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/lab_glassware.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.31,
+          0.0,
+          -0.09
+        ],
+        [
+          0.285,
+          0.35,
+          0.09
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/lab_room_shell.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -3.675,
+          0.0,
+          -3.075
+        ],
+        [
+          3.675,
+          3.49,
+          3.08
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/lab_sink.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.75,
+          0.0,
+          -0.375
+        ],
+        [
+          0.75,
+          1.305,
+          0.428
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/microscope.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.185,
+          0.0,
+          -0.19
+        ],
+        [
+          0.185,
+          0.6503,
+          0.19
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/ph_meter.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -0.155,
+          0.0,
+          -0.2
+        ],
+        [
+          0.256,
+          0.57,
+          0.2
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/sample_rack.glb",
+      "status": "pass",
+      "mesh_count": 4,
+      "bounds_m": [
+        [
+          -0.31,
+          0.0,
+          -0.11
+        ],
+        [
+          0.31,
+          0.28,
+          0.11
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/laboratory/turbidity_meter.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -0.2,
+          0.0,
+          -0.18
+        ],
+        [
+          0.2,
+          0.36,
+          0.18
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/chemical_dosing_skid.glb",
+      "status": "pass",
+      "mesh_count": 11,
+      "bounds_m": [
+        [
+          -1.85,
+          0.0,
+          -1.25
+        ],
+        [
+          1.85,
+          1.94,
+          1.27
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/circular_clarifier.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -4.35,
+          0.0,
+          -4.35
+        ],
+        [
+          4.35,
+          2.54,
+          4.35
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/treatment/control_console.glb",
+      "status": "pass",
+      "mesh_count": 8,
+      "bounds_m": [
+        [
+          -0.7,
+          0.0,
+          -0.375
+        ],
+        [
+          0.7,
+          1.355,
+          0.48
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/disinfection_contact_basin.glb",
+      "status": "pass",
+      "mesh_count": 6,
+      "bounds_m": [
+        [
+          -3.3,
+          0.0,
+          -1.925
+        ],
+        [
+          3.3,
+          1.43,
+          1.925
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/filter_basin.glb",
+      "status": "pass",
+      "mesh_count": 6,
+      "bounds_m": [
+        [
+          -2.475,
+          0.0,
+          -1.825
+        ],
+        [
+          2.475,
+          2.7266,
+          2.35
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/filter_cutaway.glb",
+      "status": "pass",
+      "mesh_count": 9,
+      "bounds_m": [
+        [
+          -1.4,
+          0.0,
+          -1.35
+        ],
+        [
+          1.4,
+          2.27,
+          0.95
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/flocculation_basin.glb",
+      "status": "pass",
+      "mesh_count": 11,
+      "bounds_m": [
+        [
+          -2.925,
+          0.0,
+          -1.825
+        ],
+        [
+          2.925,
+          1.98,
+          1.825
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/treatment/rapid_mix_tank.glb",
+      "status": "pass",
+      "mesh_count": 7,
+      "bounds_m": [
+        [
+          -1.525,
+          0.0,
+          -1.525
+        ],
+        [
+          1.525,
+          2.2,
+          1.525
+        ]
+      ],
+      "animation_count": 1
+    },
+    {
+      "asset": "public/assets/treatment/raw_water_intake.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -2.5,
+          0.0,
+          -1.9
+        ],
+        [
+          2.5,
+          2.477,
+          1.9
+        ]
+      ],
+      "animation_count": 0
+    },
+    {
+      "asset": "public/assets/treatment/treatment_hall.glb",
+      "status": "pass",
+      "mesh_count": 5,
+      "bounds_m": [
+        [
+          -4.2368,
+          0.0,
+          -3.28
+        ],
+        [
+          4.2368,
+          5.5676,
+          3.355
+        ]
+      ],
+      "animation_count": 0
+    }
+  ]
+}

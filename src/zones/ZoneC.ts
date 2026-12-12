@@ -3,7 +3,7 @@ import { PLANT, WORLD_BOUNDS, ZONE_D_FENCE_X, ZONE_D_GATE, type Rect } from '../
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createForest, createGrass, addFence } from '../world/Props';
+import { createSign, createGrass, addFence } from '../world/Props';
 import type { WaterLook } from '../world/WaterShader';
 import { building, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
@@ -12,6 +12,8 @@ import { wqTable } from './ZoneA';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 import { bus } from '../core/EventBus';
 import { mulberry32 } from '../core/math';
+import { buildProcessGallery } from './zoneCGallery';
+import { tropicalForest } from './zoneAEnv';
 
 const WATER_Y = 1.25; // ระดับน้ำในถังทั่วไป
 const WALL_H = 1.5;
@@ -509,6 +511,12 @@ export function buildZoneC(ctx: ZoneContext) {
   });
   signs.push(createSign(sb, 'Zone D: ห้องปฏิบัติการ', 'เปิดเมื่อสำเร็จภารกิจ Germ Defender', dx - 3, h(dx - 3, 38.5), 38.5, -0.5, { bg: '#00838f', w: 3.8 }));
 
+  /* ---------- V2: ลานจำลองกระบวนการผลิตน้ำ (Asset Pack V2) ---------- */
+  const env = new THREE.Group();
+  env.name = 'zoneC_glb';
+  scene.add(env);
+  buildProcessGallery(ctx, sb, env);
+
   const d = preset.treeDensity;
   // หอถังเก็บน้ำของโรงงาน (วางเมื่อพื้นที่ว่างเท่านั้น)
   if (!col.collides(228, 52, terrainHeight(228, 52), 2, 3.2)) { waterTower(ctx, sb, 228, 52, 0.6, 12); KEEP_CLEAR.push({ x0: 222, x1: 234, z0: 46, z1: 58 }); }
@@ -519,7 +527,8 @@ export function buildZoneC(ctx: ZoneContext) {
     { x0: 150, x1: 236, z0: 40, z1: 72 }, { x0: 124, x1: 150, z0: 56, z1: 72 },
   ];
   const trees = areas.flatMap((a, i) => scatterTrees(col, 51 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 70 * d), 0.4, 0.25));
-  scene.add(createForest(trees));
+  // V2: ต้นไม้ใบกว้างเขตร้อน (Asset Pack V1) แทนต้นกรวยเดิม
+  tropicalForest(env, trees);
   const grass = areas.flatMap((a, i) => scatterSimple(61 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 12 * preset.grass)));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.2 }))));
 

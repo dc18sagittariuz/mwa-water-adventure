@@ -1,0 +1,1228 @@
+{
+  "treatment": {
+    "raw_water_intake": {
+      "file": "raw_water_intake.glb",
+      "bytes": 105660,
+      "triangles": 4016,
+      "animations": [],
+      "description": "Raw-water intake and screen",
+      "notes": "Fictional educational exhibit",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.5,
+          0.0,
+          -1.9
+        ],
+        [
+          2.5,
+          2.477,
+          1.9
+        ]
+      ]
+    },
+    "chemical_dosing_skid": {
+      "file": "chemical_dosing_skid.glb",
+      "bytes": 164464,
+      "triangles": 6304,
+      "animations": [],
+      "description": "Chemical dosing demonstration skid",
+      "notes": "No operational doses or controls",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.85,
+          0.0,
+          -1.25
+        ],
+        [
+          1.85,
+          1.94,
+          1.27
+        ]
+      ]
+    },
+    "rapid_mix_tank": {
+      "file": "rapid_mix_tank.glb",
+      "bytes": 15348,
+      "triangles": 360,
+      "animations": [
+        "Mix"
+      ],
+      "description": "Rapid mixing tank",
+      "notes": "Mix clip; educational geometry, opaque water",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.525,
+          0.0,
+          -1.525
+        ],
+        [
+          1.525,
+          2.2,
+          1.525
+        ]
+      ]
+    },
+    "flocculation_basin": {
+      "file": "flocculation_basin.glb",
+      "bytes": 30268,
+      "triangles": 816,
+      "animations": [
+        "Flocculate"
+      ],
+      "description": "Three-cell flocculation basin",
+      "notes": "Animated paddles",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.925,
+          0.0,
+          -1.825
+        ],
+        [
+          2.925,
+          1.98,
+          1.825
+        ]
+      ]
+    },
+    "circular_clarifier": {
+      "file": "circular_clarifier.glb",
+      "bytes": 78724,
+      "triangles": 2984,
+      "animations": [
+        "Scrape"
+      ],
+      "description": "Circular sedimentation clarifier",
+      "notes": "Animated bridge; visual-only; keep separate perimeter colliders",
+      "collider": "custom perimeter",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -4.35,
+          0.0,
+          -4.35
+        ],
+        [
+          4.35,
+          2.54,
+          4.35
+        ]
+      ]
+    },
+    "filter_basin": {
+      "file": "filter_basin.glb",
+      "bytes": 57780,
+      "triangles": 2088,
+      "animations": [],
+      "description": "Rapid gravity filter basin",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.475,
+          0.0,
+          -1.825
+        ],
+        [
+          2.475,
+          2.7266,
+          2.35
+        ]
+      ]
+    },
+    "filter_cutaway": {
+      "file": "filter_cutaway.glb",
+      "bytes": 316484,
+      "triangles": 12668,
+      "animations": [],
+      "description": "Dual-media filter cutaway",
+      "notes": "Illustrative layer arrangement; not a universal filter design",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.4,
+          0.0,
+          -1.35
+        ],
+        [
+          1.4,
+          2.27,
+          0.95
+        ]
+      ]
+    },
+    "disinfection_contact_basin": {
+      "file": "disinfection_contact_basin.glb",
+      "bytes": 50060,
+      "triangles": 1780,
+      "animations": [],
+      "description": "Baffled disinfection contact basin",
+      "notes": "Conceptual contact time exhibit, no dosing values",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -3.3,
+          0.0,
+          -1.925
+        ],
+        [
+          3.3,
+          1.43,
+          1.925
+        ]
+      ]
+    },
+    "control_console": {
+      "file": "control_console.glb",
+      "bytes": 28068,
+      "triangles": 884,
+      "animations": [],
+      "description": "Educational control console",
+      "notes": "Screen is decorative, not a working real control system",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.7,
+          0.0,
+          -0.375
+        ],
+        [
+          0.7,
+          1.355,
+          0.48
+        ]
+      ]
+    },
+    "treatment_hall": {
+      "file": "treatment_hall.glb",
+      "bytes": 14624,
+      "triangles": 408,
+      "animations": [],
+      "description": "Open-front treatment building",
+      "notes": "Place equipment separately; floor and wall colliders only",
+      "collider": "custom walls/floor",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -4.2368,
+          0.0,
+          -3.28
+        ],
+        [
+          4.2368,
+          5.5676,
+          3.355
+        ]
+      ]
+    }
+  },
+  "laboratory": {
+    "lab_room_shell": {
+      "file": "lab_room_shell.glb",
+      "bytes": 12476,
+      "triangles": 252,
+      "animations": [],
+      "description": "Walkable laboratory room module",
+      "notes": "Open front and top for camera; window panels are decorative",
+      "collider": "custom walls/floor",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -3.675,
+          0.0,
+          -3.075
+        ],
+        [
+          3.675,
+          3.49,
+          3.08
+        ]
+      ]
+    },
+    "lab_bench": {
+      "file": "lab_bench.glb",
+      "bytes": 6196,
+      "triangles": 112,
+      "animations": [],
+      "description": "Laboratory workbench",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.1,
+          0.0,
+          -0.425
+        ],
+        [
+          1.1,
+          0.9,
+          0.478
+        ]
+      ]
+    },
+    "lab_sink": {
+      "file": "lab_sink.glb",
+      "bytes": 12348,
+      "triangles": 328,
+      "animations": [],
+      "description": "Lab sink and faucet",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.75,
+          0.0,
+          -0.375
+        ],
+        [
+          0.75,
+          1.305,
+          0.428
+        ]
+      ]
+    },
+    "jar_test_station": {
+      "file": "jar_test_station.glb",
+      "bytes": 76444,
+      "triangles": 2728,
+      "animations": [],
+      "description": "Six-beaker jar test apparatus",
+      "notes": "Opaque stylized glass; no operating values",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.7,
+          0.0,
+          -0.26
+        ],
+        [
+          0.7,
+          0.6708,
+          0.26
+        ]
+      ]
+    },
+    "turbidity_meter": {
+      "file": "turbidity_meter.glb",
+      "bytes": 21500,
+      "triangles": 716,
+      "animations": [],
+      "description": "Benchtop turbidity meter",
+      "notes": "Decorative display",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.2,
+          0.0,
+          -0.18
+        ],
+        [
+          0.2,
+          0.36,
+          0.18
+        ]
+      ]
+    },
+    "ph_meter": {
+      "file": "ph_meter.glb",
+      "bytes": 32564,
+      "triangles": 1104,
+      "animations": [],
+      "description": "pH meter",
+      "notes": "Decorative display; not an actual instrument",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.155,
+          0.0,
+          -0.2
+        ],
+        [
+          0.256,
+          0.57,
+          0.2
+        ]
+      ]
+    },
+    "conductivity_meter": {
+      "file": "conductivity_meter.glb",
+      "bytes": 32584,
+      "triangles": 1104,
+      "animations": [],
+      "description": "Conductivity meter",
+      "notes": "Decorative display; not an actual instrument",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.155,
+          0.0,
+          -0.2
+        ],
+        [
+          0.256,
+          0.57,
+          0.2
+        ]
+      ]
+    },
+    "chlorine_colorimeter": {
+      "file": "chlorine_colorimeter.glb",
+      "bytes": 26648,
+      "triangles": 924,
+      "animations": [],
+      "description": "Chlorine colorimeter",
+      "notes": "Decorative display; not an actual instrument",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.155,
+          0.0,
+          -0.2
+        ],
+        [
+          0.155,
+          0.3,
+          0.2
+        ]
+      ]
+    },
+    "microscope": {
+      "file": "microscope.glb",
+      "bytes": 24080,
+      "triangles": 852,
+      "animations": [],
+      "description": "Microscope",
+      "notes": "Stylized laboratory prop",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.185,
+          0.0,
+          -0.19
+        ],
+        [
+          0.185,
+          0.6503,
+          0.19
+        ]
+      ]
+    },
+    "incubator": {
+      "file": "incubator.glb",
+      "bytes": 11960,
+      "triangles": 324,
+      "animations": [],
+      "description": "Microbiology incubator",
+      "notes": "Closed, decorative prop",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.375,
+          0.0,
+          -0.31
+        ],
+        [
+          0.375,
+          0.78,
+          0.393
+        ]
+      ]
+    },
+    "sample_rack": {
+      "file": "sample_rack.glb",
+      "bytes": 48300,
+      "triangles": 1832,
+      "animations": [],
+      "description": "Water sample bottle rack",
+      "notes": "",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.31,
+          0.0,
+          -0.11
+        ],
+        [
+          0.31,
+          0.28,
+          0.11
+        ]
+      ]
+    },
+    "lab_glassware": {
+      "file": "lab_glassware.glb",
+      "bytes": 24644,
+      "triangles": 876,
+      "animations": [],
+      "description": "Beaker set",
+      "notes": "Opaque stylized glass",
+      "collider": "tabletop",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.31,
+          0.0,
+          -0.09
+        ],
+        [
+          0.285,
+          0.35,
+          0.09
+        ]
+      ]
+    },
+    "lab_cabinet": {
+      "file": "lab_cabinet.glb",
+      "bytes": 11232,
+      "triangles": 316,
+      "animations": [],
+      "description": "Laboratory storage cabinet",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.55,
+          0.0,
+          -0.235
+        ],
+        [
+          0.55,
+          2.1,
+          0.316
+        ]
+      ]
+    }
+  },
+  "distribution": {
+    "clear_water_reservoir": {
+      "file": "clear_water_reservoir.glb",
+      "bytes": 55980,
+      "triangles": 2060,
+      "animations": [],
+      "description": "Covered clear-water storage tank",
+      "notes": "Covered, not intended to be entered",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -3.3,
+          0.0,
+          -2.8
+        ],
+        [
+          3.3,
+          3.4866,
+          3.15
+        ]
+      ]
+    },
+    "distribution_pump_hall": {
+      "file": "distribution_pump_hall.glb",
+      "bytes": 13948,
+      "triangles": 384,
+      "animations": [],
+      "description": "Distribution pump hall shell",
+      "notes": "Place pumps inside separately",
+      "collider": "custom walls/floor",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -3.9866,
+          0.0,
+          -2.98
+        ],
+        [
+          3.9866,
+          5.1777,
+          3.0325
+        ]
+      ]
+    },
+    "pump_motor_skid": {
+      "file": "pump_motor_skid.glb",
+      "bytes": 129688,
+      "triangles": 5120,
+      "animations": [],
+      "description": "Centrifugal pump and motor skid",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.125,
+          0.0,
+          -0.625
+        ],
+        [
+          1.23,
+          1.55,
+          0.625
+        ]
+      ]
+    },
+    "pipe_straight": {
+      "file": "pipe_straight.glb",
+      "bytes": 22640,
+      "triangles": 800,
+      "animations": [],
+      "description": "Straight pipe module",
+      "notes": "2 m long, connector center y=0.22, ends z=±1",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.234,
+          -0.014,
+          -1.0
+        ],
+        [
+          0.234,
+          0.454,
+          1.0
+        ]
+      ]
+    },
+    "pipe_elbow": {
+      "file": "pipe_elbow.glb",
+      "bytes": 110408,
+      "triangles": 4400,
+      "animations": [],
+      "description": "90-degree pipe elbow",
+      "notes": "Ends (0,.22,.8) and (.8,.22,0)",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.23,
+          -0.01,
+          -0.23
+        ],
+        [
+          0.98,
+          0.45,
+          0.8904
+        ]
+      ]
+    },
+    "pipe_tee": {
+      "file": "pipe_tee.glb",
+      "bytes": 51412,
+      "triangles": 1960,
+      "animations": [],
+      "description": "Tee pipe module",
+      "notes": "Ends z=±1, x=1; connector y=.22",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.24,
+          -0.02,
+          -1.0
+        ],
+        [
+          1.0,
+          0.46,
+          1.0
+        ]
+      ]
+    },
+    "gate_valve": {
+      "file": "gate_valve.glb",
+      "bytes": 46820,
+      "triangles": 1736,
+      "animations": [
+        "Turn"
+      ],
+      "description": "Gate valve",
+      "notes": "Turn clip is visual only, no real operational state",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.29,
+          -0.06,
+          -0.6
+        ],
+        [
+          0.29,
+          0.89,
+          0.6
+        ]
+      ]
+    },
+    "pressure_gauge": {
+      "file": "pressure_gauge.glb",
+      "bytes": 17964,
+      "triangles": 584,
+      "animations": [],
+      "description": "Pressure gauge",
+      "notes": "No numeric scale; display only",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.15,
+          0.0,
+          -0.055
+        ],
+        [
+          0.15,
+          0.69,
+          0.092
+        ]
+      ]
+    },
+    "water_meter": {
+      "file": "water_meter.glb",
+      "bytes": 39452,
+      "triangles": 1428,
+      "animations": [],
+      "description": "Household water meter",
+      "notes": "Decorative meter face",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.35,
+          0.03,
+          -0.14
+        ],
+        [
+          0.35,
+          0.293,
+          0.14
+        ]
+      ]
+    },
+    "solar_array": {
+      "file": "solar_array.glb",
+      "bytes": 21024,
+      "triangles": 664,
+      "animations": [],
+      "description": "Solar panel array",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.375,
+          0.0,
+          -0.9
+        ],
+        [
+          1.375,
+          1.423,
+          0.9
+        ]
+      ]
+    },
+    "pipeline_cutaway": {
+      "file": "pipeline_cutaway.glb",
+      "bytes": 66060,
+      "triangles": 2460,
+      "animations": [],
+      "description": "Underground distribution pipe cutaway",
+      "notes": "Display model, not actual network plan",
+      "collider": "custom perimeter",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.15,
+          0.0,
+          -1.25
+        ],
+        [
+          2.15,
+          1.1,
+          1.25
+        ]
+      ]
+    }
+  },
+  "community": {
+    "house_blue": {
+      "file": "house_blue.glb",
+      "bytes": 70092,
+      "triangles": 2516,
+      "animations": [],
+      "description": "Residential house exterior",
+      "notes": "Closed decorative exterior; use kitchen module for interior",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.6377,
+          0.0,
+          -2.48
+        ],
+        [
+          2.6377,
+          3.7473,
+          3.35
+        ]
+      ]
+    },
+    "house_warm": {
+      "file": "house_warm.glb",
+      "bytes": 70844,
+      "triangles": 2516,
+      "animations": [],
+      "description": "Residential house exterior",
+      "notes": "Closed decorative exterior; use kitchen module for interior",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.6377,
+          0.0,
+          -2.48
+        ],
+        [
+          2.6377,
+          3.7473,
+          3.35
+        ]
+      ]
+    },
+    "school": {
+      "file": "school.glb",
+      "bytes": 23620,
+      "triangles": 668,
+      "animations": [],
+      "description": "Community school",
+      "notes": "Blank sign for localization",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -4.2353,
+          0.0,
+          -3.03
+        ],
+        [
+          4.2353,
+          5.048,
+          3.95
+        ]
+      ]
+    },
+    "clinic": {
+      "file": "clinic.glb",
+      "bytes": 23580,
+      "triangles": 668,
+      "animations": [],
+      "description": "Community clinic exterior",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -3.1371,
+          0.0,
+          -2.58
+        ],
+        [
+          3.1371,
+          4.2675,
+          2.61
+        ]
+      ]
+    },
+    "corner_shop": {
+      "file": "corner_shop.glb",
+      "bytes": 22508,
+      "triangles": 656,
+      "animations": [],
+      "description": "Neighborhood shop exterior",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.4899,
+          0.0,
+          -2.18
+        ],
+        [
+          2.4899,
+          4.0066,
+          2.795
+        ]
+      ]
+    },
+    "kitchen_room": {
+      "file": "kitchen_room.glb",
+      "bytes": 24776,
+      "triangles": 720,
+      "animations": [],
+      "description": "Walkable home kitchen with sink",
+      "notes": "Open-front room, interaction at sink (0,1.1,-1.4)",
+      "collider": "custom walls/floor",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -2.575,
+          0.0,
+          -2.175
+        ],
+        [
+          2.575,
+          3.0,
+          2.18
+        ]
+      ]
+    },
+    "drinking_water_station": {
+      "file": "drinking_water_station.glb",
+      "bytes": 23104,
+      "triangles": 764,
+      "animations": [],
+      "description": "Public drinking-water station",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.15,
+          0.0,
+          -0.775
+        ],
+        [
+          1.15,
+          2.395,
+          0.775
+        ]
+      ]
+    },
+    "community_garden": {
+      "file": "community_garden.glb",
+      "bytes": 93304,
+      "triangles": 3700,
+      "animations": [],
+      "description": "Community vegetable garden",
+      "notes": "",
+      "collider": "static",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.41,
+          0.0,
+          -0.85
+        ],
+        [
+          1.41,
+          0.57,
+          0.85
+        ]
+      ]
+    }
+  },
+  "items": {
+    "water_scanner": {
+      "file": "water_scanner.glb",
+      "bytes": 25020,
+      "triangles": 860,
+      "animations": [],
+      "description": "Portable water scanner",
+      "notes": "Fictional educational field meter; display blank",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.11,
+          0.0,
+          -0.0425
+        ],
+        [
+          0.11,
+          0.37,
+          0.074
+        ]
+      ]
+    },
+    "water_passport": {
+      "file": "water_passport.glb",
+      "bytes": 14836,
+      "triangles": 472,
+      "animations": [],
+      "description": "Water passport notebook",
+      "notes": "",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.09,
+          0.0,
+          -0.0175
+        ],
+        [
+          0.09,
+          0.24,
+          0.041
+        ]
+      ]
+    },
+    "sample_cooler": {
+      "file": "sample_cooler.glb",
+      "bytes": 18176,
+      "triangles": 640,
+      "animations": [],
+      "description": "Water sample cooler",
+      "notes": "",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.22,
+          0.0,
+          -0.16
+        ],
+        [
+          0.22,
+          0.419,
+          0.16
+        ]
+      ]
+    },
+    "repair_wrench": {
+      "file": "repair_wrench.glb",
+      "bytes": 16852,
+      "triangles": 620,
+      "animations": [],
+      "description": "Repair wrench",
+      "notes": "Stylized tool",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.0806,
+          0.0,
+          -0.0809
+        ],
+        [
+          0.081,
+          0.31,
+          0.0809
+        ]
+      ]
+    },
+    "water_drop_coin": {
+      "file": "water_drop_coin.glb",
+      "bytes": 21104,
+      "triangles": 768,
+      "animations": [],
+      "description": "Water Drop reward coin",
+      "notes": "",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.12,
+          0.0,
+          -0.025
+        ],
+        [
+          0.12,
+          0.24,
+          0.042
+        ]
+      ]
+    },
+    "quest_marker": {
+      "file": "quest_marker.glb",
+      "bytes": 13988,
+      "triangles": 512,
+      "animations": [
+        "Hover"
+      ],
+      "description": "Floating quest exclamation marker",
+      "notes": "Hover animation",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.064,
+          -0.034,
+          -0.064
+        ],
+        [
+          0.064,
+          0.43,
+          0.064
+        ]
+      ]
+    }
+  },
+  "effects": {
+    "flow_indicators": {
+      "file": "flow_indicators.glb",
+      "bytes": 8836,
+      "triangles": 144,
+      "animations": [
+        "Flow"
+      ],
+      "description": "Animated water-flow indicators",
+      "notes": "Loop contains reset; optional educational overlay",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.1344,
+          0.0375,
+          -0.215
+        ],
+        [
+          0.1344,
+          0.0625,
+          2.0723
+        ]
+      ]
+    },
+    "floc_particles": {
+      "file": "floc_particles.glb",
+      "bytes": 82316,
+      "triangles": 2520,
+      "animations": [
+        "Settle"
+      ],
+      "description": "Animated settling floc particles",
+      "notes": "Use in educational cutaway; replay/reset intentionally",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.5095,
+          0.2344,
+          -0.5222
+        ],
+        [
+          0.5925,
+          1.1852,
+          0.5013
+        ]
+      ]
+    },
+    "bubble_column": {
+      "file": "bubble_column.glb",
+      "bytes": 63200,
+      "triangles": 2016,
+      "animations": [
+        "Rise"
+      ],
+      "description": "Stylized rising bubble particles",
+      "notes": "Opaque particles, not a fluid simulation",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -0.2549,
+          0.0883,
+          -0.247
+        ],
+        [
+          0.2167,
+          0.7181,
+          0.1984
+        ]
+      ]
+    },
+    "spillway_water": {
+      "file": "spillway_water.glb",
+      "bytes": 48196,
+      "triangles": 1524,
+      "animations": [
+        "Spill"
+      ],
+      "description": "Animated spillway foam tile",
+      "notes": "Visual effect tile; rotate or scale to fit, not a waterfall simulation",
+      "collider": "none",
+      "front": "+Z",
+      "units": "m",
+      "bounds_m": [
+        [
+          -1.1,
+          0.0,
+          -1.01
+        ],
+        [
+          1.1,
+          0.085,
+          0.9
+        ]
+      ]
+    }
+  }
+}

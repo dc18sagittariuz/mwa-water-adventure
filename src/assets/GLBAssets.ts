@@ -175,3 +175,40 @@ export function placeInstances(parent: THREE.Object3D, path: string, list: Place
     return null;
   });
 }
+
+export interface AnimatedModel {
+  root: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  /** เล่นคลิป (loop หรือครั้งเดียว) ตั้งแต่ต้น */
+  play: (clip: string, once?: boolean) => void;
+  dispose: () => void;
+}
+
+/**
+ * วางโมเดลที่มี animation (เครื่องกวน สะพานกวาดตะกอน วาล์ว เอฟเฟกต์) 1 ชิ้น
+ * clone จากไฟล์ที่ cache ไว้ (geometry ใช้ร่วมกัน) และสร้าง AnimationMixer ของตัวเอง
+ */
+export function placeAnimated(parent: THREE.Object3D, path: string, p: Placement, autoplay?: string, opts: { castShadow?: boolean } = {}): Promise<AnimatedModel | null> {
+  return loadGLB(path).then((g) => {
+    const root = g.scene.clone(true);
+    root.position.set(p.x, p.y, p.z);
+    root.rotation.y = p.ry ?? 0;
+    const s = p.s ?? 1;
+    if (Array.isArray(s)) root.scale.set(s[0], s[1], s[2]); else root.scale.setScalar(s);
+    root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = opts.castShadow ?? true; m.receiveShadow = true; } });
+    root.name = `anim_${path.split('/').pop()}`;
+    parent.add(root);
+    const mixer = new THREE.AnimationMixer(root);
+    const play = (clip: string, once = false) => {
+      const c = g.animations.find((a) => a.name === clip);
+      if (!c) return;
+      mixer.stopAllAction();
+      const a = mixer.clipAction(c);
+      a.reset();
+      if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(THREE.LoopRepeat, Infinity);
+      a.play();
+    };
+    if (autoplay) play(autoplay);
+    return { root, mixer, play, dispose: () => { mixer.stopAllAction(); mixer.uncacheRoot(root); root.removeFromParent(); } };
+  }).catch((e) => { console.warn(`[assets] โหลด ${path} ไม่สำเร็จ`, e); return null; });
+}

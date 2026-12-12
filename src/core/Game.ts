@@ -124,6 +124,7 @@ export class Game {
       ui: {
         info: (title, html) => this.info(title, html),
         minigame: (id) => this.openMinigame(id),
+        practice: (id) => this.openMinigame(id, true),
         aqua: (text) => this.aqua.say(text),
         toast: (text, kind) => this.hud.toast(text, kind),
         ask: (title, html, q, onCorrect) => { this.input.releasePointer(); openAsk(title, html, q, (n) => this.audio.play(n as 'click'), onCorrect); },
@@ -360,11 +361,13 @@ export class Game {
     this.audio.play('ui');
   }
 
-  private openMinigame(id: MinigameId) {
+  private openMinigame(id: MinigameId, practice = false) {
     this.input.releasePointer();
     const sfx = (n: string) => this.audio.play(n as 'click');
     const hint = (txt: string) => this.hud.toast(`💡 ${txt}`);
     const done = (flag: string, aqua: string) => () => {
+      // โหมดฝึกซ้ำ: ไม่เปลี่ยนสถานะเกม ไม่นับเป็นภารกิจ และไม่ได้รางวัลซ้ำ
+      if (practice) { this.hud.toast('ฝึกซ้ำสำเร็จ! (โหมดฝึก ไม่ได้รับรางวัลซ้ำ)', 'success'); this.audio.play('success'); return; }
       this.state.setFlag(flag);
       bus.emit('minigame:complete', { id });
       this.aqua.say(aqua, 7);

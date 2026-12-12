@@ -36,6 +36,8 @@ export interface ZoneContext {
   ui: {
     info: (title: string, html: string) => void;
     minigame: (id: MinigameId) => void;
+    /** ฝึกเล่นมินิเกมซ้ำหลังทำภารกิจแล้ว (ไม่ตั้งค่า flag ไม่ส่งเหตุการณ์ภารกิจ ไม่ได้รางวัลซ้ำ) */
+    practice: (id: MinigameId) => void;
     aqua: (text: string) => void;
     toast: (text: string, kind?: 'info' | 'success' | 'warn') => void;
     /** เปิดหน้าต่างคำถามเลือกตอบ เรียก onCorrect เมื่อตอบถูก */
