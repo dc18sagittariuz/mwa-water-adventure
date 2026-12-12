@@ -4,6 +4,19 @@ import type { GameState } from '../core/GameState';
 import type { Inventory } from '../inventory/Inventory';
 import { bus } from '../core/EventBus';
 import { createGlowMarker } from './Props';
+import { loadStaticGeometry, vcMaterial } from '../assets/GLBAssets';
+
+/** V2: เปลี่ยนรูปทรงเป็นโมเดลจาก Asset Pack V2 เมื่อโหลดสำเร็จ (ถ้าไม่สำเร็จใช้รูปทรงเดิมต่อ) */
+function swapToGLB(old: THREE.Object3D, path: string, place: (m: THREE.Mesh) => void) {
+  loadStaticGeometry(path).then((geo) => {
+    if (!old.parent) return;
+    const m = new THREE.Mesh(geo, vcMaterial('soft'));
+    m.castShadow = true;
+    place(m);
+    old.parent.add(m);
+    old.visible = false;
+  }).catch(() => { /* ใช้รูปทรงเดิม */ });
+}
 
 type Kind = 'trash_bottle' | 'trash_can' | 'trash_bag' | 'drop' | 'tool';
 
@@ -53,13 +66,19 @@ export class CollectibleSystem {
       d.position.y = 1.0; g.add(d);
       const halo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 20), new THREE.MeshBasicMaterial({ color: '#b3e5fc' }));
       halo.position.y = 1.0; g.add(halo);
+      // เหรียญหยดน้ำ (GLB) แทนหยดน้ำเดิม
+      swapToGLB(d, 'assets/items/water_drop_coin.glb', (m) => { m.scale.setScalar(3.2); m.position.y = 1.0 - 0.12 * 3.2; });
       return g;
     }
     // วงแสงสีเหลืองใต้ขยะ ให้หาเจอง่าย
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.65, 20), new THREE.MeshBasicMaterial({ color: '#ffeb3b', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
-    const marker = createGlowMarker('#ffd600');
+    const marker = new THREE.Group();
+    const cone = createGlowMarker('#ffd600');
+    marker.add(cone);
     marker.position.y = 1.6; marker.name = 'marker'; g.add(marker);
+    // เครื่องหมายภารกิจ (GLB) แทนกรวยเดิม
+    swapToGLB(cone, 'assets/items/quest_marker.glb', (m) => { m.scale.setScalar(2.0); m.position.y = -0.4; m.castShadow = false; });
     return g;
   }
 

@@ -214,6 +214,8 @@ export function buildZoneE(ctx: ZoneContext) {
   sb.rbox(2.2, 0.5, 0.15, '#ffffff', L.x + 3.6, ly + 0.5, L.z, Math.PI / 2, 0.03);
   sb.box(0.15, 0.2, 2.2, '#e53935', L.x + 3.6, ly + 0.7, L.z);
   col.addBox(L.x - 2.2, -1, L.z - 1.4, L.x + 2.2, ly + 1.2, L.z + 1.4);
+  // V2: ประแจซ่อมท่อวางข้างหลุมซ่อม (ภาพประกอบ)
+  void placeInstances(env, 'assets/items/repair_wrench.glb', [{ x: L.x - 3.0, y: ly + 0.02, z: L.z - 1.9, ry: 0.8, s: 2.2 }], { castShadow: false });
   // วาล์วปิด-เปิดช่วงท่อที่ซ่อม (GLB): หมุนเมื่อซ่อมเสร็จ (ภาพประกอบเท่านั้น)
   valve({ x: L.x - 1.7, y: ly + 0.05 - 0.22 * 1.3, z: L.z, ry: Math.PI / 2, s: 1.3 }, () => state.flag('leak_fixed'));
   signs.push(createSign(sb, '⚠ งานซ่อมท่อ', 'ขออภัยในความไม่สะดวก', L.x - 3.8, ly, L.z - 2.4, 0, { w: 2.6, h: 1.0, postH: 0.9, bg: '#ef6c00' }));
