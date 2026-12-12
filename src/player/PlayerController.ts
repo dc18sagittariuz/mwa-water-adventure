@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CharacterModel, type AnimState } from './CharacterModel';
+import { Character } from '../characters/Character';
+import { CHARACTER_CONFIGS, type AnimName, type OneShot } from '../characters/CharacterConfig';
 import type { CollisionWorld } from '../physics/Collision';
 import type { Input } from '../core/Input';
 import { WORLD_BOUNDS } from '../config/worldLayout';
@@ -9,16 +10,19 @@ import { clamp, damp, dampAngle } from '../core/math';
  * ระบบควบคุมตัวละคร: เดิน วิ่ง กระโดด แรงโน้มถ่วง ตรวจพื้น และป้องกันการทะลุ
  */
 export class PlayerController {
-  model: CharacterModel;
+  /** โมเดลที่มองเห็น (แยกจาก collider/controller) */
+  character: Character;
   pos = new THREE.Vector3();
   vel = new THREE.Vector3();
   facing = 0;
   grounded = true;
-  state: AnimState = 'idle';
-  readonly radius = 0.42;
-  readonly height = 2.2;
-  walkSpeed = 5;
-  runSpeed = 9;
+  state: AnimName = 'idle';
+  readonly radius: number;
+  readonly height: number;
+  walkSpeed: number;
+  runSpeed: number;
+  private turnRate = 0;
+  private wantFacing: number | null = null;
   jumpSpeed = 9;
   gravity = 26;
   private stepDist = 0;
@@ -29,20 +33,28 @@ export class PlayerController {
   onFell?: () => void;
 
   constructor(scene: THREE.Scene, private col: CollisionWorld, private input: Input) {
-    this.model = new CharacterModel({ skin: '#f3c99b', shirt: '#29b6f6', pants: '#1a3a6b', hat: 'helmet', hatColor: '#ffffff', accent: undefined });
-    // โลโก้หยดน้ำบนหมวก (ตกแต่ง)
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshStandardMaterial({ color: '#1e88e5' }));
-    dot.position.set(0, 0.68, 0.36);
-    this.model.head.add(dot);
-    scene.add(this.model.root);
+    const cfg = CHARACTER_CONFIGS.player;
+    this.radius = cfg.collider.radius;
+    this.height = cfg.collider.height;
+    this.walkSpeed = cfg.walkSpeed;
+    this.runSpeed = cfg.runSpeed;
+    this.character = new Character(cfg);
+    scene.add(this.character.root);
   }
+
+  /** เล่นท่าครั้งเดียว (หยิบของ ตรวจตัวอย่าง ดีใจ กดปุ่ม โบกมือ) */
+  play(a: OneShot) { this.character.play(a); }
+
+  /** หันตัวไปทางจุดหนึ่งแบบนุ่มนวล (ตอนเริ่มคุยกับ NPC) */
+  faceTowards(x: number, z: number) { this.wantFacing = Math.atan2(x - this.pos.x, z - this.pos.z); }
 
   teleport(x: number, z: number, yaw?: number) {
     this.pos.set(x, this.col.groundHeight(x, z, 50), z);
     this.vel.set(0, 0, 0);
     if (yaw !== undefined) this.facing = yaw;
-    this.model.root.position.copy(this.pos);
-    this.model.root.rotation.y = this.facing;
+    this.wantFacing = null;
+    this.character.root.position.copy(this.pos);
+    this.character.root.rotation.y = this.facing;
   }
 
   private blocked(x: number, z: number) {
@@ -67,10 +79,23 @@ export class PlayerController {
     const ml = Math.hypot(mx, mz);
     if (ml > 0.001) { mx /= ml; mz /= ml; }
     const speed = (running ? this.runSpeed : this.walkSpeed) * mag;
-    const accel = this.grounded ? 14 : 4;
+    // เร่ง/ชะลอแบบนุ่มนวล: ออกตัวเร็วกว่าหยุดเล็กน้อย ในอากาศควบคุมได้น้อยลง
+    const curSpeed = Math.hypot(this.vel.x, this.vel.z);
+    const accel = !this.grounded ? 3.5 : speed > curSpeed ? 9 : 11;
     this.vel.x = damp(this.vel.x, mx * speed, accel, dt);
     this.vel.z = damp(this.vel.z, mz * speed, accel, dt);
-    if (ml > 0.001 && mag > 0.1) this.facing = dampAngle(this.facing, Math.atan2(mx, mz), 12, dt);
+    const prevFacing = this.facing;
+    if (ml > 0.001 && mag > 0.1) {
+      this.wantFacing = null;
+      // หมุนตัวเร็วเมื่อเดินช้า และนุ่มขึ้นเมื่อวิ่งเร็ว
+      this.facing = dampAngle(this.facing, Math.atan2(mx, mz), curSpeed > 6 ? 8 : 11, dt);
+    } else if (this.wantFacing !== null) {
+      this.facing = dampAngle(this.facing, this.wantFacing, 7, dt);
+    }
+    let dF = this.facing - prevFacing;
+    while (dF > Math.PI) dF -= Math.PI * 2;
+    while (dF < -Math.PI) dF += Math.PI * 2;
+    this.turnRate = damp(this.turnRate, dF / Math.max(dt, 1e-3), 12, dt);
 
     // เคลื่อนที่แนวราบทีละแกน (เลื่อนไถลตามผนังได้)
     const startBlocked = this.blocked(this.pos.x, this.pos.z);
@@ -116,20 +141,18 @@ export class PlayerController {
     // ตกน้ำหรือหลุดแผนที่ → กลับ Checkpoint อย่างนุ่มนวล
     if (this.pos.y < -1.4) this.onFell?.();
 
-    // animation
+    // animation (state machine อยู่ใน Character)
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (!this.grounded && this.airTime > 0.08) this.state = this.vel.y > 0 ? 'jump' : 'fall';
-    else if (hs > 6.5) this.state = 'run';
-    else if (hs > 0.6) this.state = 'walk';
-    else this.state = 'idle';
-    this.model.animate(this.state, dt, hs);
-    this.model.root.position.copy(this.pos);
-    this.model.root.rotation.y = this.facing;
+    this.character.root.position.copy(this.pos);
+    this.character.root.rotation.y = this.facing;
+    this.character.update(dt, { speed: hs, vy: this.vel.y, grounded: this.grounded, turnRate: this.turnRate, groundGap: this.pos.y - ground });
+    this.state = this.character.state;
 
     if (this.grounded && hs > 0.6) {
       this.stepDist += hs * dt;
-      const every = this.state === 'run' ? 1.6 : 1.25;
-      if (this.stepDist > every) { this.stepDist = 0; this.onFootstep?.(this.state === 'run'); }
+      // จังหวะเสียงเท้าตรงกับรอบก้าว (stride/2)
+      const every = hs <= 5 ? (0.9 + 0.14 * hs) / 2 : (1.6 + 0.3 * Math.min(4, hs - 5)) / 2;
+      if (this.stepDist > every) { this.stepDist = 0; this.onFootstep?.(hs > 6.5); }
     }
   }
 }

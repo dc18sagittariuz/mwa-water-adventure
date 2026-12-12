@@ -125,6 +125,7 @@ export class MainMenu {
       }),
       button(`❓ ${t('menu.howto')}`, 'white', () => openHowToPlay()),
       button(`⚙️ ${t('menu.settings')}`, 'white', () => this.onSettings?.()),
+      button(`🧑‍🔧 ${t('menu.characters')}`, 'white', () => { window.location.href = './preview.html'; }),
     );
     card.appendChild(btns);
     const lang = el('div', 'menu-foot');

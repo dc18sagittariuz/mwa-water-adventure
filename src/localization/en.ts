@@ -5,6 +5,7 @@ export const en: Partial<Record<I18nKey, string>> = {
   'menu.new': 'New Game',
   'menu.continue': 'Continue',
   'menu.howto': 'How to Play',
+  'menu.characters': 'Characters',
   'menu.settings': 'Settings',
   'menu.language': 'Language',
   'menu.phase': 'Prototype Phase 1: Zones A–B, Quests 1–3',

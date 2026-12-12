@@ -1,0 +1,144 @@
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { AnimName, CharacterConfig } from './CharacterConfig';
+import type { AnimBackend } from './AnimationStateMachine';
+
+/**
+ * ตัวละครจากไฟล์ GLB (SkinnedMesh + AnimationMixer)
+ * - โหลดไฟล์ครั้งเดียวต่อ path แล้ว clone ด้วย SkeletonUtils.clone ให้แต่ละตัว
+ * - map ชื่อท่าในเกม → ชื่อคลิปใน GLB ผ่าน config.clips
+ * - crossfade ด้วย AnimationAction.crossFadeTo / fadeIn / fadeOut
+ * - ลบ root motion แนวราบออก (ให้เป็นแอนิเมชันอยู่กับที่) เพื่อให้ Controller เป็นผู้ขยับตัวละคร
+ */
+
+const loader = new GLTFLoader();
+const cache = new Map<string, Promise<GLTF>>();
+
+export function loadGLTF(url: string) {
+  let p = cache.get(url);
+  if (!p) { p = loader.loadAsync(url); cache.set(url, p); }
+  return p;
+}
+
+/** ท่าสำรองเมื่อไฟล์ไม่มีคลิปนั้น */
+const FALLBACK: Partial<Record<AnimName, AnimName[]>> = {
+  run: ['walk', 'idle'], walk: ['idle'], turn: ['walk', 'idle'],
+  jumpStart: ['jumpLoop', 'idle'], jumpLoop: ['jumpStart', 'idle'], land: ['idle'],
+  talk: ['idle'], wave: ['interact', 'idle'], pickup: ['interact', 'idle'], inspect: ['interact', 'idle'],
+  celebrate: ['wave', 'idle'], interact: ['idle'],
+};
+const LOOPING: AnimName[] = ['idle', 'walk', 'run', 'jumpLoop', 'turn', 'talk'];
+
+export class GLBCharacter implements AnimBackend {
+  object: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  private actions = new Map<AnimName, THREE.AnimationAction>();
+  private current: THREE.AnimationAction | null = null;
+  private currentName: AnimName = 'idle';
+  private head: THREE.Object3D | null = null;
+  private blinkMesh: THREE.Mesh | null = null;
+  private blinkIndex = -1;
+  private blinkT = 3; private blink = 0;
+  private yaw = 0; private pitch = 0;
+
+  constructor(gltf: GLTF, private cfg: CharacterConfig) {
+    const model = SkeletonUtils.clone(gltf.scene);
+    model.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true; m.receiveShadow = true;
+        // SkinnedMesh: ป้องกันหายตอนอยู่ขอบจอจาก bounding ที่คำนวณจากท่ายืน
+        if ((m as THREE.SkinnedMesh).isSkinnedMesh) m.frustumCulled = false;
+        const dict = m.morphTargetDictionary;
+        if (dict && cfg.blinkMorph && dict[cfg.blinkMorph] !== undefined) { this.blinkMesh = m; this.blinkIndex = dict[cfg.blinkMorph]; }
+      }
+    });
+    const wrap = new THREE.Group();
+    wrap.name = `glb-${cfg.id}`;
+    model.scale.setScalar(cfg.scale);
+    model.rotation.set(...cfg.rotation);
+    model.position.set(...cfg.offset);
+    wrap.add(model);
+    this.object = wrap;
+    if (cfg.headBone) this.head = model.getObjectByName(cfg.headBone) ?? null;
+
+    this.mixer = new THREE.AnimationMixer(model);
+    const byName = new Map(gltf.animations.map((c) => [c.name, c]));
+    for (const [name, clipName] of Object.entries(cfg.clips) as [AnimName, string][]) {
+      const clip = byName.get(clipName);
+      if (!clip) continue;
+      const c = this.inPlace(clip);
+      const a = this.mixer.clipAction(c);
+      if (!LOOPING.includes(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      this.actions.set(name, a);
+    }
+  }
+
+  /** ลบการเคลื่อนที่แนวราบของกระดูกราก (in-place animation) */
+  private inPlace(clip: THREE.AnimationClip) {
+    const root = this.cfg.rootBone;
+    if (!root) return clip;
+    const c = clip.clone();
+    for (const t of c.tracks) {
+      if (t.name === `${root}.position` && t instanceof THREE.VectorKeyframeTrack) {
+        const v = t.values;
+        const x0 = v[0], z0 = v[2];
+        for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; }
+      }
+    }
+    return c;
+  }
+
+  /** ชื่อคลิปที่มีจริงในไฟล์ */
+  get availableClips() { return [...this.actions.keys()]; }
+
+  private resolve(name: AnimName): AnimName | null {
+    if (this.actions.has(name)) return name;
+    for (const f of FALLBACK[name] ?? []) if (this.actions.has(f)) return f;
+    return this.actions.size ? [...this.actions.keys()][0] : null;
+  }
+
+  duration(name: AnimName) {
+    const n = this.resolve(name);
+    const a = n ? this.actions.get(n) : null;
+    return a ? a.getClip().duration / Math.max(0.01, a.getEffectiveTimeScale() || 1) : 1;
+  }
+
+  fadeTo(name: AnimName, duration: number) {
+    const n = this.resolve(name);
+    if (!n) return;
+    const next = this.actions.get(n)!;
+    this.currentName = name;
+    if (next === this.current && LOOPING.includes(n)) return;
+    next.reset();
+    next.enabled = true;
+    next.setEffectiveWeight(1);
+    next.play();
+    if (this.current && duration > 0) this.current.crossFadeTo(next, duration, false);
+    else if (this.current) this.current.stop();
+    this.current = next;
+  }
+
+  update(dt: number, speed: number, look: { yaw: number; pitch: number } | null) {
+    // ปรับความเร็วคลิปให้ตรงกับความเร็วเคลื่อนที่ (เท้าไม่ไถล)
+    const walk = this.actions.get('walk'), run = this.actions.get('run');
+    if (walk) walk.timeScale = this.currentName === 'walk' ? Math.max(0.5, speed / this.cfg.clipSpeeds.walk) : 1;
+    if (run) run.timeScale = this.currentName === 'run' ? Math.max(0.6, speed / this.cfg.clipSpeeds.run) : 1;
+    this.mixer.update(dt);
+    // หันศีรษะมองเป้าหมาย (เพิ่มหลังจาก mixer)
+    const k = 1 - Math.exp(-dt * 5);
+    this.yaw += ((look ? Math.max(-1, Math.min(1, look.yaw)) : 0) - this.yaw) * k;
+    this.pitch += ((look ? Math.max(-0.35, Math.min(0.4, look.pitch)) : 0) - this.pitch) * k;
+    if (this.head) { this.head.rotateY(this.yaw * 0.7); this.head.rotateX(this.pitch); }
+    // กะพริบตาด้วย morph target (ถ้ามี)
+    if (this.blinkMesh && this.blinkMesh.morphTargetInfluences) {
+      this.blinkT -= dt;
+      if (this.blinkT <= 0) { this.blink = 0.14; this.blinkT = 2 + Math.random() * 3.5; }
+      this.blink = Math.max(0, this.blink - dt);
+      this.blinkMesh.morphTargetInfluences[this.blinkIndex] = this.blink > 0 ? 1 - Math.abs(this.blink / 0.07 - 1) : 0;
+    }
+  }
+
+  dispose() { this.mixer.stopAllAction(); }
+}

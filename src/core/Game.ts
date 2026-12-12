@@ -13,6 +13,7 @@ import { Inventory } from '../inventory/Inventory';
 import { QuestManager } from '../quests/QuestManager';
 import { NPCManager } from '../npc/NPCManager';
 import { Aqua } from '../npc/Aqua';
+import { loadCharacterManifest } from '../characters/Character';
 import { PlayerController } from '../player/PlayerController';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import { CollectibleSystem } from '../world/Collectibles';
@@ -127,6 +128,7 @@ export class Game {
     loading.progress(0.65, 'กำลังสร้างตัวละครและ NPC...');
     await nextFrame();
 
+    await loadCharacterManifest();
     this.player = new PlayerController(scene, this.col, this.input);
     this.cam = new ThirdPersonCamera(this.world.camera, this.col);
     this.aqua = new Aqua(scene);
@@ -137,7 +139,7 @@ export class Game {
     this.player.onFell = () => this.respawn('ระวังนะ! ห้ามลงไปในน้ำ ฉันพาเธอกลับมาที่ Checkpoint แล้ว');
     this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
     this.npcs.onTalk = (id) => this.talkTo(id);
-    this.collectibles.onCollect = (k) => this.audio.play(k === 'drop' ? 'drop' : 'pickup');
+    this.collectibles.onCollect = (k) => { this.audio.play(k === 'drop' ? 'drop' : 'pickup'); this.player.play('pickup'); };
     this.zones.onZoneLoaded = (id) => { if (this.mode === 'playing' && id !== 'A') this.hud?.toast(`โหลดพื้นที่ Zone ${id} แล้ว`); };
 
     loading.progress(0.85, 'กำลังเตรียมหน้าจอ...');
@@ -153,7 +155,7 @@ export class Game {
     };
     this.dialogue.getQuest = (id) => this.quests.def(id);
     this.dialogue.sfx = () => this.audio.play('ui');
-    this.dialogue.onClose = () => this.npcs.setTalking(null);
+    this.dialogue.onClose = () => { this.npcs.setTalking(null); this.player.character.lookAt(null); };
     this.dialogue.onAction = (a, plan) => {
       if (a === 'accept' && plan.questId) { this.quests.accept(plan.questId); this.audio.play('accept'); this.saveGame('accept'); this.aqua.say(this.quests.hint(), 8); }
       if (a === 'turnin' && plan.questId) this.quests.turnIn(plan.questId);
@@ -277,6 +279,7 @@ export class Game {
     bus.on('quest:completed', (e) => {
       const q = this.quests.def(e.quest);
       this.audio.play('quest');
+      this.player.play('celebrate');
       this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${q.rewards.xp} XP • 💧 +${q.rewards.coins}`);
       this.saveGame('quest');
       const phase = Number(Object.keys(PHASE_FINAL_QUESTS).find((k) => PHASE_FINAL_QUESTS[+k] === e.quest) ?? 0);
@@ -304,8 +307,19 @@ export class Game {
       this.hud.banner(`🔓 ปลดล็อก Zone ${e.zone}`, e.zone === 'C' ? 'โรงงานผลิตน้ำ • ประตูเปิดแล้ว' : 'การส่งน้ำดิบ • ประตูเปิดแล้ว');
     });
     bus.on('item:collected', (e) => {
-      if (e.item === 'raw_sample') this.prog.unlock('sampler');
+      if (e.item === 'raw_sample') { this.prog.unlock('sampler'); this.player.play('inspect'); }
     });
+  }
+
+  /** กด E / ปุ่มโต้ตอบ: ผู้เล่นทำท่ากดปุ่ม/โต้ตอบ (ยกเว้นตอนคุยกับ NPC) */
+  private triggerInteract() {
+    const cur = this.inter.current;
+    if (!cur) return;
+    if (cur.tag !== 'npc') {
+      this.player.faceTowards(cur.pos.x, cur.pos.z);
+      this.player.play('interact');
+    }
+    this.inter.trigger();
   }
 
   private talkTo(id: string) {
@@ -317,6 +331,8 @@ export class Game {
     }
     this.input.releasePointer();
     this.npcs.setTalking(id);
+    const head = this.npcs.headOf(id);
+    if (head) { this.player.faceTowards(head.x, head.z); this.player.character.lookAt(head); }
     this.aqua.hideBubble();
     this.dialogue.show(this.quests.dialogueFor(id));
     bus.emit('npc:talk', { npc: id });
@@ -363,7 +379,7 @@ export class Game {
     if (this.mode !== 'playing') return;
     this.audio.play('ui');
     this.input.releasePointer();
-    if (b === 'interact') { this.inter.trigger(); return; }
+    if (b === 'interact') { this.triggerInteract(); return; }
     if (this.dialogue.open) return;
     if (anyModalOpen() && b !== 'hint') return;
     if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; });
@@ -454,7 +470,7 @@ export class Game {
       if (i.wasPressed('KeyM') || i.wasPressed('KeyI') || i.wasPressed('KeyJ')) closeTopModal();
       return;
     }
-    if (i.wasPressed('KeyE')) this.inter.trigger();
+    if (i.wasPressed('KeyE')) this.triggerInteract();
     if (i.wasPressed('KeyF')) { const it = this.inv.selectedItem(); if (it) this.useItem(it.id); }
     if (i.wasPressed('KeyM')) this.onHudButton('map');
     if (i.wasPressed('KeyI')) this.onHudButton('inv');
@@ -478,6 +494,8 @@ export class Game {
         this.state.data.playTime += dt;
       }
       this.player.update(dt, this.cam.yaw, !blocked);
+      this.cam.baseFov = this.world.baseFov;
+      this.cam.setRunAmount((Math.hypot(this.player.vel.x, this.player.vel.z) - 5.5) / 3.5);
       this.cam.update(dt, this.player.pos);
       this.zones.update(this.player.pos.x);
       this.checkpoints.update(dt, this.player.pos);
@@ -491,7 +509,7 @@ export class Game {
       const c = this.world.camera;
       c.position.set(-60 + Math.cos(this.menuAngle) * 70, 30, 10 + Math.sin(this.menuAngle) * 55);
       c.lookAt(-55, 0, -5);
-      this.player.model.animate('idle', dt);
+      this.player.character.update(dt, { speed: 0, vy: 0, grounded: true, turnRate: 0 });
     }
     this.npcs.update(dt, this.player.pos);
     this.water.update(dt);

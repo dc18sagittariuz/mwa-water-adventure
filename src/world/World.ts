@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRAPHICS_PRESETS, type GraphicsQuality } from '../config/settings';
 
 /** Renderer, Scene, แสง, ท้องฟ้า และหมอก */
@@ -9,6 +10,7 @@ export class World {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   quality: GraphicsQuality = 'medium';
+  baseFov = 60;
   private clouds: THREE.InstancedMesh;
   private cloudData: { x: number; y: number; z: number; s: number; v: number }[] = [];
 
@@ -17,32 +19,45 @@ export class World {
     const p = GRAPHICS_PRESETS[quality];
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: p.antialias, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    // Neutral tone mapping รักษาสีสดแบบการ์ตูน ไม่ซีดหรือเพี้ยนสีเหมือน ACES
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
     this.scene.background = new THREE.Color('#9fd8ff');
-    this.scene.fog = new THREE.Fog('#bfe5ff', 90, p.drawDistance);
+    this.scene.fog = new THREE.Fog('#cfe8f7', 95, p.drawDistance);
 
-    this.hemi = new THREE.HemisphereLight('#dff3ff', '#6a9a55', 1.1);
+    // แสงฟ้า/พื้น สว่างพอให้เงาไม่ดำสนิท + แสงอาทิตย์อุ่น
+    this.hemi = new THREE.HemisphereLight('#e6f4ff', '#7a9a62', 1.35);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight('#fff4dc', 2.0);
+    this.sun = new THREE.DirectionalLight('#fff1d6', 2.3);
     this.sun.position.set(60, 90, 40);
     this.sun.shadow.camera.left = -45; this.sun.shadow.camera.right = 45;
     this.sun.shadow.camera.top = 45; this.sun.shadow.camera.bottom = -45;
     this.sun.shadow.camera.near = 10; this.sun.shadow.camera.far = 250;
-    this.sun.shadow.bias = -0.0008;
-    this.sun.shadow.normalBias = 0.04;
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.035;
+    this.sun.shadow.radius = 3; // ขอบเงานุ่ม (PCF)
     this.scene.add(this.sun, this.sun.target);
 
     // ท้องฟ้าไล่สี
     const skyGeo = new THREE.SphereGeometry(500, 24, 12);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color('#3f9ee8') }, bottom: { value: new THREE.Color('#d6f0ff') } },
+      uniforms: { top: { value: new THREE.Color('#3d97e6') }, mid: { value: new THREE.Color('#8cc8f2') }, bottom: { value: new THREE.Color('#e4f3ff') }, sunDir: { value: new THREE.Vector3(0.55, 0.7, 0.45).normalize() } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 bottom; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6+0.1,0.0,1.0); gl_FragColor = vec4(mix(bottom, top, h),1.0); }',
+      // ท้องฟ้าไล่ 3 สี + แสงเรืองรอบดวงอาทิตย์ + ขอบฟ้าอุ่น ๆ
+      fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; uniform vec3 sunDir; varying vec3 vP;
+        void main(){
+          float h = clamp(vP.y, -0.2, 1.0);
+          vec3 c = mix(bottom, mid, smoothstep(-0.02, 0.22, h));
+          c = mix(c, top, smoothstep(0.2, 0.75, h));
+          float s = max(dot(normalize(vP), sunDir), 0.0);
+          c += vec3(1.0, 0.92, 0.75) * (pow(s, 600.0) * 1.6 + pow(s, 18.0) * 0.22);
+          c = mix(c, vec3(1.0, 0.96, 0.88), (1.0 - smoothstep(0.0, 0.12, abs(h))) * 0.18);
+          gl_FragColor = vec4(c, 1.0);
+        }`,
     });
     const sky = new THREE.Mesh(skyGeo, skyMat);
     sky.name = 'sky';
@@ -51,12 +66,21 @@ export class World {
     this.scene.add(sky);
 
     // เมฆ low-poly
-    const cloudGeo = new THREE.IcosahedronGeometry(1, 0);
-    this.clouds = new THREE.InstancedMesh(cloudGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, emissive: '#ffffff', emissiveIntensity: 0.35, fog: false }), 60);
-    let k = 0;
-    for (let c = 0; c < 15; c++) {
-      const cx = -220 + Math.random() * 440, cz = -220 + Math.random() * 400, cy = 70 + Math.random() * 30;
-      for (let j = 0; j < 4; j++) this.cloudData[k++] = { x: cx + j * 5 - 7, y: cy + (j % 2) * 2, z: cz + (j % 3) * 2, s: 4 + Math.random() * 4, v: 1.5 };
+    // เมฆปุยนุ่ม: ก้อนกลมหลายก้อนรวมกัน ด้านล่างแบน
+    const puffs: THREE.BufferGeometry[] = [];
+    for (const [px, py, pz, r] of [[0, 0.3, 0, 1.25], [1.3, 0.05, 0.2, 0.95], [-1.3, 0.0, -0.1, 0.9], [0.5, 0.75, -0.2, 0.85], [-0.6, 0.55, 0.3, 0.8], [2.2, -0.15, 0, 0.6]] as const) {
+      const g = new THREE.SphereGeometry(r, 14, 10);
+      g.translate(px, py, pz);
+      g.deleteAttribute('uv');
+      puffs.push(g);
+    }
+    const cloudGeo = mergeGeometries(puffs)!;
+    const cp = cloudGeo.getAttribute('position');
+    for (let i = 0; i < cp.count; i++) if (cp.getY(i) < -0.25) cp.setY(i, -0.25 + (cp.getY(i) + 0.25) * 0.25);
+    cloudGeo.computeVertexNormals();
+    this.clouds = new THREE.InstancedMesh(cloudGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#dfeaf5', emissiveIntensity: 0.55, fog: false }), 22);
+    for (let c = 0; c < 22; c++) {
+      this.cloudData[c] = { x: -240 + Math.random() * 480, y: 62 + Math.random() * 30, z: -230 + Math.random() * 420, s: 5 + Math.random() * 5, v: 1.2 + Math.random() * 0.8 };
     }
     this.clouds.frustumCulled = false;
     this.scene.add(this.clouds);
@@ -90,6 +114,7 @@ export class World {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 1.2 ? 70 : 60;
+    this.baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
   }
 
@@ -105,7 +130,7 @@ export class World {
       c.x += c.v * dt;
       if (c.x > 240) c.x -= 480;
       d.position.set(c.x, c.y, c.z);
-      d.scale.set(c.s * 1.6, c.s * 0.8, c.s);
+      d.scale.set(c.s * 1.5, c.s * 0.85, c.s);
       d.updateMatrix();
       this.clouds.setMatrixAt(i, d.matrix);
     });

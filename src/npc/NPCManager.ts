@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NPCS, type NPCDef } from '../config/npcs';
-import { CharacterModel } from '../player/CharacterModel';
+import { Character } from '../characters/Character';
 import { createTextSprite } from '../world/Props';
 import type { CollisionWorld } from '../physics/Collision';
 import type { InteractionSystem } from '../core/Interactions';
@@ -8,17 +8,25 @@ import type { QuestManager } from '../quests/QuestManager';
 
 interface NPCInstance {
   def: NPCDef;
-  model: CharacterModel;
+  character: Character;
   markerEx: THREE.Sprite;
   markerQ: THREE.Sprite;
   talking: boolean;
-  wave: number;
+  waved: boolean;
   baseFacing: number;
+  facing: number;
+  markerY: number;
 }
 
-/** สร้างและอัปเดต NPC (idle animation, เครื่องหมาย ! ?, หันหน้าหาผู้เล่น) */
+/**
+ * สร้างและอัปเดต NPC
+ * - หันหน้า/หันศีรษะมองผู้เล่นเมื่ออยู่ใกล้ (มีท่าหมุนตัว Turn)
+ * - โบกมือทักทายเมื่อมีภารกิจ, ท่าพูดพร้อมมือประกอบระหว่างสนทนา
+ * - Collider ของ NPC เป็นทรงกระบอกแยกจากโมเดล
+ */
 export class NPCManager {
   private npcs = new Map<string, NPCInstance>();
+  private headPos = new THREE.Vector3();
   onTalk?: (npcId: string) => void;
 
   constructor(private scene: THREE.Scene, private col: CollisionWorld, private inter: InteractionSystem, private quests: QuestManager) {}
@@ -27,61 +35,85 @@ export class NPCManager {
     if (this.npcs.has(id)) return;
     const def = NPCS.find((n) => n.id === id);
     if (!def) return;
-    const model = new CharacterModel(def.look);
+    const character = new Character(def.character);
     const y = this.col.groundHeight(def.x, def.z, 50);
-    model.root.position.set(def.x, y, def.z);
-    model.root.rotation.y = def.facing;
-    this.scene.add(model.root);
+    character.root.position.set(def.x, y, def.z);
+    character.root.rotation.y = def.facing;
+    this.scene.add(character.root);
+    const h = character.config.height;
 
     const name = createTextSprite(def.name, { bg: 'rgba(13,71,161,0.78)', size: 34, scale: 0.9 });
-    name.position.set(0, 3.15, 0);
-    model.root.add(name);
+    name.position.set(0, h + 0.62, 0);
+    character.root.add(name);
     const role = createTextSprite(def.role, { bg: 'rgba(255,255,255,0.85)', color: '#0d47a1', size: 26, scale: 0.8, bold: false });
-    role.position.set(0, 2.78, 0);
-    model.root.add(role);
+    role.position.set(0, h + 0.27, 0);
+    character.root.add(role);
 
+    const markerY = h + 1.4;
     const markerEx = createTextSprite('!', { color: '#ffd600', size: 96, scale: 1.6 });
-    markerEx.position.set(0, 4.0, 0);
+    markerEx.position.set(0, markerY, 0);
     const markerQ = createTextSprite('?', { color: '#ffd600', size: 96, scale: 1.6 });
-    markerQ.position.set(0, 4.0, 0);
-    model.root.add(markerEx, markerQ);
+    markerQ.position.set(0, markerY, 0);
+    character.root.add(markerEx, markerQ);
 
-    this.col.addCyl(def.x, def.z, 0.55, y - 1, y + 2.2, `npc_${id}`);
+    const c = character.config.collider;
+    this.col.addCyl(def.x, def.z, c.radius + 0.13, y - 1, y + c.height, `npc_${id}`);
     this.inter.add({
       id: `npc_${id}`, tag: 'npc', pos: new THREE.Vector3(def.x, y, def.z), radius: 3.2, priority: 1,
       label: () => `คุยกับ${def.name}`,
       onInteract: () => this.onTalk?.(id),
     });
-    this.npcs.set(id, { def, model, markerEx, markerQ, talking: false, wave: 0, baseFacing: def.facing });
+    this.npcs.set(id, { def, character, markerEx, markerQ, talking: false, waved: false, baseFacing: def.facing, facing: def.facing, markerY });
   }
 
   setTalking(id: string | null) {
     this.npcs.forEach((n, k) => (n.talking = k === id));
   }
 
+  /** ตำแหน่งศีรษะ NPC (ให้ผู้เล่นหันมองตอนคุย) */
+  headOf(id: string, out = new THREE.Vector3()) {
+    const n = this.npcs.get(id);
+    if (!n) return null;
+    return out.copy(n.character.root.position).setY(n.character.root.position.y + n.character.config.height * 0.82);
+  }
+
+  get list() { return [...this.npcs.values()].map((n) => ({ id: n.def.id, character: n.character })); }
+
   update(dt: number, player: THREE.Vector3) {
     const t = performance.now() / 1000;
+    this.headPos.set(player.x, player.y + 1.6, player.z);
     this.npcs.forEach((n) => {
       const m = this.quests.markerFor(n.def.id);
       n.markerEx.visible = m === '!';
       n.markerQ.visible = m === '?';
       const bob = Math.sin(t * 3 + n.def.x) * 0.15;
-      n.markerEx.position.y = 4.0 + bob;
-      n.markerQ.position.y = 4.0 + bob;
-      const dx = player.x - n.model.root.position.x, dz = player.z - n.model.root.position.z;
+      n.markerEx.position.y = n.markerY + bob;
+      n.markerQ.position.y = n.markerY + bob;
+      const root = n.character.root;
+      const dx = player.x - root.position.x, dz = player.z - root.position.z;
       const d = Math.hypot(dx, dz);
-      // หันหน้าหาผู้เล่นเมื่ออยู่ใกล้
-      const want = d < 7 ? Math.atan2(dx, dz) : n.baseFacing;
-      let diff = want - n.model.root.rotation.y;
+      // ไกลมาก: ซ่อนโมเดลและไม่คำนวณท่าทาง (ป้ายชื่อและเครื่องหมาย ! ? ยังมองเห็น)
+      n.character.setModelVisible(d < 85);
+      if (d > 85) return;
+      // ใกล้: มองผู้เล่นด้วยศีรษะก่อน แล้วค่อยหมุนตัวเมื่อผู้เล่นอยู่นอกมุมมอง
+      const near = d < 8 || n.talking;
+      n.character.lookAt(near ? this.headPos : null);
+      const toPlayer = Math.atan2(dx, dz);
+      let diffP = toPlayer - n.facing;
+      while (diffP > Math.PI) diffP -= Math.PI * 2;
+      while (diffP < -Math.PI) diffP += Math.PI * 2;
+      const want = n.talking ? toPlayer : near && Math.abs(diffP) > 0.9 ? toPlayer : !near ? n.baseFacing : n.facing;
+      let diff = want - n.facing;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      n.model.root.rotation.y += diff * (1 - Math.exp(-dt * 5));
-      // โบกมือทักทายเมื่อผู้เล่นเดินเข้ามาใกล้ และมีภารกิจ
-      if (d < 9 && m && n.wave <= 0 && !n.talking) n.wave = 2.2;
-      if (d > 14) n.wave = Math.min(n.wave, 0);
-      if (n.wave > 0) n.wave -= dt;
-      const state = n.talking ? 'talk' : n.wave > 0.4 ? 'wave' : 'idle';
-      n.model.animate(state, dt, 0);
+      const prev = n.facing;
+      n.facing += diff * (1 - Math.exp(-dt * 3.2));
+      root.rotation.y = n.facing;
+      const turnRate = (n.facing - prev) / Math.max(dt, 1e-3);
+      // โบกมือทักทายครั้งเดียวเมื่อผู้เล่นเดินเข้ามาใกล้ และ NPC มีภารกิจ
+      if (d < 9 && m && !n.waved && !n.talking) { n.waved = true; n.character.play('wave'); }
+      if (d > 14) n.waved = false;
+      n.character.update(dt, { speed: 0, vy: 0, grounded: true, turnRate, talking: n.talking });
     });
   }
 }

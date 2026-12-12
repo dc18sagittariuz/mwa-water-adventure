@@ -4,6 +4,7 @@ export const th = {
   'menu.new': 'เริ่มเกมใหม่',
   'menu.continue': 'เล่นต่อ',
   'menu.howto': 'วิธีเล่น',
+  'menu.characters': 'ดูตัวละคร',
   'menu.settings': 'ตั้งค่า',
   'menu.language': 'ภาษา',
   'menu.phase': 'เวอร์ชันทดลอง Phase 1: Zone A–B, ภารกิจ 1–3',

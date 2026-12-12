@@ -1,12 +1,6 @@
+import type { CharacterRef } from '../characters/CharacterConfig';
+
 /** ข้อมูล NPC และบทสนทนาทั่วไป (บทสนทนาภารกิจอยู่ใน quests.ts) */
-export interface NPCLook {
-  skin: string;
-  shirt: string;
-  pants: string;
-  hat: 'helmet' | 'cap' | 'none' | 'hair';
-  hatColor: string;
-  accent?: string;
-}
 
 export interface NPCDef {
   id: string;
@@ -16,7 +10,8 @@ export interface NPCDef {
   x: number;
   z: number;
   facing: number; // มุมหัน (เรเดียน)
-  look: NPCLook;
+  /** ตัวละคร: preset หลัก + รายละเอียดเฉพาะตัว (ดู src/characters/CharacterConfig.ts) */
+  character: CharacterRef;
   portrait: string; // อีโมจิสำหรับกรอบบทสนทนา
   idleLines: string[];
   /** บทพูดหลังจบภารกิจทั้งหมดของ Phase ปัจจุบัน */
@@ -28,7 +23,7 @@ export interface NPCDef {
 export const NPCS: NPCDef[] = [
   {
     id: 'chief', name: 'หัวหน้าวารี', role: 'หัวหน้าศูนย์ควบคุมการผลิตน้ำ', phase: 1, x: -86, z: 50, facing: -2.2,
-    look: { skin: '#f1c27d', shirt: '#1565c0', pants: '#263238', hat: 'helmet', hatColor: '#ffffff', accent: '#ffeb3b' },
+    character: { preset: 'engineer', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f3c9a0', outer: '#ffd21f', held: 'clipboard', eyes: '#4a2a14' } },
     portrait: '👩‍💼',
     firstTalkAchievement: 'first_day',
     idleLines: [
@@ -44,13 +39,13 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'tara', name: 'พี่ธารา', role: 'เจ้าหน้าที่แหล่งน้ำ', phase: 1, x: -66, z: 26, facing: 2.6,
-    look: { skin: '#e0ac69', shirt: '#2e7d32', pants: '#3e2723', hat: 'cap', hatColor: '#81c784' },
+    character: { preset: 'operator', look: { hairStyle: 'ponytail', hair: '#3a2416', skin: '#e9b98c', shirt: '#4f8fd6', shirtAccent: '#6aa6e6', mustache: false, gloves: undefined, held: 'clipboard', headwearColor: '#2d8a4e' } },
     portrait: '🧑‍🌾',
     idleLines: ['แม่น้ำสวยไหมจ๊ะ? ช่วยกันรักษาไว้นะ'],
   },
   {
     id: 'boonmee', name: 'ลุงบุญมี', role: 'ประชาชนผู้ใช้น้ำ', phase: 1, x: -20, z: 9, facing: Math.PI,
-    look: { skin: '#c68642', shirt: '#ff8a65', pants: '#5d4037', hat: 'cap', hatColor: '#fff176' },
+    character: { preset: 'villager' },
     portrait: '👴',
     idleLines: [
       'ลุงมานั่งพักริมน้ำทุกเช้า เห็นน้ำไหลแล้วสบายใจ',
@@ -60,36 +55,56 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'somchai', name: 'ช่างสมชาย', role: 'เจ้าหน้าที่ซ่อมบำรุง', phase: 1, x: 18, z: 15, facing: -2.5,
-    look: { skin: '#d1a074', shirt: '#ef6c00', pants: '#37474f', hat: 'helmet', hatColor: '#ffca28' },
+    character: { preset: 'technician', look: { mustache: true, skin: '#d9a679' } },
     portrait: '👷',
     idleLines: ['ประตูน้ำต้องดูแลสม่ำเสมอ ไม่งั้นน้ำจะเข้าคลองไม่สะดวก'],
   },
   {
     id: 'nathee', name: 'วิศวกรนที', role: 'วิศวกรสถานีสูบน้ำ', phase: 1, x: 92, z: 18, facing: -1.6,
-    look: { skin: '#f1c27d', shirt: '#0277bd', pants: '#212121', hat: 'helmet', hatColor: '#42a5f5' },
+    character: { preset: 'engineer' },
     portrait: '👨‍🔧',
     idleLines: ['เครื่องสูบน้ำต้องตรวจเช็กทุกวันนะครับ'],
+  },
+  // ---------- ชาวชุมชน (คุยได้ ไม่มีภารกิจ) ----------
+  {
+    id: 'fon', name: 'ป้าฝน', role: 'ประชาชนผู้ใช้น้ำ', phase: 1, x: -76, z: 39, facing: 2.4,
+    character: { preset: 'citizen' },
+    portrait: '👩',
+    idleLines: [
+      'ป้าใช้ถุงผ้าไปตลาดทุกวัน ขยะพลาสติกจะได้ไม่ไหลลงแม่น้ำ',
+      'ปิดก๊อกตอนแปรงฟัน ประหยัดน้ำได้เยอะเลยนะ',
+      'ถ้าเห็นท่อประปารั่ว แจ้งการประปาได้ ช่วยกันไม่ให้น้ำสูญเปล่า',
+    ],
+  },
+  {
+    id: 'phu', name: 'น้องภู', role: 'นักเรียนผู้เรียนรู้เรื่องน้ำ', phase: 1, x: -46, z: 16, facing: -2.6,
+    character: { preset: 'student' },
+    portrait: '🧒',
+    idleLines: [
+      'ครูบอกว่าน้ำประปาต้องผ่านหลายขั้นตอนกว่าจะมาถึงบ้าน ผมอยากดูโรงงานผลิตน้ำจัง!',
+      'ผมกำลังทำรายงานเรื่องแม่น้ำ น้ำดิบดูใส ๆ แต่อาจมีเชื้อโรคที่มองไม่เห็นนะ',
+    ],
   },
   // ---------- Phase 2: โรงงานผลิตน้ำ (Zone C) ----------
   {
     id: 'scientist', name: 'ดร.ใสใจ', role: 'นักวิทยาศาสตร์ห้องปฏิบัติการ', phase: 2, x: 132.5, z: 38.5, facing: Math.PI,
-    look: { skin: '#f1c27d', shirt: '#fafafa', pants: '#455a64', hat: 'hair', hatColor: '#3e2723', accent: '#26c6da' },
+    character: { preset: 'scientist' },
     portrait: '👩‍🔬',
     idleLines: ['การตรวจวิเคราะห์ช่วยบอกว่าน้ำปลอดภัยจริงไหม ดูด้วยตาอย่างเดียวไม่พอ'],
   },
   {
     id: 'kamon', name: 'พี่กมล', role: 'เจ้าหน้าที่ควบคุมการผลิตน้ำ', phase: 2, x: 188, z: 27.5, facing: 0,
-    look: { skin: '#e0ac69', shirt: '#00897b', pants: '#263238', hat: 'helmet', hatColor: '#ffffff', accent: '#ffeb3b' },
+    character: { preset: 'operator' },
     portrait: '🧑‍🏭',
     idleLines: ['โรงงานผลิตน้ำทำงานตลอด 24 ชั่วโมง เราต้องคอยปรับให้เหมาะกับน้ำดิบที่เปลี่ยนไปทุกวัน'],
   },
   {
     id: 'kaew', name: 'ช่างแก้ว', role: 'ช่างซ่อมบำรุงระบบกรอง', phase: 2, x: 207, z: 28, facing: 0,
-    look: { skin: '#c68642', shirt: '#f57c00', pants: '#37474f', hat: 'helmet', hatColor: '#ffca28' },
+    character: { preset: 'technician', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a', headlamp: true } },
     portrait: '👷‍♀️',
     idleLines: ['ถังกรองต้องล้างย้อนเป็นระยะ ไม่งั้นจะอุดตันและกรองได้ไม่ดี'],
   },
-  { id: 'distribution', name: 'พี่ประสิทธิ์', role: 'เจ้าหน้าที่สถานีสูบจ่ายน้ำ', phase: 4, x: 0, z: 0, facing: 0, look: { skin: '#e0ac69', shirt: '#00838f', pants: '#263238', hat: 'helmet', hatColor: '#ffffff' }, portrait: '🧑‍🔧', idleLines: ['สถานีสูบจ่ายช่วยดันน้ำไปถึงบ้านทุกหลัง'] },
+  { id: 'distribution', name: 'พี่ประสิทธิ์', role: 'เจ้าหน้าที่สถานีสูบจ่ายน้ำ', phase: 4, x: 0, z: 0, facing: 0, character: { preset: 'operator', look: { mustache: false, skin: '#e9b98c' } }, portrait: '🧑‍🔧', idleLines: ['สถานีสูบจ่ายช่วยดันน้ำไปถึงบ้านทุกหลัง'] },
 ];
 
 export const AQUA = {
