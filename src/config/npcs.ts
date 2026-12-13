@@ -69,7 +69,7 @@ export const NPCS: NPCDef[] = [
   // ---------- ชาวชุมชน (คุยได้ ไม่มีภารกิจ) ----------
   {
     id: 'fon', name: 'ป้าฝน', role: 'ประชาชนผู้ใช้น้ำ', phase: 1, x: -76, z: 39, facing: 2.4,
-    character: { preset: 'citizen' },
+    character: { preset: 'citizen', model: 'citizen_jug' },
     portrait: '👩',
     idleLines: [
       'ป้าใช้ถุงผ้าไปตลาดทุกวัน ขยะพลาสติกจะได้ไม่ไหลลงแม่น้ำ',
@@ -154,7 +154,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'nurse_jan', name: 'พยาบาลจันทร์', role: 'พยาบาลโรงพยาบาลชุมชน', phase: 4, x: 438.5, z: 42, facing: -0.4,
-    character: { preset: 'scientist', model: 'scientist_classic', look: { hairStyle: 'bun', hair: '#1c120c', skin: '#ecbf94', outer: '#e3f2fd', glasses: false, held: 'clipboard' } },
+    character: { preset: 'scientist', model: 'nurse', look: { hairStyle: 'bun', hair: '#1c120c', skin: '#ecbf94', outer: '#e3f2fd', glasses: false, held: 'clipboard' } },
     portrait: '🧑‍⚕️',
     idleLines: ['โรงพยาบาลใช้น้ำสะอาดตลอด 24 ชั่วโมง ทั้งล้างมือ ทำความสะอาดเครื่องมือ และดูแลผู้ป่วย'],
   },
@@ -166,7 +166,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'pa_noi', name: 'ป้าน้อย', role: 'ชาวบ้านผู้ดูแลสวน', phase: 4, x: 426.4, z: 57.6, facing: 0,
-    character: { preset: 'citizen', look: { hairStyle: 'bun', hair: '#3b2416', skin: '#e2ae80', outer: '#ffb74d' } },
+    character: { preset: 'citizen', model: 'farmer', look: { hairStyle: 'bun', hair: '#3b2416', skin: '#e2ae80', outer: '#ffb74d' } },
     portrait: '👩‍🌾',
     idleLines: ['ป้าชอบดูแลสวนสาธารณะของชุมชน ต้นไม้ช่วยให้อากาศเย็นสบาย'],
   },

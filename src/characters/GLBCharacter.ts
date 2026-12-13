@@ -19,7 +19,7 @@ export { loadGLB as loadGLTF } from '../assets/GLBAssets';
  * ถ้าไม่พบชื่อตาม config จะลองชื่อเหล่านี้ตามลำดับ
  */
 const CLIP_ALIASES: Partial<Record<AnimName, string[]>> = {
-  idle: ['Idle', 'Standing', 'Breathing Idle', 'Idle 02'], walk: ['Walk', 'Walking'], run: ['Run', 'Running', 'Jogging'],
+  idle: ['Idle', 'Standing', 'Breathing Idle', 'Idle 02', 'Idle_9'], walk: ['Walk', 'Walking'], run: ['Run', 'Running', 'Jogging'],
   jumpStart: ['Jump', 'Jumping', 'Jump Start'], jumpLoop: ['Jump Loop', 'Falling', 'Jump', 'Jumping'], land: ['Land', 'Landing'],
   wave: ['Wave', 'Waving', 'Wave Hello'], talk: ['Talk', 'Talking'], pickup: ['Collect', 'PickUp', 'Pick Up', 'Picking Up'],
   inspect: ['Inspect', 'InspectSample', 'Looking Around', 'Kneeling Inspect'],
@@ -75,7 +75,10 @@ export class GLBCharacter implements AnimBackend {
     // ปรับขนาดอัตโนมัติให้สูงเท่าตัวละครในเกม (ถ้า config ไม่ได้กำหนด scale เอง)
     let scale = cfg.scale;
     if (cfg.fitHeight) {
-      const box = new THREE.Box3().setFromObject(model);
+      // SkinnedMesh: อัปเดตกระดูกก่อนวัด ไม่งั้นกล่องขอบเขตคำนวณจากกระดูกที่ยังไม่ได้อัปเดต
+      model.updateMatrixWorld(true);
+      model.traverse((o) => { const sm = o as THREE.SkinnedMesh; if (sm.isSkinnedMesh) { sm.skeleton.update(); sm.computeBoundingBox(); } });
+      const box = new THREE.Box3().setFromObject(model, true);
       const h = box.max.y - box.min.y;
       if (h > 0.1) scale = cfg.height / h;
     }
