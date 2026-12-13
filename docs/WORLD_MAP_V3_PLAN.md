@@ -163,7 +163,7 @@ FPS จาก SwiftShader (เรนเดอร์ด้วย CPU) ไม่�
 
 ![พื้นที่ลับ 8 จุด](world-map-v3/wild_areas.jpg)
 
-**พื้นที่ลับ / จุดชมวิว 8 จุด** (`src/world/config/wildAreas.ts` = เนื้อหา, `src/zones/WildAreas.ts` = ฉาก) ทุกจุดมีป้ายความรู้ (กด E) ให้ +25 XP / +15 เหรียญครั้งเดียว และนับเป็นสถานที่ที่ค้นพบบนแผนที่ อ่านครบทุกจุดได้เหรียญรางวัล `secret_keeper`
+**พื้นที่ลับ / จุดชมวิว 9 จุด** (รวมเกาะลอยฟ้า ข้อ 15) (`src/world/config/wildAreas.ts` = เนื้อหา, `src/zones/WildAreas.ts` = ฉาก) ทุกจุดมีป้ายความรู้ (กด E) ให้ +25 XP / +15 เหรียญครั้งเดียว และนับเป็นสถานที่ที่ค้นพบบนแผนที่ อ่านครบทุกจุดได้เหรียญรางวัล `secret_keeper`
 
 | จุด | ฉาก | ความรู้ (วิทยาศาสตร์) | แฟนตาซี (ระบุชัด) |
 |---|---|---|---|
@@ -249,3 +249,26 @@ Hydro Plant: ลองวางใกล้น้ำตกซ่อนก่อ�
 ใหม่: `ui/WorldAtlas.ts`, `ui/AtlasArt.ts`, `world/navGraph.ts`, `world/Waypoint.ts`, `world/Discovery.ts`, `world/MeshyProps.ts`, `world/config/wildAreas.ts`, `zones/WildAreas.ts`, `public/assets/environment/meshy_props/*.glb` (4 ไฟล์ 2.8 MB)
 ลบ: `ui/MapPanel.ts` (แทนด้วย WorldAtlas)
 แก้: `core/Game.ts`, `ui/HUD.ts`, `ui/MapRenderer.ts`, `ui/Menus.ts`, `ui/styles.css`, `config/settings.ts`, `config/achievements.ts`, `save/SaveManager.ts`, `world/MeshyForest.ts`, `world/World.ts`, `world/config/landmarks.ts`, `world/config/navigationPaths.ts`, `world/debugWorld.ts`, `zones/BaseWorld.ts`, `zones/ZoneContext.ts`
+
+## 15. ของตกแต่งจากโมเดล Meshy ชุดที่ 3 (หิน ทางหิน รั้ว เกาะลอยฟ้า)
+
+![ของตกแต่ง](world-map-v3/meshy_decor.jpg)
+
+| โมเดล | ต้นฉบับ | ที่ใช้ในเกม | ใช้ที่ |
+|---|---|---|---|
+| Mossy Boulder Cluster | 386k tris, 22 MB | 1.2k tris, 247 KB (texture 512) | หินตะไคร่บนเนิน/ภูเขา และก้อนหินกลางทุ่ง |
+| Grey Rock Pile | 19k tris, 3.8 MB | 1.1k tris, 150 KB | หินชายหาด หินบนเนิน |
+| Rock Formation Collection | 1.6k tris, 9.3 MB | 1.6k tris, 256 KB | แนวหินแบนริมทะเล |
+| Cobblestone Pathway | 3k tris, 12.6 MB | texture มุมบน 44 KB (bake จากโมเดล) | ทางเดินหลักเชื่อมโซนทุกเส้น + ลานหินที่ทางแยกกลางเกาะ |
+| Wooden Fence (zip) | 204k tris | 1.1k tris, 129 KB | รั้วริมทางช่วงที่ติดตลิ่ง/ลำน้ำ (มีช่องเว้นเป็นระยะ) |
+| Floating Island in the Sky | 2.4M tris, 83 MB | LOD0 39k tris 1.1 MB / LOD1 8k tris 290 KB | เกาะลอยฟ้าเหนือป่าสงวน (แฟนตาซี) + ฐานหินกรวยคว่ำ |
+
+- ลดรูปด้วย meshoptimizer (simplifySloppy) เพราะโมเดล Meshy มีรอยต่อ UV มาก simplify ปกติลดได้ไม่ถึงเป้า, texture WebP 512 (เกาะลอยฟ้า LOD0 1024)
+- ไฟล์ Meshy ตั้งค่า metallic = 1 ทำให้มืด จึงตั้ง metalness = 0 ตอนโหลด
+- ทางหิน: ยิงภาพมุมบนของโมเดล (rasterize สามเหลี่ยมด้านบนด้วย UV) ได้ลายหิน 2.2 m ใช้เป็น texture ของทางเดินหลัก ไม่ต้องวางชิ้นโมเดลนับร้อยชิ้น
+- หินวางแบบ InstancedMesh แบ่งกลุ่มตามตาราง 110 m (frustum culling ได้) ทอดเงาเฉพาะหินในพื้นที่เดินได้ หินในพื้นที่เดินได้และรั้วมี collider
+- **เกาะลอยฟ้า** ป้ายที่จุดชมบนทางเดินป่าสงวน (`sky_island`) อธิบายว่าเกาะลอยฟ้าเป็นจินตนาการ และเมฆลอยได้เพราะหยดน้ำเล็กมาก (0.01–0.02 มม.) นับเป็นพื้นที่ลับจุดที่ 9
+- สำหรับสคริปต์ทดสอบ: `mwaWorld.warpToNpc('หัวหน้าวารี')` วาร์ปไปหน้า NPC ในผัง V3, `mwaWorld.warpLegacy(x, z)` แปลงพิกัดแผนที่เก่าก่อนวาร์ป
+
+ผลทดสอบ: เดิน 17/17 เส้นทาง, บอทภารกิจ 18/18, ไม่มี error
+draw calls / triangles สูงสุด (Medium): จุดเกิด 336 / 1.61 M (ก่อน 347 / 1.51 M), โรงงาน 394 / 1.14 M (372 / 1.01 M), แล็บ 215 / 861k, จ่ายน้ำ 236 / 789k, ชุมชน 199 / 685k — Low: จุดเกิด 258 / 784k

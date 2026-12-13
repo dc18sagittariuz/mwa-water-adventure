@@ -14,6 +14,8 @@ import { NAV_POLYLINES, HUB, type WorldBridge } from '../world/config/navigation
 import type { ZoneContext } from './ZoneContext';
 import { buildWildAreas, nearWildSite } from './WildAreas';
 import { placeMeshyProp, measureDeck } from '../world/MeshyProps';
+import { buildMeshyDecor } from '../world/MeshyDecor';
+import { assetUrl } from '../assets/GLBAssets';
 
 function roadTexture(dirt: boolean) {
   const cv = document.createElement('canvas');
@@ -47,6 +49,23 @@ const mats = () => {
   roadMat ??= new THREE.MeshStandardMaterial({ map: roadTexture(false), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
   dirtMat ??= new THREE.MeshStandardMaterial({ map: roadTexture(true), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
   return { roadMat, dirtMat };
+};
+/**
+ * ทางหิน: texture มองจากด้านบนที่ bake จากโมเดล Meshy "Cobblestone Pathway" (2.2 m ต่อแผ่น)
+ * ใช้กับทางเดินหลักเชื่อมโซนและลานทางแยก ถ้าโหลดไม่ได้ใช้ทางดินเดิม
+ */
+let cobbleMat: THREE.MeshStandardMaterial | null = null;
+const cobble = () => {
+  if (cobbleMat) return cobbleMat;
+  const m = new THREE.MeshStandardMaterial({ map: mats().dirtMat.map, color: '#ffffff', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 });
+  new THREE.TextureLoader().load(assetUrl('assets/environment/meshy_decor/cobble_top.jpg'), (t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    m.map = t; m.needsUpdate = true;
+  });
+  cobbleMat = m;
+  return m;
 };
 
 /* =====================================================================
@@ -168,10 +187,30 @@ export function buildBaseWorld(ctx: ZoneContext) {
 
   // ทางเดินเชื่อมโซน
   for (const p of NAV_POLYLINES) {
-    const m = new THREE.Mesh(buildRibbon(p.pts, p.def.width, (x, z) => { const b = onWorldBridge(x, z, 0.6); return b ? deckY(b, bridgeLocal(b, x, z).s) + 0.02 : worldHeight(x, z); }, 0.06, 4, 1.5), dirtMat);
+    // ทางหลักปูหิน (UV: u ข้ามความกว้าง, v = ระยะ/2.2 m) ทางเดินสำรวจเป็นทางดิน
+    const main = p.def.kind === 'main';
+    const geo = buildRibbon(p.pts, p.def.width, (x, z) => { const b = onWorldBridge(x, z, 0.6); return b ? deckY(b, bridgeLocal(b, x, z).s) + 0.02 : worldHeight(x, z); }, 0.06, main ? 2.2 : 4, 1.5);
+    if (main) { const uv = geo.getAttribute('uv') as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * p.def.width / 2.2); }
+    const m = new THREE.Mesh(geo, main ? cobble() : dirtMat);
     m.receiveShadow = true;
     m.name = `nav_${p.def.id}`;
     scene.add(m);
+  }
+
+  // ลานหินที่ทางแยกกลางเกาะ
+  {
+    const R = 7.5, plaza = new THREE.RingGeometry(0, R, 40, 6);
+    plaza.rotateX(-Math.PI / 2);
+    const pa = plaza.getAttribute('position') as THREE.BufferAttribute, ua = plaza.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < pa.count; i++) {
+      const x = HUB[0] + pa.getX(i), z = HUB[1] + pa.getZ(i);
+      pa.setXYZ(i, x, worldHeight(x, z) + 0.075, z);
+      ua.setXY(i, (x - HUB[0]) / 2.2, (z - HUB[1]) / 2.2);
+    }
+    plaza.computeVertexNormals();
+    const pm = new THREE.Mesh(plaza, cobble());
+    pm.receiveShadow = true; pm.name = 'hub_plaza';
+    scene.add(pm);
   }
 
   // สะพาน
@@ -290,6 +329,8 @@ export function buildBaseWorld(ctx: ZoneContext) {
 
   // V3 Phase 3: พื้นที่ลับ จุดชมวิว และทางลัด
   buildWildAreas(ctx);
+  // ของตกแต่งจากโมเดล Meshy: หิน ทางหิน รั้วไม้
+  buildMeshyDecor(scene, col, { density: Math.max(0.45, preset.treeDensity), blocked: (x, z) => nearWildSite(x, z) || !!onWorldBridge(x, z, 3) });
 
   const mesh = sb.build('world_static');
   if (mesh) scene.add(mesh);
