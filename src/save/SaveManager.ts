@@ -25,6 +25,10 @@ export interface SaveData {
   worldLayoutVersion?: number;
   /** โซน/สถานที่ที่ค้นพบแล้ว (ใช้กับหมอกบนแผนที่) */
   discovered?: string[];
+  /** ตารางพื้นที่ที่เดินสำรวจแล้ว (bitset ฐาน 32, ดู world/Discovery.ts) */
+  explored?: string;
+  /** จุดหมายที่เลือกจากแผนที่ (ถ้ามี) */
+  waypoint?: { x: number; z: number; label: string; kind: string } | null;
 }
 
 /**

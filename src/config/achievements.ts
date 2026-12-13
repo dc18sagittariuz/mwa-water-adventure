@@ -22,5 +22,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'save_every_drop', name: 'ประหยัดทุกหยด', icon: '🚱', description: 'พบจุดน้ำรั่วที่ซ่อนอยู่ในชุมชนครบ 3 จุด' },
   { id: 'pollution_detective', name: 'นักสืบมลพิษ', icon: '🕵️', description: 'สำเร็จภารกิจ Pollution Detective' },
   { id: 'water_saver', name: 'นักใช้น้ำอย่างรู้คุณค่า', icon: '🌱', description: 'ช่วยชาวบ้านใช้น้ำอย่างประหยัดครบ 3 คน' },
+  { id: 'island_explorer', name: 'นักสำรวจเกาะ', icon: '🗺️', description: 'ค้นพบสถานที่สำคัญบนเกาะครบทุกแห่ง' },
+  { id: 'secret_keeper', name: 'ผู้ไขความลับแห่งสายน้ำ', icon: '✨', description: 'อ่านบัตรความรู้ในพื้นที่ลับครบทุกแห่ง' },
   { id: 'smart_scientist', name: 'นักวิทย์ช่างสังเกต', icon: '🔭', description: 'ค้นพบเครื่องมือวิทยาศาสตร์ที่ซ่อนอยู่ครบ 5 ชิ้น' },
 ];

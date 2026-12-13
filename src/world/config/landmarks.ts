@@ -22,11 +22,25 @@ export interface Landmark {
   radius: number;
   /** ต้องปลดล็อกโซนนี้ก่อนจึงจะเข้าถึงได้ */
   unlock: ZoneId | null;
-  /** สร้างเป็นวัตถุในฉากแล้วหรือยัง (false = วางแผนไว้สำหรับ Phase 3) */
+  /** สร้างเป็นวัตถุในฉากแล้วหรือยัง */
   built: boolean;
+  /** ไอคอนบนแผนที่/มินิแมป */
+  icon: string;
 }
 
-type Raw = Omit<Landmark, 'x' | 'y' | 'z' | 'u' | 'v'> & ({ legacy: [number, number] } | { world: [number, number] });
+const CATEGORY_ICON: Record<LandmarkCategory, string> = { facility: '🏭', nature: '🌿', viewpoint: '🔭', community: '🏘️', secret: '✨', junction: '🧭' };
+const ICONS: Record<string, string> = {
+  training_center: '🏫', dam: '🏞️', sampling_pier: '🧪', pollution_station: '📡', wood_bridge: '🌉',
+  gate_house: '🚪', raw_canal: '🌊', raw_pump: '⚙️',
+  plant_inlet: '💧', clarifiers: '🌀', filters: '🧱', clear_tank: '🛢️', plant_lab: '⚗️',
+  lab_campus: '🔬', lab_board: '📊', science_garden: '🌱',
+  dist_station: '🚰', water_tower: '🗼', solar_field: '☀️',
+  village_square: '⛲', school: '🏫', hospital: '🏥', park: '🌳',
+  hidden_falls: '💦', forest_tower: '🔭', riverside_camp: '⛺', lighthouse: '🗼', treasure_cove: '🧰',
+  old_waterworks: '🏛️', crystal_cave: '💎', conservation_garden: '🌻', solar_oasis: '🔆', hydro_demo: '⚡',
+};
+
+type Raw = Omit<Landmark, 'x' | 'y' | 'z' | 'u' | 'v' | 'icon'> & ({ legacy: [number, number] } | { world: [number, number] });
 const mid = (r: { x0: number; x1: number; z0: number; z1: number }): [number, number] => [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
 
 const RAW: Raw[] = [
@@ -59,16 +73,18 @@ const RAW: Raw[] = [
   { id: 'school', zone: 'F', legacy: [VILLAGE.school.x, VILLAGE.school.z], name: 'โรงเรียน', category: 'community', radius: 10, unlock: 'F', built: true },
   { id: 'hospital', zone: 'F', legacy: [VILLAGE.hospital.x, VILLAGE.hospital.z], name: 'โรงพยาบาล', category: 'community', radius: 10, unlock: 'F', built: true },
   { id: 'park', zone: 'F', legacy: [VILLAGE.park.x, VILLAGE.park.z], name: 'สวนสาธารณะ', category: 'community', radius: 10, unlock: 'F', built: true },
-  // นอกโซน: ทางแยก จุดชมวิว และพื้นที่ลับ (สร้างครบใน Phase 3)
+  // นอกโซน: ทางแยก จุดชมวิว และพื้นที่ลับ (สร้างใน Phase 3: src/zones/WildAreas.ts)
   { id: 'central_crossroads', zone: 'wild', world: HUB, name: 'ทางแยกกลางเกาะ', category: 'junction', radius: 8, unlock: null, built: true },
   { id: 'hidden_falls', zone: 'wild', world: [WATERFALLS[0].bottom.x, WATERFALLS[0].bottom.z], name: 'น้ำตกซ่อน', category: 'secret', radius: 12, unlock: null, built: true },
-  { id: 'forest_tower', zone: 'wild', world: [-66, -150], name: 'หอชมวิวกลางป่า', category: 'viewpoint', radius: 8, unlock: null, built: false },
-  { id: 'riverside_camp', zone: 'wild', world: [-70, 112], name: 'ลานกางเต็นท์ริมหาด', category: 'secret', radius: 10, unlock: null, built: false },
-  { id: 'lighthouse', zone: 'wild', world: [-205, 128], name: 'ประภาคารจุดชมวิว', category: 'viewpoint', radius: 10, unlock: null, built: false },
-  { id: 'treasure_cove', zone: 'wild', world: [-120, 122], name: 'หีบสมบัติชายหาด', category: 'secret', radius: 5, unlock: null, built: false },
-  { id: 'old_waterworks', zone: 'wild', world: [-40, -60], name: 'นิทรรศการโรงสูบน้ำเก่า', category: 'secret', radius: 10, unlock: null, built: false },
-  { id: 'crystal_cave', zone: 'wild', world: [232, 60], name: 'ถ้ำคริสตัล', category: 'secret', radius: 8, unlock: null, built: false },
-  { id: 'conservation_garden', zone: 'wild', world: [150, -10], name: 'สวนอนุรักษ์น้ำ', category: 'nature', radius: 12, unlock: null, built: false },
+  { id: 'forest_tower', zone: 'wild', world: [-66, -150], name: 'หอชมวิวกลางป่า', category: 'viewpoint', radius: 8, unlock: null, built: true },
+  { id: 'riverside_camp', zone: 'wild', world: [-66, 103], name: 'ลานกางเต็นท์ริมหาด', category: 'secret', radius: 10, unlock: null, built: true },
+  { id: 'lighthouse', zone: 'wild', world: [-208, 108], name: 'ประภาคารจุดชมวิว', category: 'viewpoint', radius: 10, unlock: null, built: true },
+  { id: 'treasure_cove', zone: 'wild', world: [-96, 124], name: 'หีบสมบัติชายหาด', category: 'secret', radius: 5, unlock: null, built: true },
+  { id: 'old_waterworks', zone: 'wild', world: [-40, -60], name: 'นิทรรศการโรงสูบน้ำเก่า', category: 'secret', radius: 10, unlock: null, built: true },
+  { id: 'crystal_cave', zone: 'wild', world: [219, 42], name: 'ถ้ำคริสตัล', category: 'secret', radius: 8, unlock: null, built: true },
+  { id: 'conservation_garden', zone: 'wild', world: [150, -10], name: 'สวนอนุรักษ์น้ำ', category: 'nature', radius: 12, unlock: null, built: true },
+  { id: 'solar_oasis', zone: 'wild', world: [97, 38], name: 'สถานีน้ำสะอาดพลังแสงอาทิตย์', category: 'facility', radius: 11, unlock: null, built: true },
+  { id: 'hydro_demo', zone: 'wild', world: [48, -152], name: 'โรงไฟฟ้าพลังน้ำจำลอง', category: 'facility', radius: 12, unlock: null, built: true },
 ];
 
 export const LANDMARKS: Landmark[] = RAW.map((r) => {
@@ -76,5 +92,5 @@ export const LANDMARKS: Landmark[] = RAW.map((r) => {
   const [u, v] = worldToMapUV(p.x, p.z);
   const { ...rest } = r as Raw & { legacy?: unknown; world?: unknown };
   delete rest.legacy; delete rest.world;
-  return { ...(rest as Omit<Landmark, 'x' | 'y' | 'z' | 'u' | 'v'>), x: p.x, y: p.y, z: p.z, u, v };
+  return { ...(rest as Omit<Landmark, 'x' | 'y' | 'z' | 'u' | 'v' | 'icon'>), x: p.x, y: p.y, z: p.z, u, v, icon: ICONS[r.id] ?? CATEGORY_ICON[r.category] };
 });

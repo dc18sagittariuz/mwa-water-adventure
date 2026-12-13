@@ -1,5 +1,5 @@
 import { el, uiRoot, escapeHtml } from './dom';
-import { buildStaticMap, drawDynamic, MAP_SCALE, toMap, type MapDynamic } from './MapRenderer';
+import { buildStaticMap, drawDynamic, MAP_SCALE, toMap, mapW, mapH, type MapDynamic } from './MapRenderer';
 import { ITEMS } from '../config/items';
 import type { WQStage } from '../config/waterQuality';
 import type { QuestDef } from '../config/quests';
@@ -35,9 +35,16 @@ export class HUD {
   private prompt: HTMLDivElement;
   private toasts: HTMLDivElement;
   private hint: HTMLDivElement;
+  private mmRotBtn!: HTMLButtonElement;
   private cache: Record<string, string> = {};
   onButton?: (b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact') => void;
   onSelectSlot?: (i: number) => void;
+  /** มินิแมป: ระยะที่แสดง (เมตร) และโหมดหมุนตามกล้อง */
+  mmRange = 80;
+  mmRotate = false;
+  onMinimapChange?: (range: number, rotate: boolean) => void;
+  /** ชั้นหมอกของแผนที่ (null = ไม่แสดง) */
+  fogLayer: () => HTMLCanvasElement | null = () => null;
 
   constructor() {
     const tl = el('div', 'hud-top-left');
@@ -66,6 +73,20 @@ export class HUD {
     this.mapCanvas.width = 220; this.mapCanvas.height = 220;
     mm.appendChild(this.mapCanvas);
     mm.addEventListener('click', () => this.onButton?.('map'));
+    // ปุ่มซูมและโหมดหมุนของมินิแมป
+    const mmWrap = el('div', 'minimap-wrap');
+    const mmBtns = el('div', 'mm-btns');
+    const mmBtn = (t: string, title: string, f: () => void) => {
+      const b = el('button', 'mm-btn', t);
+      b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+      b.addEventListener('click', (e) => { e.stopPropagation(); f(); this.onMinimapChange?.(this.mmRange, this.mmRotate); });
+      mmBtns.appendChild(b);
+      return b;
+    };
+    mmBtn('＋', 'ซูมมินิแมปเข้า', () => (this.mmRange = Math.max(40, this.mmRange / 1.4)));
+    mmBtn('－', 'ซูมมินิแมปออก', () => (this.mmRange = Math.min(220, this.mmRange * 1.4)));
+    this.mmRotBtn = mmBtn('🧭', 'สลับ: ทิศเหนือด้านบน / หมุนตามกล้อง', () => (this.mmRotate = !this.mmRotate));
+    mmWrap.append(mm, mmBtns);
     this.coin = el('div', 'coin-pill');
     const btns = el('div', 'hud-buttons');
     const mk = (icon: string, key: string, id: 'quest' | 'map' | 'inv' | 'hint' | 'pause', title: string) => {
@@ -79,7 +100,7 @@ export class HUD {
     mk(ICON.bag, 'I', 'inv', 'กระเป๋า (I)');
     mk(ICON.hint, 'H', 'hint', 'ถาม Aqua (H)');
     mk(ICON.pause, 'Esc', 'pause', 'หยุดเกม (Esc)');
-    tr.append(mm, this.coin, btns);
+    tr.append(mmWrap, this.coin, btns);
 
     this.hotbar = el('div', 'hotbar');
     this.prompt = el('div', 'prompt hidden');
@@ -166,32 +187,44 @@ export class HUD {
   private drawMinimap(d: MapDynamic) {
     const c = this.mapCanvas.getContext('2d')!;
     const W = this.mapCanvas.width;
-    const viewM = 70; // เมตรที่มองเห็นตามแนวกว้าง
-    const s = W / (viewM * MAP_SCALE);
+    const s = W / (this.mmRange * MAP_SCALE);
+    const r = this.mmRotate ? d.camYaw : 0;
+    this.mmRotBtn.classList.toggle('on', this.mmRotate);
     const [pmx, pmz] = toMap(d.player.x, d.player.z);
-    c.fillStyle = '#7cb342'; c.fillRect(0, 0, W, W);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#a9d0d6'; c.fillRect(0, 0, W, W);
     c.save();
-    c.translate(W / 2, W / 2); c.scale(s, s); c.translate(-pmx, -pmz);
-    c.drawImage(this.staticMap, 0, 0);
+    c.translate(W / 2, W / 2); c.rotate(r); c.scale(s, s); c.translate(-pmx, -pmz);
+    c.drawImage(this.staticMap, 0, 0, mapW, mapH);
+    const fog = d.fog ? this.fogLayer() : null;
+    if (fog) c.drawImage(fog, 0, 0, mapW, mapH);
     c.restore();
-    const toScreen = (x: number, z: number): [number, number] => { const [mx, mz] = toMap(x, z); return [(mx - pmx) * s + W / 2, (mz - pmz) * s + W / 2]; };
-    drawDynamic(c, d, toScreen, 1.1);
-    // ลูกศรชี้เป้าหมายที่อยู่นอกจอ
-    const obj = d.markers.find((m) => m.kind === 'objective');
-    if (obj) {
-      const [sx, sy] = toScreen(obj.x, obj.z);
+    const cr = Math.cos(r), sr = Math.sin(r);
+    const toScreen = (x: number, z: number): [number, number] => {
+      const [mx, mz] = toMap(x, z);
+      const dx = (mx - pmx) * s, dy = (mz - pmz) * s;
+      return [dx * cr - dy * sr + W / 2, dx * sr + dy * cr + W / 2];
+    };
+    drawDynamic(c, { ...d, player: { ...d.player, facing: d.player.facing - r } }, toScreen, { icon: 0.95, labels: false });
+    // ลูกศรชี้เป้าหมาย/จุดหมายที่อยู่นอกจอ
+    const edgeArrow = (x: number, z: number, fill: string) => {
+      const [sx, sy] = toScreen(x, z);
       const dx = sx - W / 2, dy = sy - W / 2;
-      const r = Math.hypot(dx, dy);
-      if (r > W / 2 - 10) {
-        const a = Math.atan2(dy, dx);
-        const ex = W / 2 + Math.cos(a) * (W / 2 - 14), ey = W / 2 + Math.sin(a) * (W / 2 - 14);
-        c.save(); c.translate(ex, ey); c.rotate(a);
-        c.fillStyle = '#ffeb3b'; c.strokeStyle = '#e65100'; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -8); c.lineTo(-6, 8); c.closePath(); c.fill(); c.stroke();
-        c.restore();
-      }
-    }
-    c.fillStyle = '#0d47a1'; c.font = '700 16px sans-serif'; c.textAlign = 'center'; c.fillText('N', W / 2, 18);
+      if (Math.hypot(dx, dy) <= W / 2 - 10) return;
+      const a = Math.atan2(dy, dx);
+      c.save(); c.translate(W / 2 + Math.cos(a) * (W / 2 - 14), W / 2 + Math.sin(a) * (W / 2 - 14)); c.rotate(a);
+      c.fillStyle = fill; c.strokeStyle = '#4a3423'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -8); c.lineTo(-6, 8); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    };
+    const obj = d.markers.find((m) => m.kind === 'objective');
+    if (obj) edgeArrow(obj.x, obj.z, '#ffeb3b');
+    if (d.waypoint) edgeArrow(d.waypoint.x, d.waypoint.z, '#ffc107');
+    // ทิศเหนือ (หมุนตามโหมด)
+    const nx = W / 2 + sr * (W / 2 - 16), ny = W / 2 - cr * (W / 2 - 16);
+    c.fillStyle = 'rgba(241,228,195,0.95)'; c.beginPath(); c.arc(nx, ny, 12, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c0392b'; c.font = '800 15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', nx, ny + 1);
+    c.textBaseline = 'alphabetic';
   }
 
   get staticMapCanvas() { return this.staticMap; }

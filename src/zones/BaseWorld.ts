@@ -1,4 +1,4 @@
-import { meshyForest } from '../world/MeshyForest';
+import { meshyForest, meshyForestLOD } from '../world/MeshyForest';
 import * as THREE from 'three';
 import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, CANAL, SUMP, type V2 } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
@@ -12,6 +12,8 @@ import { SEA_LEVEL, TERRAIN_BOUNDS, zoneDef, type ZoneId } from '../world/config
 import { WORLD_RIVERS, WATERFALLS, PIPELINES } from '../world/config/waterNetwork';
 import { NAV_POLYLINES, HUB, type WorldBridge } from '../world/config/navigationPaths';
 import type { ZoneContext } from './ZoneContext';
+import { buildWildAreas, nearWildSite } from './WildAreas';
+import { placeMeshyProp, measureDeck } from '../world/MeshyProps';
 
 function roadTexture(dirt: boolean) {
   const cv = document.createElement('canvas');
@@ -173,7 +175,11 @@ export function buildBaseWorld(ctx: ZoneContext) {
   }
 
   // สะพาน
-  for (const b of WORLD_BRIDGES) buildBridgeMesh(sb, b);
+  // V3 Phase 3: สะพานหินโค้ง (โมเดล Meshy ของผู้ใช้) แทนสะพานบนทางหลัก C → ทางแยก
+  const stoneId = 'bridge_path_c_hub_crystal';
+  for (const b of WORLD_BRIDGES) if (b.id !== stoneId) buildBridgeMesh(sb, b);
+  const stoneB = WORLD_BRIDGES.find((b) => b.id === stoneId);
+  if (stoneB) void placeStoneBridge(ctx, stoneB);
   col.addSurface((x, z) => { const b = onWorldBridge(x, z, 0.1); return b ? deckY(b, bridgeLocal(b, x, z).s) : null; });
 
   // กั้นไม่ให้เดินลงแม่น้ำและทะเล (ยกเว้นบนสะพาน)
@@ -259,7 +265,7 @@ export function buildBaseWorld(ctx: ZoneContext) {
     if (islandShape(x, z) > 0.8) continue;
     if (zoneWeightAt(x, z).w > 0.15) continue;
     if (worldReserved(x, z, 2.2) || onWorldBridge(x, z, 4)) continue;
-    if (Math.hypot(x - HUB[0], z - HUB[1]) < 12) continue;
+    if (Math.hypot(x - HUB[0], z - HUB[1]) < 12 || nearWildSite(x, z)) continue;
     // เว้นแนวท่อ
     if (PIPELINES.some((pl) => distToPolyline(x, z, pl.path) < 3)) continue;
     const y = worldHeight(x, z);
@@ -275,12 +281,52 @@ export function buildBaseWorld(ctx: ZoneContext) {
       if (spot.type !== 2) col.addCyl(x, z, 0.45 * spot.s, y - 1, y + 6);
     }
   }
-  scene.add(meshyForest(near));
+  // V3 Phase 6: ป่าในพื้นที่เดินได้ใช้ LOD ตามระยะจากผู้เล่น
+  const lod = meshyForestLOD(near, preset.lodDist);
+  scene.add(lod.group);
+  ctx.animators.push(() => { const p = ctx.playerPos?.(); if (p) lod.update(p.x, p.z); });
+  (window as unknown as { __forestLOD?: unknown }).__forestLOD = lod;
   scene.add(meshyForest(far, { far: true }));
+
+  // V3 Phase 3: พื้นที่ลับ จุดชมวิว และทางลัด
+  buildWildAreas(ctx);
 
   const mesh = sb.build('world_static');
   if (mesh) scene.add(mesh);
   signs.forEach((s) => scene.add(s));
+}
+
+/** สะพานหินโค้งจากโมเดล Meshy: วัดผิวทางเดินจากโมเดลแล้วใช้เป็นพื้นเดิน ถ้าโหลดไม่ได้ใช้สะพานแบบเดิม */
+async function placeStoneBridge(ctx: ZoneContext, b: WorldBridge) {
+  const L = Math.hypot(b.bx - b.ax, b.bz - b.az);
+  const size = L + 3;
+  const ry = Math.atan2(-(b.bz - b.az), b.bx - b.ax); // แกน X ของโมเดลตามแนวสะพาน
+  const cx = (b.ax + b.bx) / 2, cz = (b.az + b.bz) / 2;
+  const root = await placeMeshyProp(ctx.scene, 'stone_bridge', { x: cx, y: 0, z: cz, ry, size, lodDist: 90, low: ctx.quality === 'low', name: 'stone_bridge' });
+  if (!root) {
+    const sb = new StaticBuilder();
+    buildBridgeMesh(sb, b);
+    const m = sb.build('bridge_fallback');
+    if (m) ctx.scene.add(m);
+    return;
+  }
+  root.updateMatrixWorld(true);
+  const prof = measureDeck(root as THREE.LOD, size);
+  // ยกโมเดลให้ปลายสะพานพอดีกับตลิ่ง (ปลายที่ต่ำกว่าของโปรไฟล์ = ระดับตลิ่งที่ต่ำกว่า)
+  const ends = Math.min(prof[2], prof[prof.length - 3]);
+  const y0 = Math.min(b.deckA, b.deckB) - ends - 0.05;
+  root.position.y = y0;
+  const n = prof.length;
+  const dirx = Math.cos(ry), dirz = -Math.sin(ry);
+  ctx.col.addSurface((x, z) => {
+    const px = x - cx, pz = z - cz;
+    const s = px * dirx + pz * dirz, c = Math.abs(-px * dirz + pz * dirx);
+    if (c > b.halfWidth + 0.4 || Math.abs(s) > L / 2 + 0.5) return null;
+    const f = ((s + size / 2) / size) * (n - 1), i = Math.max(0, Math.min(n - 2, Math.floor(f))), t = f - i;
+    const y = y0 + prof[i] * (1 - t) + prof[i + 1] * t;
+    return Math.max(y, worldHeight(x, z));
+  });
+  (window as unknown as { __stoneBridge?: unknown }).__stoneBridge = { prof: prof.map((v) => +v.toFixed(2)), y0, size, L };
 }
 
 /* =====================================================================

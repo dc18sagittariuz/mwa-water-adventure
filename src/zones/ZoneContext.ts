@@ -42,5 +42,7 @@ export interface ZoneContext {
     toast: (text: string, kind?: 'info' | 'success' | 'warn') => void;
     /** เปิดหน้าต่างคำถามเลือกตอบ เรียก onCorrect เมื่อตอบถูก */
     ask: (title: string, html: string, q: AskDef, onCorrect: () => void) => void;
+    /** V3: รางวัลจากพื้นที่ลับ (XP + เหรียญ) */
+    reward?: (xp: number, coins: number, source: string) => void;
   };
 }

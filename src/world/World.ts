@@ -70,6 +70,27 @@ export class World {
     sky.onBeforeRender = () => sky.position.copy(this.camera.position);
     this.scene.add(sky);
 
+    // V3 Phase 3: เกาะและภูเขาไกล ๆ บนเส้นขอบฟ้า (เงาสีฟ้าจางแบบบรรยากาศ ติดตามกล้องเหมือนท้องฟ้า จึงไม่มีวันเดินไปถึง)
+    {
+      const parts: THREE.BufferGeometry[] = [];
+      const rnd = (i: number) => { const s = Math.sin(i * 91.7) * 43758.5453; return s - Math.floor(s); };
+      for (let i = 0; i < 34; i++) {
+        const a = (i / 34) * Math.PI * 2 + rnd(i) * 0.12;
+        if (rnd(i + 50) < 0.3) continue; // เว้นช่องให้เห็นทะเลเปิด
+        const r = 315 + rnd(i + 7) * 20, h = 10 + rnd(i + 3) * 26, w = 30 + rnd(i + 11) * 45;
+        const g = new THREE.ConeGeometry(w, h, 7, 1, true);
+        g.translate(Math.cos(a) * r, h / 2 - 6, Math.sin(a) * r);
+        g.deleteAttribute('uv');
+        parts.push(g);
+      }
+      const far = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshBasicMaterial({ color: '#a9c8d8', fog: false, transparent: true, opacity: 0.85, depthWrite: false }));
+      far.name = 'horizon_islands';
+      far.frustumCulled = false;
+      far.renderOrder = -1;
+      far.onBeforeRender = () => far.position.set(this.camera.position.x, 0, this.camera.position.z);
+      this.scene.add(far);
+    }
+
     // เมฆ low-poly
     // เมฆปุยนุ่ม: ก้อนกลมหลายก้อนรวมกัน ด้านล่างแบน
     const puffs: THREE.BufferGeometry[] = [];

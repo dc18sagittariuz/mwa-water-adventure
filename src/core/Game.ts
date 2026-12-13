@@ -30,7 +30,11 @@ import { LoadingScreen, ZoneLoadingScreen } from '../ui/LoadingScreen';
 import { MainMenu, openPauseMenu, openSettings, openHowToPlay } from '../ui/Menus';
 import { openQuestPanel } from '../ui/QuestPanel';
 import { openInventoryPanel } from '../ui/InventoryPanel';
-import { openMapPanel } from '../ui/MapPanel';
+import { openWorldAtlas, ZONE_UNLOCK_QUEST } from '../ui/WorldAtlas';
+import { renderFog } from '../ui/AtlasArt';
+import { Discovery } from '../world/Discovery';
+import { WaypointSystem, type WaypointTarget } from '../world/Waypoint';
+import { LANDMARKS } from '../world/config/landmarks';
 import { openCompletionScreen } from '../ui/CompletionScreen';
 import { MobileControls } from '../ui/MobileControls';
 import { openModal, anyModalOpen, closeTopModal } from '../ui/Modal';
@@ -49,6 +53,9 @@ import { openPipePuzzle, openLeakFix, openTapTest, openHomeCheck, openQuizSet, o
 import type { MinigameId } from '../zones/ZoneContext';
 import { RIVER_PATH } from '../config/worldLayout';
 import { CHECKPOINTS } from '../world/config/checkpointLocations';
+import { MAP_WORLD } from '../world/config/mapProjection';
+import { FOG_CELL } from '../world/Discovery';
+import { landmarkInfo, WILD_SITES } from '../world/config/wildAreas';
 import { SPAWN } from '../world/config/spawnPoints';
 import { zoneDef, legacyToWorld, worldToLegacy } from '../world/config/zoneDefinitions';
 import { worldRiverDistance } from '../world/Terrain';
@@ -105,6 +112,11 @@ export class Game {
   private fade = el('div', 'fade');
   private elapsed = 0;
   private menuAngle = 0;
+  /** V3 Phase 4: ระบบค้นพบพื้นที่ (หมอก) และจุดหมายบนแผนที่ */
+  discovery!: Discovery;
+  waypoint!: WaypointSystem;
+  private fogCanvas: (HTMLCanvasElement & { _v?: number }) | null = null;
+  private fogKey = '';
 
   async start() {
     const touch = isTouchDevice() && matchMedia('(pointer: coarse)').matches;
@@ -136,6 +148,14 @@ export class Game {
         practice: (id) => this.openMinigame(id, true),
         aqua: (text) => this.aqua.say(text),
         toast: (text, kind) => this.hud.toast(text, kind),
+        reward: (xp, coins, source) => {
+          this.prog.addXP(xp); this.prog.addCoins(coins);
+          this.audio.play('quest');
+          this.hud.toast(`✨ +${xp} XP • 💧 +${coins} Water Drop Coins`, 'success');
+          if (WILD_SITES.every((w) => this.state.flag(`wild_${w.id}`))) this.prog.unlock('secret_keeper');
+          void source;
+          this.saveGame('secret');
+        },
         ask: (title, html, q, onCorrect) => { this.input.releasePointer(); openAsk(title, html, q, (n) => this.audio.play(n as 'click'), onCorrect); },
       },
     };
@@ -156,6 +176,15 @@ export class Game {
     this.player.onLand = () => this.audio.play('land');
     this.player.onFell = () => this.respawn('ระวังนะ! ห้ามลงไปในน้ำ ฉันพาเธอกลับมาที่ Checkpoint แล้ว');
     this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
+    this.waypoint = new WaypointSystem(scene, this.col);
+    this.waypoint.onReached = (t) => { this.state.data.waypoint = null; this.audio.play('checkpoint'); this.hud.toast(`🧭 ถึงจุดหมายแล้ว: ${t.label}`, 'success'); };
+    this.discovery = new Discovery(() => this.state.data);
+    this.discovery.onLandmark = (l) => {
+      this.audio.play(l.category === 'secret' ? 'quest' : 'pickup');
+      this.hud.toast(`${l.icon} ค้นพบสถานที่: ${l.name}`, 'success');
+      const all = LANDMARKS.filter((x) => x.category !== 'junction');
+      if (all.every((x) => this.discovery.hasLandmark(x.id))) this.prog.unlock('island_explorer');
+    };
     this.npcs.onTalk = (id) => this.talkTo(id);
     this.collectibles.onCollect = (k) => { this.audio.play(k === 'drop' ? 'drop' : 'pickup'); this.player.play('pickup'); };
     this.zones.onZoneLoaded = (id) => { if (this.mode === 'playing' && id !== 'A') this.hud?.toast(`โหลดพื้นที่ Zone ${id} แล้ว`); };
@@ -166,6 +195,10 @@ export class Game {
     this.hud.show(false);
     this.hud.onButton = (b) => this.onHudButton(b);
     this.hud.onSelectSlot = (i) => { this.inv.selected = i; this.audio.play('ui'); };
+    this.hud.fogLayer = () => this.fogLayer();
+    this.hud.mmRange = this.settings.minimapRange ?? 80;
+    this.hud.mmRotate = !!this.settings.minimapRotate;
+    this.hud.onMinimapChange = (range, rotate) => { this.settings.minimapRange = range; this.settings.minimapRotate = rotate; SaveManager.saveSettings(this.settings); };
     this.dialogue = new DialogueBox();
     this.dialogue.getHint = (plan) => {
       if (plan.questId) { const q = this.quests.def(plan.questId); const o = this.quests.currentObjective(q); if (o) return o.hint; }
@@ -254,6 +287,8 @@ export class Game {
     SaveManager.clear();
     this.state.reset();
     this.quests.refresh();
+    this.discovery.reload();
+    this.waypoint.set(null);
     this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
     this.cam.yaw = SPAWN.yaw + Math.PI; this.cam.pitch = 0.3; this.cam.snap();
     this.aqua.place(this.player.pos);
@@ -269,6 +304,8 @@ export class Game {
     if (!d) { this.newGame(); return; }
     this.state.reset(d);
     this.quests.refresh();
+    this.discovery.reload();
+    this.waypoint.set(d.waypoint ? { ...d.waypoint, kind: d.waypoint.kind as WaypointTarget['kind'] } : null);
     if (d.unlockedZones.includes('B') || ['B', 'C'].includes(CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone ?? '')) this.zones.ensure('B');
     const cpZone = CHECKPOINTS.find((c) => c.id === d.checkpoint)?.zone;
     const order = ['C', 'D', 'E', 'F'];
@@ -323,6 +360,7 @@ export class Game {
     this.audio.applyVolumes();
     if (this.world.quality !== s.graphics) this.world.applyQuality(s.graphics);
     if (this.cam) { this.cam.sensitivity = s.mouseSensitivity; this.cam.invertY = s.invertY; }
+    if (this.hud) { this.hud.mmRotate = !!s.minimapRotate; this.hud.mmRange = s.minimapRange ?? this.hud.mmRange; }
     this.player?.setPreset(s.playerModel === 'female' ? 'player_female' : 'player');
     setLanguage(s.language);
   }
@@ -544,7 +582,7 @@ export class Game {
     if (this.dialogue.open) return;
     if (anyModalOpen() && b !== 'hint') return;
     if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; });
-    if (b === 'map') openMapPanel(this.hud.staticMapCanvas, () => this.mapData());
+    if (b === 'map') this.openAtlas();
     if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id));
     if (b === 'hint') this.aqua.say(this.quests.hint(), 9);
     if (b === 'pause') this.openPause();
@@ -603,20 +641,95 @@ export class Game {
     }
   }
 
+  private camDir = new THREE.Vector3();
   mapData(): MapDynamic {
     const marks: Record<string, string> = {};
     for (const n of NPCS) marks[n.id] = this.quests.markerFor(n.id);
+    this.world.camera.getWorldDirection(this.camDir);
+    const d = this.state.data;
     return {
       player: { x: this.player.pos.x, z: this.player.pos.z, facing: this.player.facing },
+      camYaw: -Math.PI / 2 - Math.atan2(this.camDir.z, this.camDir.x),
       markers: this.quests.markers(),
       npcMarks: marks,
-      checkpoint: this.state.data.checkpoint,
-      zoneBUnlocked: this.state.data.unlockedZones.includes('B'),
-      zoneCUnlocked: this.state.data.unlockedZones.includes('C'),
-      zoneDUnlocked: this.state.data.unlockedZones.includes('D'),
-      zoneEUnlocked: this.state.data.unlockedZones.includes('E'),
-      zoneFUnlocked: this.state.data.unlockedZones.includes('F'),
+      checkpoint: d.checkpoint,
+      visited: d.visitedCheckpoints,
+      unlocked: d.unlockedZones,
+      discovered: this.discovery.discovered(),
+      fog: this.settings.mapFog !== false,
+      explored: (x, z) => this.discovery.cell(Math.floor((x - MAP_WORLD.minX) / FOG_CELL), Math.floor((z - MAP_WORLD.minZ) / FOG_CELL)),
+      waypoint: this.waypoint.target,
+      route: this.waypoint.route,
     };
+  }
+
+  /** ชั้นหมอกของแผนที่ (วาดใหม่เฉพาะเมื่อพื้นที่ที่ค้นพบเปลี่ยน) */
+  private fogLayer() {
+    if (this.settings.mapFog === false) return null;
+    const key = `${this.discovery.version}|${this.state.data.unlockedZones.join('')}`;
+    if (key !== this.fogKey || !this.fogCanvas) {
+      this.fogKey = key;
+      this.fogCanvas = renderFog(this.fogCanvas, this.discovery, (id) => this.state.data.unlockedZones.includes(id));
+      this.fogCanvas._v = (this.fogCanvas._v ?? 0) + 1;
+    }
+    return this.fogCanvas;
+  }
+
+  setWaypoint(t: WaypointTarget | null) {
+    this.waypoint.set(t);
+    this.state.data.waypoint = t ? { x: t.x, z: t.z, label: t.label, kind: t.kind } : null;
+  }
+
+  /** เป้าหมายภารกิจที่ใกล้ที่สุด (หรือผู้มอบภารกิจถัดไป) เป็นจุดหมาย */
+  questWaypoint(): WaypointTarget | null {
+    const p = this.player.pos;
+    const ms = this.quests.markers();
+    const pick = (kind: 'objective' | 'giver') => ms.filter((m) => m.kind === kind).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    const o = pick('objective');
+    const q = this.quests.tracked();
+    const obj = q ? this.quests.currentObjective(q) : null;
+    if (o) return { x: o.x, z: o.z, label: obj?.text ?? 'เป้าหมายภารกิจ', kind: 'quest' };
+    const g = pick('giver');
+    return g ? { x: g.x, z: g.z, label: 'ผู้มอบภารกิจถัดไป', kind: 'npc' } : null;
+  }
+
+  /** เดินทางด่วนได้หรือไม่ (null = ได้, ข้อความ = เหตุผลที่ไม่ได้) */
+  canFastTravel(id: string): string | null {
+    const cp = CHECKPOINTS.find((c) => c.id === id);
+    if (!cp) return 'ไม่พบ Checkpoint นี้';
+    const d = this.state.data;
+    if (!d.unlockedZones.includes(cp.zone)) return 'พื้นที่นี้ยังไม่เปิด';
+    if (!d.visitedCheckpoints.includes(id)) return 'ต้องเดินไปถึง Checkpoint นี้ก่อนหนึ่งครั้ง';
+    if (this.cine || this.zoneLoading || this.respawning) return 'ตอนนี้ยังเดินทางไม่ได้';
+    if (Math.hypot(cp.x - this.player.pos.x, cp.z - this.player.pos.z) < 10) return 'เธออยู่ที่นี่แล้ว';
+    return null;
+  }
+
+  /** เดินทางด่วนไป Checkpoint ที่เคยไปแล้ว (ไม่เปลี่ยนความคืบหน้าภารกิจ) */
+  fastTravel(id: string) {
+    if (this.canFastTravel(id)) return;
+    const cp = CHECKPOINTS.find((c) => c.id === id)!;
+    this.state.data.checkpoint = id;
+    this.audio.play('checkpoint');
+    this.respawn(`⚡ เดินทางด่วนมาถึง ${cp.name} แล้ว`);
+    setTimeout(() => this.saveGame('travel'), 500);
+  }
+
+  private openAtlas() {
+    openWorldAtlas({
+      art: this.hud.staticMapCanvas,
+      fog: () => this.fogLayer(),
+      data: () => this.mapData(),
+      zoneName: () => this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh,
+      objective: () => { const q = this.quests.tracked(); const o = q ? this.quests.currentObjective(q) : null; return q && o ? { quest: `Quest ${String(q.number).padStart(2, '0')}: ${q.titleTh}`, text: o.text } : null; },
+      questState: (id) => this.quests.rt(id).state,
+      landmarkInfo: (id) => landmarkInfo(id),
+      canFastTravel: (id) => this.canFastTravel(id),
+      fastTravel: (id) => this.fastTravel(id),
+      setWaypoint: (t) => this.setWaypoint(t),
+      questWaypoint: () => this.questWaypoint(),
+      setFog: (on) => { this.settings.mapFog = on; SaveManager.saveSettings(this.settings); },
+    });
   }
 
   /* ---------------------------- ลูปหลัก ---------------------------- */
@@ -671,6 +784,8 @@ export class Game {
       this.checkLockedZone(dt);
       this.checkpoints.update(dt, this.player.pos);
       this.collectibles.update(dt, this.player.pos);
+      this.discovery.update(dt, this.player.pos.x, this.player.pos.z, (id) => this.state.data.unlockedZones.includes(id));
+      this.waypoint.update(dt, this.player.pos, t);
       const near = blocked ? null : this.inter.update(this.player.pos);
       this.aqua.update(dt, this.player.pos, this.player.facing, this.world.camera);
       this.hud.update(this.hudData(near?.label() ?? null));
@@ -710,7 +825,7 @@ export class Game {
     const p = this.player.pos, f = this.player.facing;
     const z = this.zones.lockedAt(p.x + Math.sin(f) * 1.2, p.z + Math.cos(f) * 1.2);
     if (!z || Math.hypot(this.player.vel.x, this.player.vel.z) > 0.5) return;
-    const need: Record<string, string> = { B: 'Save the River', C: 'Start the Pump', D: 'Germ Defender', E: 'Clear Water Ready', F: 'Pipeline Hero' };
+    const need = ZONE_UNLOCK_QUEST as Record<string, string | null>;
     this.aqua.say(`พื้นที่ ${z.nameTh} ยังไม่เปิดนะ${need[z.id] ? ` ทำภารกิจ "${need[z.id]}" ให้สำเร็จก่อน` : ''} แล้วค่อยกลับมาสำรวจกัน`, 5);
     this.lockedMsgCd = 9;
   }

@@ -81,6 +81,17 @@ export function openSettings(s: GameSettings, onChange: (s: GameSettings) => voi
     sw2.addEventListener('click', () => { s.invertY = !s.invertY; sw2.classList.toggle('on', s.invertY); onChange(s); });
     inv.appendChild(sw2);
     m.body.appendChild(inv);
+    // World Map V3: หมอกบนแผนที่ / มินิแมปหมุนตามกล้อง
+    const toggle = (label: string, get: () => boolean, set: (v: boolean) => void) => {
+      const row = el('div', 'settings-row', `<span>${label}</span>`);
+      const b = el('button', `switch${get() ? ' on' : ''}`);
+      b.setAttribute('aria-label', label.replace(/<[^>]+>/g, ''));
+      b.addEventListener('click', () => { set(!get()); b.classList.toggle('on', get()); onChange(s); });
+      row.appendChild(b);
+      m.body.appendChild(row);
+    };
+    toggle('🌫️ หมอกบนแผนที่ <small>(ปิด = โหมดสำรวจอิสระ)</small>', () => s.mapFog !== false, (v) => (s.mapFog = v));
+    toggle('🧭 มินิแมปหมุนตามกล้อง', () => !!s.minimapRotate, (v) => (s.minimapRotate = v));
     const lang = el('div', 'settings-row', `<span>🌐 ${t('settings.language')}</span>`);
     lang.appendChild(languageButtons(s, () => { onChange(s); render(); }));
     m.body.appendChild(lang);

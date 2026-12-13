@@ -8,3 +8,7 @@ export { WORLD_RIVERS } from './config/waterNetwork';
 export { worldToMapUV } from './config/mapProjection';
 export { worldHeight } from './Terrain';
 export { WORLD_BRIDGES } from '../zones/BaseWorld';
+export { QUESTS, CURRENT_PHASE } from '../config/quests';
+export { findRoute } from './navGraph';
+export { WILD_SITES } from './config/wildAreas';
+export { placeMeshyProp } from './MeshyProps';

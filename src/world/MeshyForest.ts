@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { placeInstances, vcMaterial, type Placement } from '../assets/GLBAssets';
+import { placeInstances, vcMaterial, loadStaticGeometry, type Placement } from '../assets/GLBAssets';
 import { createForest, windMaterial, type TreeSpot } from './Foliage';
 
 /**
@@ -57,4 +57,76 @@ export function meshyForest(spots: TreeSpot[], opts: { far?: boolean } = {}): TH
     });
   });
   return g;
+}
+
+/**
+ * World Map V3 Phase 6 — ป่าแบบ LOD ตามระยะ (ใช้กับป่านอกโซนบนเกาะ ซึ่งมีต้นไม้มากที่สุด)
+ * แต่ละต้นมีทั้งโมเดลละเอียด (meshy_*) และโมเดลไกล (meshy_far_* 200–550 สามเหลี่ยม)
+ * ทุก ~8 m ที่กล้องเคลื่อนที่ จะจัดสรร instance ใหม่: ใกล้กว่า lodDist ใช้โมเดลละเอียด ไกลกว่านั้นใช้โมเดลไกล
+ * พุ่มไม้/ตอไม้ที่ไกลเกิน lodDist ซ่อนไปเลย จำนวน draw call เท่าเดิม (1 ต่อชนิด) แต่สามเหลี่ยมลดลงมาก
+ */
+export function meshyForestLOD(spots: TreeSpot[], lodDist: number) {
+  const g = new THREE.Group();
+  g.name = 'meshy_forest_lod';
+  const tints = ['#ffffff', '#f1f7ea', '#fbf7ea', '#e9f1e2', '#ffffff'];
+  const n = spots.length;
+  const mats = new Float32Array(n * 16);
+  const cols: THREE.Color[] = [];
+  const d = new THREE.Object3D();
+  const near = new Map<string, number[]>(), far = new Map<string, number[]>();
+  spots.forEach((s, i) => {
+    const v = hash(s.x, s.z), w = hash(s.z + 7, s.x - 3);
+    const nn = MIX[s.type].find(([, c]) => v < c)![0];
+    const kind = KIND[nn] ?? 'tree';
+    const scale = kind === 'tree' ? 0.55 + s.s * 0.28 : 0.75 + s.s * 0.35;
+    d.position.set(s.x, s.y - 0.05, s.z);
+    const lean = kind === 'tree' ? (w - 0.5) * 0.05 : 0;
+    d.rotation.set(lean, s.rot, -lean * 0.6);
+    d.scale.setScalar(scale);
+    d.updateMatrix();
+    d.matrix.toArray(mats, i * 16);
+    cols.push(new THREE.Color(tints[Math.floor(w * tints.length)]));
+    (near.get(nn) ?? near.set(nn, []).get(nn)!).push(i);
+    if (kind === 'tree') { const fn = FAR_MIX[s.type].find(([, c]) => v < c)![0]; (far.get(fn) ?? far.set(fn, []).get(fn)!).push(i); }
+  });
+  const treeMat = windMaterial('#ffffff', 0.012, 2.5, 0.85);
+  const bushMat = windMaterial('#ffffff', 0.03, 0.3, 0.85);
+  const meshes: { mesh: THREE.InstancedMesh; idx: number[]; near: boolean }[] = [];
+  const m4 = new THREE.Matrix4();
+  const make = (name: string, idx: number[], isNear: boolean) => {
+    const kind = KIND[name] ?? 'tree';
+    loadStaticGeometry(P(name, !isNear)).then((geo) => {
+      const mesh = new THREE.InstancedMesh(geo, kind === 'tree' ? treeMat : kind === 'bush' ? bushMat : vcMaterial(), idx.length);
+      mesh.name = `meshy_lod_${isNear ? '' : 'far_'}${name}`;
+      idx.forEach((k, j) => { mesh.setMatrixAt(j, m4.fromArray(mats, k * 16)); mesh.setColorAt(j, cols[k]); });
+      mesh.computeBoundingSphere();
+      mesh.castShadow = isNear && kind === 'tree';
+      mesh.receiveShadow = true;
+      g.add(mesh);
+      meshes.push({ mesh, idx, near: isNear });
+      last.x = 1e9; // จัดสรรใหม่ในเฟรมถัดไป
+    }).catch(() => { if (isNear) g.add(createForest(idx.map((k) => spots[k]))); });
+  };
+  near.forEach((idx, name) => make(name, idx, true));
+  far.forEach((idx, name) => make(name, idx, false));
+  const last = { x: 1e9, z: 1e9 };
+  const L2 = lodDist * lodDist;
+  const update = (cx: number, cz: number) => {
+    if ((cx - last.x) ** 2 + (cz - last.z) ** 2 < 64) return;
+    last.x = cx; last.z = cz;
+    for (const { mesh, idx, near: isNear } of meshes) {
+      let k = 0;
+      for (const i of idx) {
+        const dx = mats[i * 16 + 12] - cx, dz = mats[i * 16 + 14] - cz;
+        if ((dx * dx + dz * dz < L2) !== isNear) continue;
+        mesh.setMatrixAt(k, m4.fromArray(mats, i * 16));
+        mesh.setColorAt(k, cols[i]);
+        k++;
+      }
+      mesh.count = k;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  };
+  return { group: g, update, stats: () => ({ near: meshes.filter((m) => m.near).reduce((a, m) => a + m.mesh.count, 0), far: meshes.filter((m) => !m.near).reduce((a, m) => a + m.mesh.count, 0) }) };
 }

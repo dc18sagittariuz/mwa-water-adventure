@@ -29,6 +29,7 @@ const C_EXIT = legacyToWorld2([236, 32]); // ปลายถนนโรงง�
 const D_EAST = legacyToWorld2([312, 32]); // ปลายถนนศูนย์ห้องปฏิบัติการ
 const E_WEST = legacyToWorld2([314, 32]);
 const F_WEST = legacyToWorld2([379, 32]);
+const D_WEST = legacyToWorld2([238, 32]); // ปลายถนนศูนย์ห้องปฏิบัติการด้านตะวันตก
 
 const P = (id: string, name: string, from: NavPath['from'], to: NavPath['to'], control: V2[], kind: NavPath['kind'] = 'main', width = 3.6, unlock?: ZoneId): NavPath =>
   ({ id, name, from, to, control, kind, width, unlock });
@@ -41,8 +42,18 @@ export const NAV_PATHS: NavPath[] = [
   P('path_hub_f', 'ทางเดินดอกไม้ (ทางแยก → F)', 'hub', 'F', [HUB, [108, -36], [105, -60], [108, -77], F_WEST]),
   // ทางเดินสำรวจ (ไม่บังคับ)
   P('trail_forest', 'ทางเดินป่าสงวน', 'A', 'hub', [[-100, -62], [-84, -88], [-72, -120], [-66, -146]], 'trail', 2.6),
-  P('trail_south', 'ทางเดินชายหาดใต้', 'C', 'hub', [legacyToWorld2([150, 54]), [-28, 96], [-70, 112], [-120, 116], [-160, 104]], 'trail', 2.6),
+  P('trail_south', 'ทางเดินชายหาดใต้', 'C', 'hub', [legacyToWorld2([150, 54]), [-28, 96], [-70, 112], [-120, 116], [-160, 104], [-186, 113], [-201, 109]], 'trail', 2.6),
+  P('trail_b_beach', 'ทางเดินลงหาด (B → ชายหาดใต้)', 'B', 'hub', [legacyToWorld2([40, 33]), [-143, 70], [-148, 86], [-155, 98], [-160, 104]], 'trail', 2.4),
+  P('trail_cave', 'ทางเดินชายฝั่งไปถ้ำคริสตัล', 'E', 'hub', [legacyToWorld2([376, 32]), [199, 57], [208, 50], [213, 46]], 'trail', 2.4),
+  // ทางลัดที่ปลดล็อกตามความคืบหน้า: ป่าริมแม่น้ำ (A/B) → ผ่านนิทรรศการโรงสูบเก่า → ห้องปฏิบัติการ (D)
+  P('shortcut_ad', 'ทางลัดโรงสูบเก่า (A → D)', 'A', 'D', [[-99, -62], [-82, -58], [-64, -62], [-52, -70], [-42, -76], D_WEST], 'shortcut', 2.8, 'D'),
   P('trail_falls', 'ทางเดินน้ำตกซ่อน', 'D', 'hub', [D_EAST, [52, -96], [58, -122], [62, -146]], 'trail', 2.4),
+];
+
+/** สิ่งกีดขวางของทางลัด (หายไปเมื่อโซนที่กำหนดเปิดแล้ว) */
+export interface Shortcut { id: string; unlock: ZoneId; barrier: V2; barrierRy: number; lockedText: string }
+export const SHORTCUTS: Shortcut[] = [
+  { id: 'shortcut_ad', unlock: 'D', barrier: [-47, -73], barrierRy: Math.atan2(10, -6), lockedText: 'เปิดเมื่อปลดล็อก Zone D' },
 ];
 
 /** เส้นทางที่ผ่าน Catmull-Rom แล้ว (ใช้สร้างทางเดิน แผนที่ และเส้นนำทาง) */
