@@ -138,6 +138,12 @@ export const CHARACTER_CONFIGS: Record<string, CharacterConfig> = {
     shirt: '#5b9ee6', shirtAccent: '#78b2ee', pants: '#1f2c52', shoes: '#4a3022',
     outfit: 'uniform', headwear: 'helmet', headwearColor: '#ffc62e', logo: true,
     shoulderBag: '#2e3440', badge: true, beltBottle: true, reflective: true, watch: true,
+  }, {
+    // โมเดล Thai Engineer (SkinnedMesh) มีคลิป Walking/Running ส่วนท่ายืนและกระโดดสร้างจากคลิปเดิน/วิ่ง (GLBCharacter.synthesizeMissing)
+    clips: { ...DEFAULT_CLIPS, walk: 'Walking', run: 'Running' },
+    clipSpeeds: { walk: 2.6, run: 5.2 },
+    // SkinnedMesh: กล่องขอบเขตตอนโหลดคำนวณจากกระดูกไม่ได้ จึงกำหนดสเกลเอง (โมเดลสูง 1.4 m → 2.0 m เท่าตัวละครอื่น)
+    fitHeight: false, scale: 2.0 / 1.4,
   }),
   // เจ้าหน้าที่ฝึกหัด (ผู้เล่นหญิง): ตัวเลือกตัวละครผู้เล่น
   player_female: base('player_female', {

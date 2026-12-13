@@ -32,6 +32,8 @@ const FALLBACK: Partial<Record<AnimName, AnimName[]>> = {
   talk: ['idle'], wave: ['interact', 'idle'], pickup: ['interact', 'idle'], inspect: ['interact', 'idle'],
   celebrate: ['wave', 'idle'], interact: ['idle'],
 };
+/** ค่าของ track ณ เวลา t (createInterpolant มีใน three แต่ไม่อยู่ใน type) */
+const evalTrack = (tr: THREE.KeyframeTrack, t: number) => (tr as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant().evaluate(t);
 const LOOPING: AnimName[] = ['idle', 'walk', 'run', 'jumpLoop', 'turn', 'talk'];
 
 export class GLBCharacter implements AnimBackend {
@@ -86,6 +88,61 @@ export class GLBCharacter implements AnimBackend {
       const a = this.mixer.clipAction(c);
       if (!LOOPING.includes(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
       this.actions.set(name, a);
+    }
+    this.synthesizeMissing();
+  }
+
+  /**
+   * ไฟล์ที่มีแค่ท่าเดิน/วิ่ง (เช่นโมเดลจาก Meshy) ไม่มีท่ายืนและกระโดด
+   * - idle: ท่าจากคลิปเดินช่วงที่ขาสองข้างชิดกันที่สุด + การหายใจเบา ๆ ที่หน้าอก
+   * - jumpStart/jumpLoop: ท่าจากคลิปวิ่งช่วงที่ก้าวขากว้างที่สุด ค้างไว้ระหว่างลอยตัว
+   */
+  private synthesizeMissing() {
+    const walk = this.actions.get('walk')?.getClip();
+    const run = this.actions.get('run')?.getClip() ?? walk;
+    if (!walk) return;
+    const legGap = (clip: THREE.AnimationClip, t: number) => {
+      const q = (bone: string) => {
+        const tr = clip.tracks.find((k) => k.name === `${bone}.quaternion`);
+        if (!tr) return null;
+        const v = evalTrack(tr, t) as Float32Array;
+        return new THREE.Quaternion(v[0], v[1], v[2], v[3]);
+      };
+      const l = q('LeftUpperLeg'), r = q('RightUpperLeg');
+      return l && r ? l.angleTo(r) : 0;
+    };
+    const pick = (clip: THREE.AnimationClip, widest: boolean) => {
+      let best = 0, bestV = widest ? -1 : Infinity;
+      for (let i = 0; i < 40; i++) {
+        const t = (clip.duration * i) / 40, g = legGap(clip, t);
+        if (widest ? g > bestV : g < bestV) { bestV = g; best = t; }
+      }
+      return best;
+    };
+    const pose = (clip: THREE.AnimationClip, t: number, name: string, breathe: boolean) => {
+      const tracks = clip.tracks.map((tr) => {
+        const v = Array.from(evalTrack(tr, t) as Float32Array);
+        const T = tr.constructor as new (n: string, times: number[], values: number[]) => THREE.KeyframeTrack;
+        if (breathe && tr.name === 'Chest.quaternion') {
+          const b = new THREE.Quaternion().fromArray(v);
+          const k = (a: number) => b.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a)).toArray();
+          return new THREE.QuaternionKeyframeTrack(tr.name, [0, 1.6, 3.2], [...k(0), ...k(-0.035), ...k(0)]);
+        }
+        return new T(tr.name, [0, 3.2], [...v, ...v]);
+      });
+      return new THREE.AnimationClip(name, 3.2, tracks);
+    };
+    const add = (name: AnimName, clip: THREE.AnimationClip) => {
+      if (this.actions.has(name)) return;
+      const a = this.mixer.clipAction(clip);
+      if (!LOOPING.includes(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      this.actions.set(name, a);
+    };
+    if (!this.actions.has('idle')) add('idle', pose(walk, pick(walk, false), 'SynthIdle', true));
+    if (!this.actions.has('jumpLoop') && !this.actions.has('jumpStart') && run) {
+      const j = pose(run, pick(run, true), 'SynthJump', false);
+      add('jumpLoop', j);
+      add('jumpStart', j);
     }
   }
 

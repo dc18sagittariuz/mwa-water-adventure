@@ -1,7 +1,7 @@
 {
-  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json",
+  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json | player (ชาย) ใช้ player_engineer.glb (โมเดล Thai Engineer ของผู้ใช้ ลดขนาด texture เป็น 1024 WebP) ไฟล์ player.glb เดิมยังเก็บไว้",
   "models": {
-    "player": "player.glb",
+    "player": "player_engineer.glb",
     "player_female": "player_female.glb",
     "aqua": "aqua.glb",
     "scientist": "scientist.glb",
