@@ -22,6 +22,8 @@ export class World {
     // Neutral tone mapping รักษาสีสดแบบการ์ตูน ไม่ซีดหรือเพี้ยนสีเหมือน ACES
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
+    // ใช้ระนาบตัด (clipping plane) เฉพาะวัสดุที่กำหนด เช่น ภาพตัดขวางถังตกตะกอน Zone C
+    this.renderer.localClippingEnabled = true;
     // เงานุ่ม (PCF Soft) บน high, PCF ปกติบน medium/low
     this.renderer.shadowMap.type = quality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 

@@ -6,6 +6,7 @@ import type { ZoneContext, MinigameId } from './ZoneContext';
 import { KEEP_CLEAR } from './common';
 import { glbSign } from './zoneAEnv';
 import { wqTable } from './ZoneA';
+import { buildClarifier } from './zoneCClarifier';
 
 /**
  * Zone C V2: ลานจำลองกระบวนการผลิตน้ำ (Treatment Process Gallery)
@@ -97,7 +98,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
   const boxCol = (x: number, z: number, hx: number, hz: number, top: number) => col.addBox(x - hx, yAt(x, z) - 1, z - hz, x + hx, yAt(x, z) + top, z + hz);
   boxCol(171, 51.5, 1.52 * S, 1.52 * S, 2.2 * S);
   boxCol(179.5, 51.8, 2.92 * S, 1.82 * S, 2 * S);
-  col.addCyl(191, 53.4, 4.35 * S, yAt(191, 53.4) - 1, yAt(191, 53.4) + 2.6 * S);
+  // ถังตกตะกอนกลม (191, 53.4): collider อยู่ใน buildClarifier
   boxCol(201.5, 51.2, 2.48 * S, 2.1 * S, 2.7 * S);
   boxCol(196.9, 47.5, 1.4 * 1.15, 1.2 * 1.15, 2.3 * 1.15);
   boxCol(210, 52.2, 3.3 * S, 1.93 * S, 1.45 * S);
@@ -107,7 +108,8 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
   const keep = (p: Promise<AnimatedModel | null>) => p.then((m) => { if (m) anims.push(m); return m; });
   void keep(placeAnimated(env, T('rapid_mix_tank'), { x: 171, y: yAt(171, 51.5), z: 51.5, ry: Math.PI, s: S }, 'Mix'));
   void keep(placeAnimated(env, T('flocculation_basin'), { x: 179.5, y: yAt(179.5, 51.8), z: 51.8, ry: Math.PI, s: S }, 'Flocculate'));
-  void keep(placeAnimated(env, T('circular_clarifier'), { x: 191, y: yAt(191, 53.4), z: 53.4, ry: Math.PI, s: S }, 'Scrape'));
+  // ถังตกตะกอน: โมเดล Meshy + ชุดกวาดหมุน + ภาพตัดขวาง (ถ้าโหลดไม่ได้ใช้ circular_clarifier เดิม)
+  buildClarifier(ctx, env, 191, 53.4, (m) => anims.push(m));
   let floc: AnimatedModel | null = null;
   void keep(placeAnimated(env, 'assets/effects/floc_particles.glb', { x: 185.6, y: yAt(185.6, 47.6) + 0.95, z: 47.6, s: 1.3 }, undefined, { castShadow: false })).then((m) => { floc = m; m?.play('Settle', true); });
   // แท่นตั้งอนุภาคฟล็อก (ตู้จัดแสดงเล็ก)
