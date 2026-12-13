@@ -82,7 +82,7 @@ export class Character {
     this.contact.name = 'contact-shadow';
     this.root.add(this.contact);
 
-    const file = manifest[this.config.id];
+    const file = manifest[this.config.modelKey ?? this.config.id] ?? manifest[this.config.id];
     if (file) void this.loadGLB(file);
   }
 

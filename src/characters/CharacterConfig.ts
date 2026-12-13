@@ -75,6 +75,8 @@ export interface CharacterLook {
 
 export interface CharacterConfig {
   id: string;
+  /** ชื่อโมเดลใน manifest ถ้าไม่ใช้ id (ดู CharacterRef.model) */
+  modelKey?: string;
   /** path ของไฟล์ GLB (relative กับ base ของเว็บ) */
   modelPath: string;
   /** ปรับขนาด/หมุน/เลื่อนโมเดล GLB ให้เท้าอยู่ที่พื้นและหันไปทาง +Z */
@@ -212,11 +214,16 @@ export const CHARACTER_CONFIGS: Record<string, CharacterConfig> = {
  * ตัวละครต่อ NPC: ใช้แบบหลัก (preset) แล้วปรับรายละเอียดหน้าตา/ทรงผม/สีชุด
  * NPC ทุกตัวจึงมีสไตล์เดียวกัน แต่แยกกันได้ด้วยทรงผม ใบหน้า ชุด และอุปกรณ์
  */
-export interface CharacterRef { preset: keyof typeof CHARACTER_CONFIGS | string; look?: Partial<CharacterLook> }
+export interface CharacterRef {
+  preset: keyof typeof CHARACTER_CONFIGS | string;
+  look?: Partial<CharacterLook>;
+  /** ชื่อโมเดลใน manifest.json ที่จะใช้แทนโมเดลของ preset (เช่น NPC หญิงที่ใช้ preset ช่างเดียวกัน) */
+  model?: string;
+}
 
 export function resolveConfig(ref: CharacterRef): CharacterConfig {
   const c = CHARACTER_CONFIGS[ref.preset] ?? CHARACTER_CONFIGS.villager;
-  return { ...c, look: { ...c.look, ...(ref.look ?? {}) } };
+  return { ...c, look: { ...c.look, ...(ref.look ?? {}) }, ...(ref.model ? { modelKey: ref.model } : {}) };
 }
 
 /** รายการตัวละครที่หน้า Character Preview แสดง */
@@ -229,6 +236,7 @@ export const PREVIEW_CHARACTERS: { label: string; ref: CharacterRef }[] = [
   { label: 'วิศวกร (วิศวกรนที)', ref: { preset: 'engineer' } },
   { label: 'เจ้าหน้าที่ผลิตน้ำ (พี่กมล)', ref: { preset: 'operator' } },
   { label: 'ช่างซ่อมบำรุง (ช่างสมชาย)', ref: { preset: 'technician' } },
+  { label: 'ช่างซ่อมบำรุงระบบกรอง (ช่างแก้ว)', ref: { preset: 'technician', model: 'technician_female' } },
   { label: 'ประชาชน (ป้าฝน)', ref: { preset: 'citizen' } },
   { label: 'นักเรียน (น้องภู)', ref: { preset: 'student' } },
   { label: 'ชุมชน (ลุงบุญมี)', ref: { preset: 'villager' } },
