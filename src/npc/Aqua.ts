@@ -138,10 +138,15 @@ export class Aqua {
       model.scale.setScalar(1.15);
       model.position.y = -0.62;
       this.mixer = new THREE.AnimationMixer(model);
+      // รองรับชื่อคลิปแบบ Meshy (Walking, Running, Talking, Waving, Cheering ...) ไม่สนตัวพิมพ์/ช่องว่าง
+      const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const alias: Record<string, AquaClip> = { idle: 'Idle', standing: 'Idle', breathingidle: 'Idle', walk: 'Walk', walking: 'Walk', run: 'Run', running: 'Run', talk: 'Talk', talking: 'Talk', wave: 'Wave', waving: 'Wave', celebrate: 'Celebrate', cheering: 'Celebrate', victory: 'Celebrate', jump: 'Jump', jumping: 'Jump' };
       for (const clip of gltf.animations) {
+        const name = alias[n(clip.name.split('|').pop() ?? clip.name)] ?? (clip.name as AquaClip);
+        if (this.actions.has(name)) continue;
         const a = this.mixer.clipAction(clip);
-        if (clip.name === 'Wave' || clip.name === 'Celebrate' || clip.name === 'Jump') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
-        this.actions.set(clip.name as AquaClip, a);
+        if (name === 'Wave' || name === 'Celebrate' || name === 'Jump') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+        this.actions.set(name, a);
       }
       this.body.visible = false;
       this.root.add(model);

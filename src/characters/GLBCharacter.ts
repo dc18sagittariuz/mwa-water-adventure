@@ -19,11 +19,14 @@ export { loadGLB as loadGLTF } from '../assets/GLBAssets';
  * ถ้าไม่พบชื่อตาม config จะลองชื่อเหล่านี้ตามลำดับ
  */
 const CLIP_ALIASES: Partial<Record<AnimName, string[]>> = {
-  idle: ['Idle'], walk: ['Walk'], run: ['Run'],
-  jumpStart: ['Jump'], jumpLoop: ['Jump'], land: ['Land'],
-  wave: ['Wave'], talk: ['Talk', 'Talking'], pickup: ['Collect', 'PickUp'], inspect: ['Inspect', 'InspectSample'],
-  celebrate: ['Celebrate'], interact: ['Inspect', 'Interact'],
+  idle: ['Idle', 'Standing', 'Breathing Idle', 'Idle 02'], walk: ['Walk', 'Walking'], run: ['Run', 'Running', 'Jogging'],
+  jumpStart: ['Jump', 'Jumping', 'Jump Start'], jumpLoop: ['Jump Loop', 'Falling', 'Jump', 'Jumping'], land: ['Land', 'Landing'],
+  wave: ['Wave', 'Waving', 'Wave Hello'], talk: ['Talk', 'Talking'], pickup: ['Collect', 'PickUp', 'Pick Up', 'Picking Up'],
+  inspect: ['Inspect', 'InspectSample', 'Looking Around', 'Kneeling Inspect'],
+  celebrate: ['Celebrate', 'Cheering', 'Victory'], interact: ['Inspect', 'Interact', 'Button Pushing', 'Typing'],
 };
+/** เทียบชื่อคลิปโดยไม่สนตัวพิมพ์ ช่องว่าง ขีด และขีดล่าง (เช่น "Picking_Up" = "picking up") */
+const norm = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** ท่าสำรองเมื่อไฟล์ไม่มีคลิปนั้น */
 const FALLBACK: Partial<Record<AnimName, AnimName[]>> = {
@@ -77,13 +80,14 @@ export class GLBCharacter implements AnimBackend {
     if (cfg.headBone) this.head = model.getObjectByName(cfg.headBone) ?? null;
 
     this.mixer = new THREE.AnimationMixer(model);
-    const byName = new Map(gltf.animations.map((c) => [c.name, c]));
+    const byName = new Map<string, THREE.AnimationClip>();
+    for (const c of gltf.animations) { byName.set(c.name, c); byName.set(norm(c.name), c); const tail = c.name.split('|').pop(); if (tail) byName.set(norm(tail), c); }
     const names = new Set<AnimName>([...Object.keys(cfg.clips), ...Object.keys(CLIP_ALIASES)] as AnimName[]);
     for (const name of names) {
       const candidates = [cfg.clips[name], ...(CLIP_ALIASES[name] ?? [])].filter(Boolean) as string[];
-      const clipName = candidates.find((c) => byName.has(c));
+      const clipName = candidates.find((c) => byName.has(c) || byName.has(norm(c)));
       if (!clipName) continue;
-      const clip = byName.get(clipName)!;
+      const clip = byName.get(clipName) ?? byName.get(norm(clipName))!;
       const c = this.inPlace(clip);
       const a = this.mixer.clipAction(c);
       if (!LOOPING.includes(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
