@@ -123,7 +123,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'mali', name: 'น้องมะลิ', role: 'นักเรียนฝึกงานห้องเคมี', phase: 3, x: 284, z: 27, facing: 0.6,
-    character: { preset: 'student', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a' } },
+    character: { preset: 'student', model: 'student_classic', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a' } },
     portrait: '👧',
     idleLines: ['หนูเพิ่งรู้ว่าเครื่องวัด pH ต้องสอบเทียบกับน้ำยามาตรฐานก่อนใช้ทุกวันเลย', 'ทำไมน้ำบางขวดใสแต่ไม่ผ่านนะ? ต้องรอดูผลห้องจุลชีววิทยา'],
   },
@@ -172,7 +172,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'nong_mew', name: 'น้องเหมียว', role: 'นักเรียน', phase: 4, x: 412.5, z: 44, facing: 2.6,
-    character: { preset: 'student', look: { hairStyle: 'ponytail', hair: '#3b2416', skin: '#f6cfa5' } },
+    character: { preset: 'student', model: 'student_classic', look: { hairStyle: 'ponytail', hair: '#3b2416', skin: '#f6cfa5' } },
     portrait: '🧒',
     idleLines: ['หนูปิดก๊อกตอนแปรงฟันแล้วนะ! แม่บอกว่าประหยัดน้ำได้เป็นถังเลย'],
   },
