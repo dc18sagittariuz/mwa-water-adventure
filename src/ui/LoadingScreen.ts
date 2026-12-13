@@ -25,3 +25,37 @@ export class LoadingScreen {
   progress(p: number, text: string) { this.bar.style.width = `${Math.round(p * 100)}%`; this.label.textContent = text; }
   hide() { this.root.style.transition = 'opacity .4s'; this.root.style.opacity = '0'; setTimeout(() => this.root.remove(), 450); }
 }
+
+/** หน้าโหลดตอนเดินข้ามโซน: สร้างโซนข้างเคียงแบบความละเอียดต่ำ และโหลดโมเดลของโซนใหม่ให้ครบ */
+export class ZoneLoadingScreen {
+  root = el('div', 'loading zone-loading hidden');
+  private title: HTMLHeadingElement;
+  private bar: HTMLDivElement;
+  private label: HTMLDivElement;
+  private tip: HTMLDivElement;
+  constructor() {
+    this.root.appendChild(el('div', 'drop'));
+    this.title = el('h2');
+    this.root.appendChild(this.title);
+    const b = el('div', 'bar'); this.bar = el('div'); b.appendChild(this.bar);
+    this.root.appendChild(b);
+    this.label = el('div', 'tip');
+    this.root.appendChild(this.label);
+    this.tip = el('div', 'tip');
+    this.root.appendChild(this.tip);
+    uiRoot().appendChild(this.root);
+  }
+  get visible() { return !this.root.classList.contains('hidden'); }
+  show(title: string) {
+    this.title.textContent = title;
+    this.tip.textContent = `💡 ${TIPS[Math.floor(Math.random() * TIPS.length)]}`;
+    this.progress(0, '');
+    this.root.style.transition = 'none'; this.root.style.opacity = '1';
+    this.root.classList.remove('hidden');
+  }
+  progress(p: number, text: string) { this.bar.style.width = `${Math.round(p * 100)}%`; this.label.textContent = text; }
+  hide() {
+    this.root.style.transition = 'opacity .35s'; this.root.style.opacity = '0';
+    setTimeout(() => { if (this.root.style.opacity === '0') this.root.classList.add('hidden'); }, 380);
+  }
+}

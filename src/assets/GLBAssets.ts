@@ -16,6 +16,9 @@ export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path.rep
 
 const loader = new GLTFLoader();
 const cache = new Map<string, Promise<GLTF>>();
+/** ไฟล์ที่กำลังโหลดอยู่ (หน้าโหลดตอนข้ามโซนรอให้ครบก่อนเล่นต่อ) */
+const inflight = new Set<Promise<GLTF>>();
+export const pendingAssetLoads = () => [...inflight];
 
 export function loadGLB(path: string): Promise<GLTF> {
   const url = assetUrl(path);
@@ -23,6 +26,9 @@ export function loadGLB(path: string): Promise<GLTF> {
   if (!p) {
     p = loader.loadAsync(url).then((g) => { prepareScene(g.scene, g.animations); return g; });
     cache.set(url, p);
+    const q = p;
+    inflight.add(q);
+    q.then(() => inflight.delete(q), () => inflight.delete(q));
     // ถ้าล้มเหลว ให้ลองใหม่ได้ในครั้งถัดไป
     p.catch(() => cache.delete(url));
   }

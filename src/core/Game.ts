@@ -26,7 +26,7 @@ import { AudioManager } from '../audio/AudioManager';
 import { SaveManager } from '../save/SaveManager';
 import { HUD, type HUDData } from '../ui/HUD';
 import { DialogueBox } from '../ui/DialogueBox';
-import { LoadingScreen } from '../ui/LoadingScreen';
+import { LoadingScreen, ZoneLoadingScreen } from '../ui/LoadingScreen';
 import { MainMenu, openPauseMenu, openSettings, openHowToPlay } from '../ui/Menus';
 import { openQuestPanel } from '../ui/QuestPanel';
 import { openInventoryPanel } from '../ui/InventoryPanel';
@@ -47,7 +47,7 @@ import { openLabPhysical, openLabChemical, openLabMicro } from '../minigames/Lab
 import { openLabReport, openClearRelease, reportHtml } from '../minigames/LabReport';
 import { openPipePuzzle, openLeakFix, openTapTest, openHomeCheck, openQuizSet, openPollutionLab, openAsk } from '../minigames/Distribution';
 import type { MinigameId } from '../zones/ZoneContext';
-import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X } from '../config/worldLayout';
+import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X, ZONES } from '../config/worldLayout';
 import { NPCS, AQUA } from '../config/npcs';
 import { ACHIEVEMENTS } from '../config/achievements';
 import { ITEMS } from '../config/items';
@@ -90,6 +90,9 @@ export class Game {
   private animators: ((dt: number, t: number) => void)[] = [];
   private clock = new THREE.Timer();
   private respawning = false;
+  /** กำลังแสดงหน้าโหลดตอนข้ามโซน (หยุดการควบคุมชั่วคราว) */
+  zoneLoading = false;
+  private zoneLoader: ZoneLoadingScreen | null = null;
   private cineFocus = new THREE.Vector3();
   /** ฉากจบ: กล้องเคลื่อนตามเส้นทางของน้ำ ตั้งแต่แหล่งน้ำถึงชุมชน */
   private cine: { t: number; shots: { from: THREE.Vector3; to: THREE.Vector3; look: THREE.Vector3; dur: number; text: string }[]; cap: HTMLElement; skip: HTMLElement; done: () => void } | null = null;
@@ -188,6 +191,31 @@ export class Game {
     this.world.renderer.setAnimationLoop(() => this.frame());
     // เปิดให้ทดสอบผ่าน console ได้
     (window as unknown as { mwa: Game }).mwa = this;
+  }
+
+  /** หน้าโหลดตอนเข้าโซน: สร้างโซนข้างเคียง (ความละเอียดต่ำ) รอโมเดลของโซนนี้ และเตรียม shader */
+  async enterZone(id: string) {
+    if (this.zoneLoading) return;
+    this.zoneLoading = true;
+    this.zoneLoader ??= new ZoneLoadingScreen();
+    const info = ZONES.find((z) => z.id === id);
+    this.zoneLoader.show(`กำลังเข้าสู่ ${info?.nameTh ?? `Zone ${id}`}`);
+    const t0 = performance.now();
+    try {
+      await nextFrame(); await nextFrame();
+      await this.zones.enter(id, (p, text) => this.zoneLoader!.progress(p, text), nextFrame);
+      // เตรียม shader ล่วงหน้า (ใช้แบบ async เฉพาะเบราว์เซอร์ที่รองรับ KHR_parallel_shader_compile ไม่งั้นข้ามไป)
+      const r = this.world.renderer;
+      if (r.extensions.has('KHR_parallel_shader_compile')) { try { await r.compileAsync(this.world.scene, this.world.camera); } catch { /* ข้าม */ } }
+      this.zoneLoader.progress(1, 'พร้อมแล้ว!');
+      const wait = 700 - (performance.now() - t0);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    } catch (e) {
+      console.warn('[Zone] เข้าโซนไม่สำเร็จ', e);
+      this.zones.setFocus(id);
+    }
+    this.zoneLoader.hide();
+    this.zoneLoading = false;
   }
 
   /* ---------------------------- โหมดเกม ---------------------------- */
@@ -606,7 +634,7 @@ export class Game {
       this.updateEnding(dt);
     } else if (this.mode === 'playing') {
       this.handleKeys();
-      const blocked = this.dialogue.open || anyModalOpen() || this.respawning;
+      const blocked = this.dialogue.open || anyModalOpen() || this.respawning || this.zoneLoading;
       if (!blocked) {
         this.cam.rotate(this.input.lookDX, this.input.lookDY);
         this.state.data.playTime += dt;
@@ -615,7 +643,9 @@ export class Game {
       this.cam.baseFov = this.world.baseFov;
       this.cam.setRunAmount((Math.hypot(this.player.vel.x, this.player.vel.z) - 5.5) / 3.5);
       this.cam.update(dt, this.player.pos);
-      this.zones.update(this.player.pos.x);
+      this.zones.update(this.player.pos.x, dt);
+      // ข้ามเขตโซน → หน้าโหลด แล้วแสดงโซนใหม่แบบความละเอียดเต็ม (โซนอื่นเป็นความละเอียดต่ำ)
+      if (!this.zoneLoading) { const z = this.zones.zoneFor(this.player.pos.x); if (z !== this.zones.current) void this.enterZone(z); }
       this.checkpoints.update(dt, this.player.pos);
       this.collectibles.update(dt, this.player.pos);
       const near = blocked ? null : this.inter.update(this.player.pos);
