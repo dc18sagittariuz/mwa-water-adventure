@@ -1,4 +1,5 @@
 import { QUESTS, CURRENT_PHASE, type QuestDef, type ObjectiveDef } from '../config/quests';
+import { legacyToWorld } from '../world/config/zoneDefinitions';
 import { NPCS, AQUA } from '../config/npcs';
 import { ITEMS } from '../config/items';
 import type { GameState } from '../core/GameState';
@@ -209,6 +210,7 @@ export class QuestManager {
   }
 
   /** ตำแหน่งเป้าหมายสำหรับแผนที่ */
+  /** เป้าหมายภารกิจและ NPC ที่มีภารกิจ (พิกัดโลก V3 — ข้อมูลใน config เป็นพิกัดเดิมของโซน) */
   markers(): { x: number; z: number; kind: 'objective' | 'giver' }[] {
     const out: { x: number; z: number; kind: 'objective' | 'giver' }[] = [];
     const q = this.tracked();
@@ -218,13 +220,14 @@ export class QuestManager {
         if (o.type === 'return' && this.rt(q.id).state !== 'ready') continue;
         o.markers?.forEach(([x, z], i) => {
           if (o.type === 'collect' && this.state.isCollected(`${o.target}_${i}`)) return;
-          out.push({ x, z, kind: 'objective' });
+          const w = legacyToWorld(x, z);
+          out.push({ x: w.x, z: w.z, kind: 'objective' });
         });
       }
     }
     for (const n of NPCS) {
       if (n.phase > CURRENT_PHASE) continue;
-      if (this.markerFor(n.id) === '!') out.push({ x: n.x, z: n.z, kind: 'giver' });
+      if (this.markerFor(n.id) === '!') { const w = legacyToWorld(n.x, n.z); out.push({ x: w.x, z: w.z, kind: 'giver' }); }
     }
     return out;
   }

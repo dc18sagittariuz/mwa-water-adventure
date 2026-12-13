@@ -20,12 +20,15 @@ export interface CylCollider {
 }
 export type Collider = BoxCollider | CylCollider;
 export type Blocker = (x: number, z: number) => boolean;
+/** พื้นผิวที่ยืนได้ซึ่งไม่ใช่กล่อง AABB (เช่น สะพานแนวเฉียง) คืนค่าความสูง หรือ null ถ้าไม่ได้อยู่บนพื้นผิว */
+export type Surface = (x: number, z: number) => number | null;
 
 const CELL = 8;
 
 export class CollisionWorld {
   private cells = new Map<number, Collider[]>();
   private blockers: Blocker[] = [];
+  private surfaces: Surface[] = [];
   stepHeight = 0.5;
   count = 0;
 
@@ -59,6 +62,7 @@ export class CollisionWorld {
     return c;
   }
   addBlocker(b: Blocker) { this.blockers.push(b); }
+  addSurface(s: Surface) { this.surfaces.push(s); }
 
   query(x: number, z: number, r: number): Collider[] {
     const out = new Set<Collider>();
@@ -85,6 +89,7 @@ export class CollisionWorld {
   /** ความสูงพื้นที่ยืนได้ ณ ตำแหน่งนี้ (รวมพื้นผิวด้านบนของกล่องที่ก้าวขึ้นได้) */
   groundHeight(x: number, z: number, feetY: number, r = 0.3) {
     let g = this.terrainHeight(x, z);
+    for (const s of this.surfaces) { const y = s(x, z); if (y !== null && y > g && y <= feetY + this.stepHeight + 0.5) g = y; }
     for (const c of this.query(x, z, r)) {
       if (!this.overlapXZ(c, x, z, r)) continue;
       if (c.maxY <= feetY + this.stepHeight && c.maxY > g) g = c.maxY;

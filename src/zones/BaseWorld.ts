@@ -1,29 +1,35 @@
 import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
-import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, CANAL, SUMP, WORLD_BOUNDS } from '../config/worldLayout';
+import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, CANAL, SUMP, type V2 } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
-import { buildTerrainMesh, terrainHeight } from '../world/Terrain';
+import { buildTerrainMesh, terrainHeight, worldHeight, worldRiverDistance, worldReserved, zoneWeightAt, islandShape } from '../world/Terrain';
 import { buildRibbon } from '../world/geometry';
-import { createRocks, createReeds, type TreeSpot } from '../world/Props';
-import { distToPolyline, mulberry32 } from '../core/math';
+import { createRocks, createReeds, createSign, type TreeSpot } from '../world/Props';
+import { StaticBuilder } from '../world/StaticBuilder';
+import { createWaterMaterial } from '../world/WaterShader';
+import { distToPolyline, mulberry32, smoothstep } from '../core/math';
+import { SEA_LEVEL, TERRAIN_BOUNDS, zoneDef, type ZoneId } from '../world/config/worldLayout';
+import { WORLD_RIVERS, WATERFALLS, PIPELINES } from '../world/config/waterNetwork';
+import { NAV_POLYLINES, HUB, type WorldBridge } from '../world/config/navigationPaths';
 import type { ZoneContext } from './ZoneContext';
 
 function roadTexture(dirt: boolean) {
   const cv = document.createElement('canvas');
   cv.width = 64; cv.height = 128;
   const c = cv.getContext('2d')!;
-  c.fillStyle = dirt ? '#d2b48c' : '#66707a';
+  // V3: ถนนในโซนเป็นทางเดินปูหินโทนอุ่น (ไม่มีเส้นจราจร) ทางเดินเชื่อมโซนเป็นทางดิน
+  c.fillStyle = dirt ? '#d2b48c' : '#cdbfa6';
   c.fillRect(0, 0, 64, 128);
-  // ลายจุดเล็ก ๆ
   for (let i = 0; i < 120; i++) {
-    c.fillStyle = dirt ? (i % 2 ? '#c4a57a' : '#dcc39b') : (i % 2 ? '#5f6871' : '#717b85');
+    c.fillStyle = dirt ? (i % 2 ? '#c4a57a' : '#dcc39b') : (i % 2 ? '#bfae92' : '#d9ccb5');
     c.fillRect((i * 37) % 64, (i * 61) % 128, 2, 2);
   }
   if (!dirt) {
-    c.fillStyle = '#ffffff';
-    c.fillRect(30, 10, 4, 50);
-    c.fillStyle = '#e0e0e0';
-    c.fillRect(2, 0, 3, 128); c.fillRect(59, 0, 3, 128);
+    c.strokeStyle = 'rgba(140,120,95,0.45)'; c.lineWidth = 1.5;
+    for (let y = 0; y < 128; y += 16) { c.beginPath(); c.moveTo(6, y); c.lineTo(58, y); c.stroke(); }
+    for (let y = 0; y < 128; y += 32) for (const x of [20, 42]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 16); c.stroke(); c.beginPath(); c.moveTo(x - 11, y + 16); c.lineTo(x - 11, y + 32); c.stroke(); }
+    c.fillStyle = '#a99677';
+    c.fillRect(0, 0, 4, 128); c.fillRect(60, 0, 4, 128);
   } else {
     c.fillStyle = '#b89a70';
     c.fillRect(0, 0, 5, 128); c.fillRect(59, 0, 5, 128);
@@ -33,94 +39,329 @@ function roadTexture(dirt: boolean) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+let roadMat: THREE.MeshStandardMaterial | null = null;
+let dirtMat: THREE.MeshStandardMaterial | null = null;
+const mats = () => {
+  roadMat ??= new THREE.MeshStandardMaterial({ map: roadTexture(false), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
+  dirtMat ??= new THREE.MeshStandardMaterial({ map: roadTexture(true), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
+  return { roadMat, dirtMat };
+};
 
-/** พื้น ถนน แม่น้ำ และภูเขาโดยรอบ (ใช้ร่วมทุก Zone) */
+/* =====================================================================
+ * สะพานในโลก: คำนวณจากจุดที่ทางเดินตัดแม่น้ำ
+ * ===================================================================== */
+function segIntersect(a: V2, b: V2, c: V2, d: V2): number | null {
+  const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]];
+  const den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+  const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : null;
+}
+
+export const WORLD_BRIDGES: WorldBridge[] = (() => {
+  const out: WorldBridge[] = [];
+  for (const p of NAV_POLYLINES) for (const r of WORLD_RIVERS) {
+    for (let i = 0; i < p.pts.length - 1; i++) for (let j = 0; j < r.path.length - 1; j++) {
+      const t = segIntersect(p.pts[i], p.pts[i + 1], r.path[j], r.path[j + 1]);
+      if (t === null) continue;
+      const [ax, az] = p.pts[i], [bx, bz] = p.pts[i + 1];
+      const cx = ax + (bx - ax) * t, cz = az + (bz - az) * t;
+      const l = Math.hypot(bx - ax, bz - az) || 1;
+      const dx = (bx - ax) / l, dz = (bz - az) / l;
+      // ความยาวสะพาน: ปลายทั้งสองต้องพ้นตลิ่งที่ลาดลงน้ำ (ทางเดินตัดแม่น้ำแนวเฉียงต้องใช้สะพานยาวขึ้น)
+      const [rax, raz] = r.path[j], [rbx, rbz] = r.path[j + 1];
+      const rl = Math.hypot(rbx - rax, rbz - raz) || 1;
+      const sinA = Math.max(0.35, Math.abs(dx * (rbz - raz) / rl - dz * (rbx - rax) / rl));
+      const half = (r.halfWidth + 6) / sinA;
+      out.push({ id: `bridge_${p.def.id}_${r.id}`, ax: cx - dx * half, az: cz - dz * half, bx: cx + dx * half, bz: cz + dz * half, halfWidth: p.def.width / 2 + 0.3, deck: 0, deckA: 0, deckB: 0, style: p.def.kind === 'main' ? 'stone' : 'wood' });
+    }
+  }
+  for (const b of out) { b.deckA = Math.max(worldHeightNoBridge(b.ax, b.az), 0) + 0.12; b.deckB = Math.max(worldHeightNoBridge(b.bx, b.bz), 0) + 0.12; b.deck = Math.max(b.deckA, b.deckB); }
+  return out;
+})();
+function worldHeightNoBridge(x: number, z: number) { return worldHeight(x, z); }
+
+/** ตำแหน่งบนสะพาน: s = 0..1 ตามความยาว, c = ระยะจากแนวกลาง */
+function bridgeLocal(b: WorldBridge, x: number, z: number) {
+  const L = Math.hypot(b.bx - b.ax, b.bz - b.az), dx = (b.bx - b.ax) / L, dz = (b.bz - b.az) / L;
+  const px = x - b.ax, pz = z - b.az;
+  return { s: (px * dx + pz * dz) / L, c: Math.abs(-px * dz + pz * dx), L };
+}
+export function onWorldBridge(x: number, z: number, pad = 0) {
+  for (const b of WORLD_BRIDGES) { const q = bridgeLocal(b, x, z); if (q.s >= -0.02 && q.s <= 1.02 && q.c <= b.halfWidth + pad) return b; }
+  return null;
+}
+/** ความสูงพื้นสะพาน: ไล่ระดับระหว่างตลิ่งสองฝั่ง + โค้งขึ้นตรงกลาง */
+const deckY = (b: WorldBridge, s: number) => { const t = Math.min(1, Math.max(0, s)); return b.deckA + (b.deckB - b.deckA) * t + Math.sin(Math.PI * t) * 0.8; };
+
+function buildBridgeMesh(sb: StaticBuilder, b: WorldBridge) {
+  const L = Math.hypot(b.bx - b.ax, b.bz - b.az);
+  const ry = Math.atan2(b.bx - b.ax, b.bz - b.az);
+  const n = Math.ceil(L / 1.2);
+  const w = b.halfWidth * 2;
+  const deckCol = b.style === 'stone' ? '#d8d2c4' : '#9c7651';
+  const railCol = b.style === 'stone' ? '#bdb5a5' : '#7a5636';
+  for (let i = 0; i < n; i++) {
+    const s = (i + 0.5) / n;
+    const x = b.ax + (b.bx - b.ax) * s, z = b.az + (b.bz - b.az) * s;
+    const y = deckY(b, s);
+    // แผ่นพื้นสะพาน (เอียงเล็กน้อยตามความโค้ง)
+    sb.add(new THREE.BoxGeometry(w, 0.32, L / n + 0.06), deckCol, x, y - 0.16, z, -Math.atan2(deckY(b, s + 0.5 / n) - deckY(b, s - 0.5 / n), L / n), ry, 0);
+    for (const side of [-1, 1]) {
+      const ox = Math.cos(ry) * side * (b.halfWidth + 0.05), oz = -Math.sin(ry) * side * (b.halfWidth + 0.05);
+      if (i % 2 === 0) sb.box(0.22, 1.05, 0.22, railCol, x + ox, y, z + oz, ry);
+      sb.add(new THREE.BoxGeometry(0.12, 0.14, L / n + 0.05), railCol, x + ox, y + 1.0, z + oz, 0, ry, 0);
+    }
+  }
+  // ตอม่อ
+  for (const s of [0.28, 0.72]) {
+    const x = b.ax + (b.bx - b.ax) * s, z = b.az + (b.bz - b.az) * s;
+    sb.box(w * 0.8, deckY(b, s) + 2.6, 0.8, b.style === 'stone' ? '#a9a191' : '#6d4c33', x, -2.6, z, ry);
+  }
+}
+
+/* =====================================================================
+ * ฐานของโลก (พิกัดโลก): ภูมิประเทศเกาะ ทะเล แม่น้ำ ทางเดิน สะพาน ป่า
+ * ===================================================================== */
 export function buildBaseWorld(ctx: ZoneContext) {
   const { scene, col, water } = ctx;
   const preset = GRAPHICS_PRESETS[ctx.quality];
+  const { dirtMat } = mats();
   scene.add(buildTerrainMesh(preset.terrainSeg));
+  const sb = new StaticBuilder();
 
-  // ถนนและทางเดิน
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTexture(false), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
-  const road = new THREE.Mesh(buildRibbon(ROAD_PATH, 7, terrainHeight, 0.06, 8, 1.5), roadMat);
-  road.receiveShadow = true;
-  scene.add(road);
-  const dirtMat = new THREE.MeshStandardMaterial({ map: roadTexture(true), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
+  // ทะเลรอบเกาะ
+  {
+    const B = TERRAIN_BOUNDS, ext = 520;
+    const x0 = B.minX - ext, x1 = B.maxX + ext, z0 = B.minZ - ext, z1 = B.maxZ + ext;
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 120, 100);
+    g.rotateX(-Math.PI / 2);
+    g.translate((x0 + x1) / 2, SEA_LEVEL, (z0 + z1) / 2);
+    const p = g.getAttribute('position'), uv = g.getAttribute('uv');
+    const dep = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      dep[i] = Math.max(0, SEA_LEVEL - worldHeight(x, z));
+      uv.setXY(i, x * 0.6, z * 0.6);
+    }
+    g.setAttribute('depth', new THREE.BufferAttribute(dep, 1));
+    const sea = new THREE.Mesh(g, createWaterMaterial({ deep: '#1f6fae', shallow: '#5fd0d6', flow: [0.02, 0.05], depthScale: 5, foam: 0.35, wave: 1 }));
+    sea.name = 'ocean';
+    sea.renderOrder = 1;
+    water.group.add(sea);
+  }
+
+  // แม่น้ำสายหลักและลำธาร
+  for (const r of WORLD_RIVERS) {
+    const look = r.kind === 'raw' ? { deep: '#1d5f8a', shallow: '#5aa89a', depthScale: 1.6 } : { deep: '#1b78a8', shallow: '#6fd3cf', depthScale: 1.4 };
+    water.addRiver(r.path, (r.halfWidth + 3.5) * 2, r.y, worldHeight, { flow: [0, 0.75], ...look });
+    water.addFlowArrows(r.path.slice(1, -1), r.y + 0.05, 12, 2.2, 1.2);
+  }
+  // น้ำตกซ่อน
+  for (const f of WATERFALLS) {
+    water.addFall(f.top.x, f.top.z, f.bottom.z, f.top.y, f.bottom.y + 0.1, f.width);
+    sb.box(f.width + 3, 1.2, 3, '#8d8f86', f.top.x, f.top.y - 0.9, f.top.z - 1.5);
+  }
+
+  // ทางเดินเชื่อมโซน
+  for (const p of NAV_POLYLINES) {
+    const m = new THREE.Mesh(buildRibbon(p.pts, p.def.width, (x, z) => { const b = onWorldBridge(x, z, 0.6); return b ? deckY(b, bridgeLocal(b, x, z).s) + 0.02 : worldHeight(x, z); }, 0.06, 4, 1.5), dirtMat);
+    m.receiveShadow = true;
+    m.name = `nav_${p.def.id}`;
+    scene.add(m);
+  }
+
+  // สะพาน
+  for (const b of WORLD_BRIDGES) buildBridgeMesh(sb, b);
+  col.addSurface((x, z) => { const b = onWorldBridge(x, z, 0.1); return b ? deckY(b, bridgeLocal(b, x, z).s) : null; });
+
+  // กั้นไม่ให้เดินลงแม่น้ำและทะเล (ยกเว้นบนสะพาน)
+  col.addBlocker((x, z) => {
+    const r = worldRiverDistance(x, z);
+    const nearRiver = r.d < r.hw + 2;
+    if (!nearRiver) {
+      if (islandShape(x, z) < 0.78) return false;
+      const { w } = zoneWeightAt(x, z);
+      if (w > 0.6) return false;
+      return worldHeight(x, z) < SEA_LEVEL + 0.35;
+    }
+    return !onWorldBridge(x, z);
+  });
+
+  // ท่อประปาหลัก (ยกสูงบนเสา ผู้เล่นเดินลอดได้)
+  const pipeMat = '#1e88e5';
+  for (const pl of PIPELINES) {
+    const pts = pl.path;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 6));
+      const ry = Math.atan2(bx - ax, bz - az);
+      for (let k = 0; k < n; k++) {
+        const s0 = k / n, s1 = (k + 1) / n;
+        const x = ax + (bx - ax) * (s0 + s1) / 2, z = az + (bz - az) * (s0 + s1) / 2;
+        const y = Math.max(worldHeight(x, z), 0.4) + 3.4;
+        sb.add(new THREE.CylinderGeometry(0.42, 0.42, L / n + 0.05, 12), pipeMat, x, y, z, Math.PI / 2, ry, 0);
+        const px = ax + (bx - ax) * s0, pz = az + (bz - az) * s0;
+        if (k > 0 && !worldReserved(px, pz, 0.4) && worldRiverDistance(px, pz).d > 7) {
+          const gy = worldHeight(px, pz);
+          sb.box(0.3, y - gy, 0.3, '#b0bec5', px, gy, pz, ry);
+          sb.box(1.1, 0.18, 0.5, '#90a4ae', px, y - 0.55, pz, ry);
+          col.addCyl(px, pz, 0.25, gy - 1, y);
+        }
+      }
+    }
+  }
+
+  // ป้ายทางแยกกลางเกาะ
+  const signs: THREE.Object3D[] = [];
+  const hy = worldHeight(HUB[0] + 4, HUB[1] + 3);
+  signs.push(createSign(sb, 'ทางแยกกลางเกาะ', '↑ D ห้องปฏิบัติการ • ↗ F ชุมชน • ↘ E ระบบจ่ายน้ำ • ← C โรงงาน', HUB[0] + 4, hy, HUB[1] + 3, -0.6, { bg: '#0d47a1', w: 4.6, h: 1.4 }));
+  col.addCyl(HUB[0] + 4, HUB[1] + 3, 1.2, hy - 1, hy + 3);
+
+  // หินริมตลิ่งและกอกกริมแม่น้ำในโลก
+  const rng = mulberry32(77);
+  const rocks: { x: number; y: number; z: number; s: number; rot: number }[] = [];
+  const reeds: { x: number; y: number; z: number; s: number }[] = [];
+  for (const r of WORLD_RIVERS) {
+    const P = r.path;
+    for (let i = 0; i < 70; i++) {
+      const seg = Math.floor(rng() * (P.length - 1));
+      const [ax, az] = P[seg], [bx, bz] = P[seg + 1];
+      const t = rng(), len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = -(bz - az) / len, nz = (bx - ax) / len, side = rng() < 0.5 ? -1 : 1;
+      const off = r.halfWidth + 0.6 + rng() * 1.8;
+      const x = ax + (bx - ax) * t + nx * side * off, z = az + (bz - az) * t + nz * side * off;
+      if (onWorldBridge(x, z, 2.5) || zoneWeightAt(x, z).w > 0.9) continue;
+      rocks.push({ x, y: worldHeight(x, z) - 0.1, z, s: 0.3 + rng() * 0.5, rot: rng() * 3 });
+    }
+    for (let i = 0; i < Math.round(160 * Math.max(0.4, preset.treeDensity)); i++) {
+      const seg = Math.floor(rng() * (P.length - 1));
+      const [ax, az] = P[seg], [bx, bz] = P[seg + 1];
+      const t = rng(), len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = -(bz - az) / len, nz = (bx - ax) / len;
+      const off = (rng() < 0.5 ? -1 : 1) * (r.halfWidth + 0.4 + rng() * 2.2);
+      const x = ax + (bx - ax) * t + nx * off, z = az + (bz - az) * t + nz * off;
+      const y = worldHeight(x, z);
+      if (y > 0.6 || y < r.y - 0.9 || onWorldBridge(x, z, 2) || zoneWeightAt(x, z).w > 0.9) continue;
+      reeds.push({ x, y: y - 0.05, z, s: 0.7 + rng() * 0.6 });
+    }
+  }
+  scene.add(createRocks(rocks));
+  scene.add(createReeds(reeds));
+
+  // ป่าบนเกาะนอกโซน: ในพื้นที่เดินได้มี collider, บนภูเขาใช้โมเดล LOD ต่ำ
+  const near: TreeSpot[] = [], far: TreeSpot[] = [];
+  const B = TERRAIN_BOUNDS;
+  const n = Math.round(3600 * preset.treeDensity);
+  for (let i = 0; i < n; i++) {
+    const x = B.minX + rng() * (B.maxX - B.minX), z = B.minZ + rng() * (B.maxZ - B.minZ);
+    if (islandShape(x, z) > 0.8) continue;
+    if (zoneWeightAt(x, z).w > 0.15) continue;
+    if (worldReserved(x, z, 2.2) || onWorldBridge(x, z, 4)) continue;
+    if (Math.hypot(x - HUB[0], z - HUB[1]) < 12) continue;
+    // เว้นแนวท่อ
+    if (PIPELINES.some((pl) => distToPolyline(x, z, pl.path) < 3)) continue;
+    const y = worldHeight(x, z);
+    if (y > 26) continue;
+    // กลุ่มป่า: ความหนาแน่นตาม noise ทำให้มีทุ่งโล่งสลับป่า
+    const dens = smoothstep(0.3, 0.62, Math.sin(x * 0.031 + Math.cos(z * 0.027) * 2) * 0.5 + 0.5);
+    if (rng() > dens * 0.85 + 0.08) continue;
+    const r = rng();
+    const spot: TreeSpot = { x, y: y - 0.2, z, s: 0.9 + rng() * 0.7, type: r < 0.16 ? 2 : r < 0.5 ? 0 : 1, rot: rng() * 6 };
+    if (y > 9) far.push(spot);
+    else {
+      near.push(spot);
+      if (spot.type !== 2) col.addCyl(x, z, 0.45 * spot.s, y - 1, y + 6);
+    }
+  }
+  scene.add(meshyForest(near));
+  scene.add(meshyForest(far, { far: true }));
+
+  const mesh = sb.build('world_static');
+  if (mesh) scene.add(mesh);
+  signs.forEach((s) => scene.add(s));
+}
+
+/* =====================================================================
+ * ฐานของแต่ละโซน (สร้างในกรอบพิกัดเดิมของโซน): ถนน/ทางเดินเดิม แม่น้ำ Zone A คลอง Zone B
+ * ===================================================================== */
+const ROAD_SEGMENTS: Record<ZoneId, [number, number]> = { A: [-200, 3], B: [3, 122], C: [122, 237], D: [237, 313], E: [313, 378], F: [378, 460] };
+
+export function buildZoneBase(ctx: ZoneContext, id: ZoneId) {
+  const { scene, col, water } = ctx;
+  const preset = GRAPHICS_PRESETS[ctx.quality];
+  const { roadMat, dirtMat } = mats();
+  const [rx0, rx1] = ROAD_SEGMENTS[id];
+
+  // ทางเดินหลักภายในโซน (ถนนเดิมตัดเฉพาะช่วงของโซนนี้)
+  const seg = ROAD_PATH.filter(([x]) => x >= rx0 - 0.01 && x <= rx1 + 0.01);
+  if (seg.length >= 2) {
+    const road = new THREE.Mesh(buildRibbon(seg, 6.4, terrainHeight, 0.06, 8, 1.5), roadMat);
+    road.receiveShadow = true;
+    road.name = `zone_${id}_road`;
+    scene.add(road);
+  }
   for (const t of TRAIL_PATHS) {
+    if (t[0][0] < rx0 || t[0][0] >= rx1) continue;
     const m = new THREE.Mesh(buildRibbon(t, 2.6, terrainHeight, 0.05, 4, 1.5), dirtMat);
     m.receiveShadow = true;
     scene.add(m);
   }
 
-  // แม่น้ำ (น้ำไหลจากเขื่อนสู่คลองส่งน้ำ)
-  const riverY = -0.55;
-  water.addRiver(RIVER_PATH, (RIVER_HALF_WIDTH + 3.5) * 2, riverY, terrainHeight, { flow: [0, 0.75], deep: '#1d5f8a', shallow: '#5aa89a', depthScale: 1.6 });
-  water.addFlowArrows(RIVER_PATH.slice(0, -1), riverY + 0.05, 10, 2.2, 1.3);
-
-  // กั้นไม่ให้เดินลงแม่น้ำ คลอง และบ่อสูบ (ยกเว้นบนสะพาน)
-  col.addBlocker((x, z) => {
-    for (const b of BRIDGES) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) return false;
-    if (x > CANAL.x0 - 1 && x < SUMP.x1 + 0.5 && Math.abs(z) < (x > SUMP.x0 ? SUMP.z1 + 0.5 : CANAL.halfWidth + 0.5)) return true;
-    return distToPolyline(x, z, RIVER_PATH) < RIVER_HALF_WIDTH + 1.0;
-  });
-
-  // ก้อนหินริมตลิ่ง
-  const rng = mulberry32(77);
-  const rocks: { x: number; y: number; z: number; s: number; rot: number }[] = [];
-  for (let i = 0; i < 90; i++) {
-    const seg = Math.floor(rng() * (RIVER_PATH.length - 1));
-    const [ax, az] = RIVER_PATH[seg], [bx, bz] = RIVER_PATH[seg + 1];
-    const t = rng();
-    const len = Math.hypot(bx - ax, bz - az);
-    const nx = -(bz - az) / len, nz = (bx - ax) / len;
-    const side = rng() < 0.5 ? -1 : 1;
-    const off = RIVER_HALF_WIDTH + 0.6 + rng() * 1.6;
-    const x = ax + (bx - ax) * t + nx * side * off, z = az + (bz - az) * t + nz * side * off;
-    if (BRIDGES.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
-    rocks.push({ x, y: terrainHeight(x, z) - 0.1, z, s: 0.3 + rng() * 0.5, rot: rng() * 3 });
+  if (id === 'A') {
+    // แม่น้ำ (น้ำไหลจากเขื่อน ต่อกับแม่น้ำสายหลักของเกาะที่ปลายตะวันออก)
+    const riverY = -0.55;
+    water.addRiver(RIVER_PATH, (RIVER_HALF_WIDTH + 3.5) * 2, riverY, terrainHeight, { flow: [0, 0.75], deep: '#1d5f8a', shallow: '#5aa89a', depthScale: 1.6 });
+    water.addFlowArrows(RIVER_PATH.slice(0, -1), riverY + 0.05, 10, 2.2, 1.3);
+    col.addBlocker((x, z) => {
+      if (x > 6 || x < -100) return false;
+      for (const b of BRIDGES) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) return false;
+      return distToPolyline(x, z, RIVER_PATH) < RIVER_HALF_WIDTH + 1.0;
+    });
+    const rng = mulberry32(78);
+    const rocks: { x: number; y: number; z: number; s: number; rot: number }[] = [];
+    for (let i = 0; i < 90; i++) {
+      const sgi = Math.floor(rng() * (RIVER_PATH.length - 1));
+      const [ax, az] = RIVER_PATH[sgi], [bx, bz] = RIVER_PATH[sgi + 1];
+      const t = rng(), len = Math.hypot(bx - ax, bz - az);
+      const nx = -(bz - az) / len, nz = (bx - ax) / len;
+      const side = rng() < 0.5 ? -1 : 1, off = RIVER_HALF_WIDTH + 0.6 + rng() * 1.6;
+      const x = ax + (bx - ax) * t + nx * side * off, z = az + (bz - az) * t + nz * side * off;
+      if (BRIDGES.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
+      rocks.push({ x, y: terrainHeight(x, z) - 0.1, z, s: 0.3 + rng() * 0.5, rot: rng() * 3 });
+    }
+    for (let i = 0; i < 14; i++) {
+      const sgi = 2 + Math.floor(rng() * (RIVER_PATH.length - 6));
+      const [ax, az] = RIVER_PATH[sgi], [bx, bz] = RIVER_PATH[sgi + 1];
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = -(bz - az) / len, nz = (bx - ax) / len, off = (rng() < 0.5 ? -1 : 1) * (2.2 + rng() * 1.8);
+      const x = ax + nx * off, z = az + nz * off;
+      if (BRIDGES.some((b) => x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2)) continue;
+      rocks.push({ x, y: terrainHeight(x, z) + 0.9, z, s: 0.5 + rng() * 0.4, rot: rng() * 3 });
+    }
+    scene.add(createRocks(rocks));
+    const reeds: { x: number; y: number; z: number; s: number }[] = [];
+    for (let i = 0; i < Math.round(260 * Math.max(0.4, preset.treeDensity)); i++) {
+      const sgi = Math.floor(rng() * (RIVER_PATH.length - 1));
+      const [ax, az] = RIVER_PATH[sgi], [bx, bz] = RIVER_PATH[sgi + 1];
+      const t = rng(), len = Math.hypot(bx - ax, bz - az) || 1;
+      const nx = -(bz - az) / len, nz = (bx - ax) / len, off = (rng() < 0.5 ? -1 : 1) * (RIVER_HALF_WIDTH + 0.4 + rng() * 2.2);
+      const x = ax + (bx - ax) * t + nx * off, z = az + (bz - az) * t + nz * off;
+      const y = terrainHeight(x, z);
+      if (y > 0.4 || y < riverY - 0.9) continue;
+      if (BRIDGES.some((b) => x > b.x0 - 1.5 && x < b.x1 + 1.5 && z > b.z0 - 1.5 && z < b.z1 + 1.5)) continue;
+      reeds.push({ x, y: y - 0.05, z, s: 0.7 + rng() * 0.6 });
+    }
+    scene.add(createReeds(reeds));
   }
-  // หินโผล่กลางน้ำตื้นบางก้อน ทำให้เห็นน้ำแตกเป็นฟอง
-  for (let i = 0; i < 14; i++) {
-    const seg = 2 + Math.floor(rng() * (RIVER_PATH.length - 6));
-    const [ax, az] = RIVER_PATH[seg], [bx, bz] = RIVER_PATH[seg + 1];
-    const len = Math.hypot(bx - ax, bz - az) || 1;
-    const nx = -(bz - az) / len, nz = (bx - ax) / len;
-    const off = (rng() < 0.5 ? -1 : 1) * (2.2 + rng() * 1.8);
-    const x = ax + nx * off, z = az + nz * off;
-    if (BRIDGES.some((b) => x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2)) continue;
-    rocks.push({ x, y: terrainHeight(x, z) + 0.9, z, s: 0.5 + rng() * 0.4, rot: rng() * 3 });
+  if (id === 'B') {
+    // คลองส่งน้ำดิบและบ่อสูบ (ยกเว้นบนสะพานคลอง)
+    col.addBlocker((x, z) => {
+      if (x < -3 || x > SUMP.x1 + 1) return false;
+      for (const b of BRIDGES) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) return false;
+      return x > CANAL.x0 - 1 && x < SUMP.x1 + 0.5 && Math.abs(z) < (x > SUMP.x0 ? SUMP.z1 + 0.5 : CANAL.halfWidth + 0.5);
+    });
   }
-  scene.add(createRocks(rocks));
-
-  // กอกกริมตลิ่ง (เฉพาะช่วงน้ำตื้น)
-  const reeds: { x: number; y: number; z: number; s: number }[] = [];
-  for (let i = 0; i < Math.round(260 * Math.max(0.4, preset.treeDensity)); i++) {
-    const seg = Math.floor(rng() * (RIVER_PATH.length - 1));
-    const [ax, az] = RIVER_PATH[seg], [bx, bz] = RIVER_PATH[seg + 1];
-    const t = rng();
-    const len = Math.hypot(bx - ax, bz - az) || 1;
-    const nx = -(bz - az) / len, nz = (bx - ax) / len;
-    const off = (rng() < 0.5 ? -1 : 1) * (RIVER_HALF_WIDTH + 0.4 + rng() * 2.2);
-    const x = ax + (bx - ax) * t + nx * off, z = az + (bz - az) * t + nz * off;
-    const y = terrainHeight(x, z);
-    if (y > 0.4 || y < riverY - 0.9) continue;
-    if (BRIDGES.some((b) => x > b.x0 - 1.5 && x < b.x1 + 1.5 && z > b.z0 - 1.5 && z < b.z1 + 1.5)) continue;
-    reeds.push({ x, y: y - 0.05, z, s: 0.7 + rng() * 0.6 });
-  }
-  scene.add(createReeds(reeds));
-
-  // ป่าบนภูเขารอบนอก (ไม่มี collider เพราะอยู่นอกพื้นที่เล่น)
-  const far: TreeSpot[] = [];
-  const n = Math.round(820 * preset.treeDensity);
-  for (let i = 0; i < n; i++) {
-    const x = -170 + rng() * 720, z = -130 + rng() * 250;
-    const b = WORLD_BOUNDS;
-    const outside = x < b.minX - 4 || x > b.maxX + 4 || z < b.minZ - 6 || z > b.maxZ + 4;
-    if (!outside) continue;
-    const y = terrainHeight(x, z);
-    if (y < 8.2 && z < -60 && x > -125 && x < -25) continue; // ในอ่างเก็บน้ำ
-    if (y > 24) continue;
-    far.push({ x, y: y - 0.2, z, s: 1 + rng() * 0.8, type: rng() < 0.75 ? 0 : 1, rot: rng() * 6 });
-  }
-  scene.add(meshyForest(far, { far: true }));
+  void zoneDef(id);
 }

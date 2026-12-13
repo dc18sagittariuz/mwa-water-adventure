@@ -29,6 +29,8 @@ export interface FlowArrows { mesh: THREE.InstancedMesh; sampler: PathSampler; y
 
 export class WaterSystem {
   group = new THREE.Group();
+  /** กลุ่มที่ใช้ใส่ผืนน้ำใหม่ (V3: ระหว่างสร้างโซนชี้ไปที่กลุ่มที่เลื่อนตาม offset ของโซน) */
+  target: THREE.Object3D = this.group;
   private textures: { tex: THREE.Texture; speed: THREE.Vector2 }[] = [];
   private arrows: FlowArrows[] = [];
   private arrowGeo: THREE.ShapeGeometry;
@@ -61,7 +63,7 @@ export class WaterSystem {
     const mesh = new THREE.Mesh(geo, createWaterMaterial({ flow: [0, 0.75], ...look }));
     mesh.name = 'river';
     mesh.renderOrder = 1;
-    this.group.add(mesh);
+    this.target.add(mesh);
     return mesh;
   }
 
@@ -91,7 +93,7 @@ export class WaterSystem {
     g.setIndex(idx);
     const mesh = new THREE.Mesh(g, createWaterMaterial({ flow: [0, 0.6], ...look }));
     mesh.renderOrder = 1;
-    this.group.add(mesh);
+    this.target.add(mesh);
     return mesh;
   }
 
@@ -110,7 +112,7 @@ export class WaterSystem {
     g.setAttribute('depth', new THREE.BufferAttribute(dep, 1));
     const mesh = new THREE.Mesh(g, createWaterMaterial({ flow: [0.05, 0.08], depthScale: 4, ...look }));
     mesh.renderOrder = 1;
-    this.group.add(mesh);
+    this.target.add(mesh);
     return mesh;
   }
 
@@ -123,7 +125,7 @@ export class WaterSystem {
     const mesh = new THREE.Mesh(g, mat);
     mesh.position.set(x, (yTop + yBottom) / 2, (z0 + z1) / 2);
     mesh.rotation.x = -Math.atan2(yTop - yBottom, z1 - z0);
-    this.group.add(mesh);
+    this.target.add(mesh);
     return mesh;
   }
 
@@ -138,7 +140,7 @@ export class WaterSystem {
     mesh.userData.scale = scale;
     mesh.frustumCulled = false;
     mesh.renderOrder = 2;
-    this.group.add(mesh);
+    this.target.add(mesh);
     const fa: FlowArrows = { mesh, sampler, y, spacing, speed, offset: 0 };
     this.arrows.push(fa);
     this.updateArrows(fa);

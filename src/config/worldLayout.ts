@@ -1,4 +1,6 @@
-// ผังโลกของเกม (แบบจำลองเพื่อการศึกษา ไม่ได้อ้างอิงตำแหน่งหรือผังโครงสร้างพื้นฐานจริง)
+// ผังภายในของแต่ละโซน (Legacy zone-local coordinates, World Layout v1/v2)
+// V3: พิกัดในไฟล์นี้เป็น "พิกัดภายในโซน" ทุกโซนถูกย้ายไปวางบนเกาะด้วย src/world/config/zoneDefinitions.ts (ZONE_DEFS[].offset)
+// ห้ามใช้ค่าในไฟล์นี้เป็นพิกัดโลกโดยตรง ให้แปลงด้วย legacyToWorld()
 // แกน X = ตะวันออก, แกน Z = ใต้ (ค่าลบคือทิศเหนือ)
 
 export type V2 = [number, number];
@@ -11,7 +13,7 @@ export const RIVER_CONTROL: V2[] = [
 ];
 
 /** ทำให้เส้นโค้งนุ่มนวลด้วย Catmull-Rom (ผ่านทุกจุดควบคุม) */
-function smoothPath(pts: V2[], perSeg = 8): V2[] {
+export function smoothPath(pts: V2[], perSeg = 8): V2[] {
   const out: V2[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
@@ -63,6 +65,8 @@ export const BRIDGES: Bridge[] = [
 ];
 
 /** แนวรั้วกั้นระหว่าง Zone A และ Zone B (เปิดเมื่อจบ Quest 01) */
+/** V3: รั้วข้างประตูโซนเหลือเพียงปีกสั้น ๆ ข้างละ GATE_WING เมตร (ไม่ใช่กำแพงตลอดแนวเขต) */
+export const GATE_WING = 9;
 export const ZONE_FENCE_X = 3;
 export const ZONE_GATE = { z0: 17, z1: 27 };
 

@@ -1,6 +1,6 @@
-import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, WORLD_BOUNDS, ZONE_FENCE_X, type V2 } from '../config/worldLayout';
+import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, ZONE_FENCE_X, type V2 } from '../config/worldLayout';
 import { distToPolyline, mulberry32 } from '../core/math';
-import { terrainHeight } from '../world/Terrain';
+import { terrainHeight, currentFrame, worldReserved, zoneWeightAt } from '../world/Terrain';
 import type { TreeSpot } from '../world/Props';
 import type { CollisionWorld } from '../physics/Collision';
 
@@ -36,6 +36,20 @@ export function nearWater(x: number, z: number, margin: number) {
   return false;
 }
 
+/**
+ * V3: จุดนี้ (พิกัดเดิมของโซนที่กำลังสร้าง) ไปทับทางเดิน/แม่น้ำ/ทะเลของเกาะ หรือเลยเข้าไปในโซนอื่นหรือไม่
+ * โซนเดิมกระจายต้นไม้ทั่วแถบพิกัดเดิม เมื่อย้ายมาบนเกาะ ขอบโซนจึงอาจไปทับพื้นที่ของโลก
+ */
+export function outsideZoneArea(x: number, z: number, margin = 1.5) {
+  const f = currentFrame();
+  if (!f) return false;
+  const wx = x + f.ox, wz = z + f.oz;
+  const zw = zoneWeightAt(wx, wz);
+  if (zw.zone && zw.zone.id !== f.zone && zw.w > 0.2) return true;
+  if (zw.w > 0.98 && zw.zone?.id === f.zone) return false;
+  return worldReserved(wx, wz, margin);
+}
+
 /** กระจายต้นไม้แบบสุ่ม (seed คงที่) และเพิ่ม collider ให้ต้นไม้ในพื้นที่เล่น */
 export function scatterTrees(col: CollisionWorld, seed: number, area: Rect, count: number, pineRatio: number, bushRatio = 0.15): TreeSpot[] {
   const rng = mulberry32(seed);
@@ -47,6 +61,7 @@ export function scatterTrees(col: CollisionWorld, seed: number, area: Rect, coun
     const z = area.z0 + rng() * (area.z1 - area.z0);
     if (nearWater(x, z, 2.5) || nearPaths(x, z, 1.5) || inRects(x, z, KEEP_CLEAR)) continue;
     if (Math.abs(x - ZONE_FENCE_X) < 3) continue;
+    if (outsideZoneArea(x, z, 2)) continue;
     if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 3.2)) continue;
     const y = terrainHeight(x, z);
     if (y > 16) continue;
@@ -54,8 +69,8 @@ export function scatterTrees(col: CollisionWorld, seed: number, area: Rect, coun
     const type: 0 | 1 | 2 = r < bushRatio ? 2 : r < bushRatio + pineRatio ? 0 : 1;
     const s = type === 2 ? 0.8 + rng() * 0.6 : 0.8 + rng() * 0.6;
     spots.push({ x, y: y - 0.1, z, s, type, rot: rng() * Math.PI * 2 });
-    const inside = x > WORLD_BOUNDS.minX - 1 && x < WORLD_BOUNDS.maxX + 1 && z > WORLD_BOUNDS.minZ - 1 && z < WORLD_BOUNDS.maxZ + 1;
-    if (inside && type !== 2) col.addCyl(x, z, 0.45 * s, y - 1, y + 6);
+    // V3: ทั้งเกาะเดินได้ ต้นไม้ทุกต้น (ยกเว้นพุ่มไม้) จึงมี collider
+    if (type !== 2) col.addCyl(x, z, 0.45 * s, y - 1, y + 6);
   }
   return spots;
 }
@@ -67,6 +82,7 @@ export function scatterSimple(seed: number, area: Rect, count: number, avoidPath
     const x = area.x0 + rng() * (area.x1 - area.x0), z = area.z0 + rng() * (area.z1 - area.z0);
     if (nearWater(x, z, 0.5) || inRects(x, z, KEEP_CLEAR, -2)) continue;
     if (avoidPaths && nearPaths(x, z, 0)) continue;
+    if (outsideZoneArea(x, z, 0.5)) continue;
     out.push({ x, y: terrainHeight(x, z), z, r: rng() });
   }
   return out;

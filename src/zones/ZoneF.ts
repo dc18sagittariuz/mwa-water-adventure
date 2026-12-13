@@ -12,6 +12,7 @@ import { questAction } from './ZoneE';
 import { wqTable } from './ZoneA';
 import { bus } from '../core/EventBus';
 import type { ZoneContext, AskDef } from './ZoneContext';
+import { zoneGate } from './gate';
 import { placeInstances } from '../assets/GLBAssets';
 import { glbSign } from './zoneAEnv';
 
@@ -24,6 +25,13 @@ export function buildZoneF(ctx: ZoneContext) {
   const sb = new StaticBuilder();
   const preset = GRAPHICS_PRESETS[ctx.quality];
   const signs: THREE.Object3D[] = [];
+
+  /* ---------- V3: ประตูทางเข้า Zone F ---------- */
+  zoneGate(ctx, sb, signs, {
+    x: ZONE_F_FENCE_X, gate: ZONE_F_GATE, zone: 'F', color: '#ef6c00',
+    label: 'V3: ประตูทางเข้า Zone F ชุมชน (ปิดอยู่)', lockedMsg: 'ประตูชุมชนจะเปิดเมื่อเธอสำเร็จภารกิจ Pipeline Hero นะ',
+    signTitle: 'Zone F: ชุมชนผู้ใช้น้ำ', signSub: 'เปิดเมื่อสำเร็จภารกิจ Pipeline Hero',
+  });
   const h = terrainHeight;
   // V2: โมเดลจาก Asset Pack V2 (async) ของเดิมแยกไว้ใน legacy builder ใช้เมื่อโหลด GLB ไม่สำเร็จ
   const env = new THREE.Group();

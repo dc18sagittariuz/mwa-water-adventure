@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { World } from '../world/World';
 import { CollisionWorld } from '../physics/Collision';
-import { terrainHeight } from '../world/Terrain';
+import { worldHeight } from '../world/Terrain';
 import { WaterSystem } from '../world/Water';
 import { Input } from './Input';
 import { GameState } from './GameState';
@@ -47,7 +47,11 @@ import { openLabPhysical, openLabChemical, openLabMicro } from '../minigames/Lab
 import { openLabReport, openClearRelease, reportHtml } from '../minigames/LabReport';
 import { openPipePuzzle, openLeakFix, openTapTest, openHomeCheck, openQuizSet, openPollutionLab, openAsk } from '../minigames/Distribution';
 import type { MinigameId } from '../zones/ZoneContext';
-import { CHECKPOINTS, SPAWN, RIVER_PATH, ZONE_FENCE_X, ZONES } from '../config/worldLayout';
+import { RIVER_PATH } from '../config/worldLayout';
+import { CHECKPOINTS } from '../world/config/checkpointLocations';
+import { SPAWN } from '../world/config/spawnPoints';
+import { zoneDef, legacyToWorld, worldToLegacy } from '../world/config/zoneDefinitions';
+import { worldRiverDistance } from '../world/Terrain';
 import { NPCS, AQUA } from '../config/npcs';
 import { ACHIEVEMENTS } from '../config/achievements';
 import { ITEMS } from '../config/items';
@@ -58,6 +62,8 @@ import type { GameSettings } from '../config/settings';
 import { setLanguage } from '../localization/i18n';
 
 type Mode = 'loading' | 'menu' | 'playing';
+/** ฉากหลังเมนู: กล้องหมุนรอบหุบเขาแม่น้ำของ Zone A (พิกัดเดิม -55, -5) */
+const MENU_FOCUS = (() => { const w = legacyToWorld(-55, -5); return new THREE.Vector3(w.x, 0, w.z); })();
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 /** ตัวควบคุมเกมหลัก: เชื่อมทุกระบบเข้าด้วยกัน */
@@ -66,7 +72,7 @@ export class Game {
   settings: GameSettings = SaveManager.loadSettings();
   world!: World;
   input!: Input;
-  col = new CollisionWorld(terrainHeight);
+  col = new CollisionWorld(worldHeight);
   water = new WaterSystem();
   state = new GameState();
   prog = new Progression(this.state);
@@ -144,7 +150,7 @@ export class Game {
     this.player = new PlayerController(scene, this.col, this.input);
     this.cam = new ThirdPersonCamera(this.world.camera, this.col);
     this.aqua = new Aqua(scene);
-    this.checkpoints = new Checkpoints(scene, terrainHeight, this.state);
+    this.checkpoints = new Checkpoints(scene, worldHeight, this.state);
     this.player.onFootstep = (run) => this.audio.play(run ? 'stepRun' : 'step');
     this.player.onJump = () => this.audio.play('jump');
     this.player.onLand = () => this.audio.play('land');
@@ -191,6 +197,8 @@ export class Game {
     this.world.renderer.setAnimationLoop(() => this.frame());
     // เปิดให้ทดสอบผ่าน console ได้
     (window as unknown as { mwa: Game }).mwa = this;
+    // ข้อมูลผังโลก V3 สำหรับทดสอบผ่าน console (ตำแหน่งสถานที่ ทางเดิน สะพาน)
+    (window as unknown as { mwaWorld: unknown }).mwaWorld = await import('../world/debugWorld');
   }
 
   /** หน้าโหลดตอนเข้าโซน: สร้างโซนข้างเคียง (ความละเอียดต่ำ) รอโมเดลของโซนนี้ และเตรียม shader */
@@ -198,8 +206,11 @@ export class Game {
     if (this.zoneLoading) return;
     this.zoneLoading = true;
     this.zoneLoader ??= new ZoneLoadingScreen();
-    const info = ZONES.find((z) => z.id === id);
-    this.zoneLoader.show(`กำลังเข้าสู่ ${info?.nameTh ?? `Zone ${id}`}`);
+    const info = zoneDef(id);
+    this.zoneLoader.show(`กำลังเข้าสู่ ${info.nameTh}`);
+    // V3: บันทึกพื้นที่ที่ค้นพบแล้ว (ใช้กับหมอกบนแผนที่ใน Phase 4)
+    const disc = (this.state.data.discovered ??= []);
+    if (!disc.includes(id)) disc.push(id);
     const t0 = performance.now();
     try {
       await nextFrame(); await nextFrame();
@@ -270,7 +281,17 @@ export class Game {
   private placeAtCheckpoint() {
     const cp = this.checkpoints.get(this.state.data.checkpoint);
     this.zones.ensure(cp.zone);
-    this.player.teleport(cp.x + 2.2, cp.z + 0.5, this.player.facing);
+    // V3: หาจุดยืนที่ว่างรอบ checkpoint (ไม่ให้เกิดบนป้ายหรือหลังคาที่อยู่ใกล้ฐาน checkpoint)
+    const spots: [number, number][] = [[2.2, 0.5], [-2.2, 0.5], [0.5, 2.4], [0.5, -2.4], [3.2, 3.2], [-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2]];
+    let [sx, sz] = [cp.x + 2.2, cp.z + 0.5];
+    for (const [dx, dz] of spots) {
+      const x = cp.x + dx, z = cp.z + dz, g = worldHeight(x, z);
+      if (this.zones.lockedAt(x, z) || this.col.collides(x, z, g, 1.7, 0.4)) continue;
+      if (this.col.groundHeight(x, z, g + 3) - g > 0.6) continue;
+      [sx, sz] = [x, z];
+      break;
+    }
+    this.player.teleport(sx, sz, this.player.facing);
     this.cam.yaw = this.player.facing + Math.PI;
     this.cam.snap();
     this.aqua.place(this.player.pos);
@@ -430,7 +451,8 @@ export class Game {
     this.input.releasePointer();
     this.dialogue.close();
     this.aqua.hideBubble();
-    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    // พิกัดเดิมของแต่ละโซน → พิกัดโลก (V3)
+    const V = (x: number, y: number, z: number) => { const w = legacyToWorld(x, z, y); return new THREE.Vector3(w.x, w.y, w.z); };
     const shots = [
       { from: V(-40, 26, 40), to: V(-70, 22, 30), look: V(-62, 0, -10), dur: 5, text: '💧 น้ำเริ่มต้นจากแหล่งน้ำธรรมชาติ ที่ทุกคนต้องช่วยกันปกป้อง' },
       { from: V(60, 20, 46), to: V(100, 18, 44), look: V(105, 2, 12), dur: 4.5, text: '⚙️ คลองและสถานีสูบส่งน้ำดิบไปยังโรงงานผลิตน้ำ' },
@@ -507,8 +529,8 @@ export class Game {
     openCompletionScreen(phase, this.quests, this.prog, this.state.data.playTime, () => {
       const msg: Record<number, string> = {
         1: 'ประตูไป Zone C เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปโรงงานผลิตน้ำ แล้วคุยกับ ดร.ใสใจ นะ',
-        2: 'ประตูไป Zone D เปิดแล้ว! เดินตามถนนไปทางตะวันออกสุดเพื่อไปศูนย์ห้องปฏิบัติการ แล้วคุยกับ ดร.พิมพ์ นะ',
-        3: 'ประตูไป Zone E เปิดแล้ว! เดินตามถนนไปทางตะวันออกเพื่อไปสถานีสูบจ่าย แล้วคุยกับพี่ประสิทธิ์นะ',
+        2: 'ประตูไป Zone D เปิดแล้ว! ออกทางตะวันออกของโรงงาน ข้ามสะพานลำธารไปทางแยกกลางเกาะ แล้วขึ้นเนินทางเหนือไปศูนย์ห้องปฏิบัติการ คุยกับ ดร.พิมพ์ นะ',
+        3: 'ประตูไป Zone E เปิดแล้ว! กลับไปทางแยกกลางเกาะ แล้วเดินลงใต้ไปสถานีสูบจ่าย คุยกับพี่ประสิทธิ์นะ',
       };
       this.aqua.say(msg[phase] ?? AQUA.phaseDoneHint, 9);
     });
@@ -574,7 +596,7 @@ export class Game {
         break;
       }
       case 'pump_pass':
-        if (p.x > 80) this.aqua.say('แสดงบัตรผ่านแล้ว! วิศวกรนทีรอเธออยู่หน้าสถานีสูบน้ำ');
+        if (worldToLegacy(p.x, p.z).x > 80) this.aqua.say('แสดงบัตรผ่านแล้ว! วิศวกรนทีรอเธออยู่หน้าสถานีสูบน้ำ');
         else this.hud.toast('🪪 บัตรนี้ใช้แสดงตัวที่สถานีสูบน้ำดิบ (ปลายคลองทางตะวันออก)');
         break;
       default: this.hud.toast(`${def.icon} ${def.name}: ${def.description}`);
@@ -643,9 +665,10 @@ export class Game {
       this.cam.baseFov = this.world.baseFov;
       this.cam.setRunAmount((Math.hypot(this.player.vel.x, this.player.vel.z) - 5.5) / 3.5);
       this.cam.update(dt, this.player.pos);
-      this.zones.update(this.player.pos.x, dt);
+      this.zones.update(this.player.pos.x, this.player.pos.z, dt);
       // ข้ามเขตโซน → หน้าโหลด แล้วแสดงโซนใหม่แบบความละเอียดเต็ม (โซนอื่นเป็นความละเอียดต่ำ)
-      if (!this.zoneLoading) { const z = this.zones.zoneFor(this.player.pos.x); if (z !== this.zones.current) void this.enterZone(z); }
+      if (!this.zoneLoading) { const z = this.zones.zoneFor(this.player.pos.x, this.player.pos.z); if (z !== this.zones.current) void this.enterZone(z); }
+      this.checkLockedZone(dt);
       this.checkpoints.update(dt, this.player.pos);
       this.collectibles.update(dt, this.player.pos);
       const near = blocked ? null : this.inter.update(this.player.pos);
@@ -655,25 +678,41 @@ export class Game {
       // ฉากหลังเมนู: กล้องหมุนรอบหุบเขา
       this.menuAngle += dt * 0.05;
       const c = this.world.camera;
-      c.position.set(-60 + Math.cos(this.menuAngle) * 70, 30, 10 + Math.sin(this.menuAngle) * 55);
-      c.lookAt(-55, 0, -5);
+      c.position.set(MENU_FOCUS.x - 5 + Math.cos(this.menuAngle) * 70, 30, MENU_FOCUS.z + 15 + Math.sin(this.menuAngle) * 55);
+      c.lookAt(MENU_FOCUS);
       this.player.character.update(dt, { speed: 0, vy: 0, grounded: true, turnRate: 0 });
     }
     this.npcs.update(dt, this.player.pos, this.world.camera.position);
     this.water.update(dt);
     for (const a of this.animators) a(dt, t);
-    this.world.followSun(this.cine ? this.cineFocus : this.mode === 'playing' ? this.player.pos : new THREE.Vector3(-55, 0, -5));
+    this.world.followSun(this.cine ? this.cineFocus : this.mode === 'playing' ? this.player.pos : MENU_FOCUS);
     this.world.update(dt);
 
     // เสียงแวดล้อม
     const p = this.player.pos;
-    const dRiver = Math.min(distToPolyline(p.x, p.z, RIVER_PATH), p.x > 0 && p.x < 112 ? Math.abs(p.z) : 999);
-    const dPump = Math.hypot(p.x - 105, p.z - 14);
+    // V3: เสียงแวดล้อมคำนวณจากพิกัดเดิมของโซนที่ผู้เล่นอยู่ + แม่น้ำ/ลำธารของเกาะ
+    const lp = worldToLegacy(p.x, p.z);
+    const wr = worldRiverDistance(p.x, p.z);
+    const dRiver = Math.min(lp.zone.id === 'A' ? distToPolyline(lp.x, lp.z, RIVER_PATH) : 999, lp.zone.id === 'B' && lp.x > 0 && lp.x < 112 ? Math.abs(lp.z) : 999, Math.max(0, wr.d - wr.hw));
+    const dPump = lp.zone.id === 'B' || lp.zone.id === 'C' ? Math.hypot(lp.x - 105, lp.z - 14) : 999;
     const pumpOn = this.state.flag('pump_running');
-    this.audio.update(dt, 1 - clamp(dRiver / 30, 0, 1), pumpOn ? 1 - clamp(dPump / 45, 0, 1) : 0, p.x < ZONE_FENCE_X ? 1 : 0.5, this.mode !== 'playing');
+    this.audio.update(dt, 1 - clamp(dRiver / 30, 0, 1), pumpOn ? 1 - clamp(dPump / 45, 0, 1) : 0, lp.zone.id === 'A' ? 1 : 0.5, this.mode !== 'playing');
 
     this.world.render();
     this.input.endFrame();
+  }
+
+  private lockedMsgCd = 0;
+  /** เดินชนเขตโซนที่ยังไม่ปลดล็อก: Aqua บอกว่าต้องทำภารกิจใดก่อน (ไม่ใช้รั้วสี่เหลี่ยมล้อมโซน) */
+  private checkLockedZone(dt: number) {
+    this.lockedMsgCd -= dt;
+    if (this.lockedMsgCd > 0) return;
+    const p = this.player.pos, f = this.player.facing;
+    const z = this.zones.lockedAt(p.x + Math.sin(f) * 1.2, p.z + Math.cos(f) * 1.2);
+    if (!z || Math.hypot(this.player.vel.x, this.player.vel.z) > 0.5) return;
+    const need: Record<string, string> = { B: 'Save the River', C: 'Start the Pump', D: 'Germ Defender', E: 'Clear Water Ready', F: 'Pipeline Hero' };
+    this.aqua.say(`พื้นที่ ${z.nameTh} ยังไม่เปิดนะ${need[z.id] ? ` ทำภารกิจ "${need[z.id]}" ให้สำเร็จก่อน` : ''} แล้วค่อยกลับมาสำรวจกัน`, 5);
+    this.lockedMsgCd = 9;
   }
 
   private hudData(prompt: string | null): HUDData {
@@ -690,7 +729,7 @@ export class Game {
       selected: Math.min(this.inv.selected, Math.max(0, this.inv.hotbar().length - 1)),
       prompt,
       wq: this.wq.stageAt(this.player.pos.x, this.player.pos.z),
-      zoneName: this.zones.zoneAt(this.player.pos.x).nameTh.split(':')[0],
+      zoneName: this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh.split(':')[0],
       map: this.mapData(),
     };
   }

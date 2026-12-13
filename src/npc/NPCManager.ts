@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NPCS, type NPCDef } from '../config/npcs';
+import { legacyToWorld } from '../world/config/zoneDefinitions';
 import { Character } from '../characters/Character';
 import { createTextSprite } from '../world/Props';
 import type { CollisionWorld } from '../physics/Collision';
@@ -38,9 +39,12 @@ export class NPCManager {
     const def = NPCS.find((n) => n.id === id);
     if (!def) return;
     const character = new Character(def.character);
-    const y = this.col.groundHeight(def.x, def.z, 50);
-    character.root.position.set(def.x, y, def.z);
+    // V3: ตำแหน่ง NPC ใน config เป็นพิกัดเดิมของโซน → แปลงเป็นพิกัดโลก
+    const w = legacyToWorld(def.x, def.z);
+    const y = this.col.groundHeight(w.x, w.z, 50 + w.y);
+    character.root.position.set(w.x, y, w.z);
     character.root.rotation.y = def.facing;
+    character.root.userData.worldSpace = true;
     this.scene.add(character.root);
     const h = character.config.height;
 
@@ -59,9 +63,9 @@ export class NPCManager {
     character.root.add(markerEx, markerQ);
 
     const c = character.config.collider;
-    this.col.addCyl(def.x, def.z, c.radius + 0.13, y - 1, y + c.height, `npc_${id}`);
+    this.col.addCyl(w.x, w.z, c.radius + 0.13, y - 1, y + c.height, `npc_${id}`);
     this.inter.add({
-      id: `npc_${id}`, tag: 'npc', pos: new THREE.Vector3(def.x, y, def.z), radius: 3.2, priority: 1,
+      id: `npc_${id}`, tag: 'npc', pos: new THREE.Vector3(w.x, y, w.z), radius: 3.2, priority: 1,
       label: () => `คุยกับ${def.name}`,
       onInteract: () => this.onTalk?.(id),
     });

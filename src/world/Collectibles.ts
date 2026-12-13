@@ -89,6 +89,8 @@ export class CollectibleSystem {
     const kind = kinds[index % 3];
     const group = this.mesh(kind);
     group.position.set(x, y, z);
+    // V3: ตำแหน่งเป็นพิกัดโลกแล้ว (แปลงจากพิกัดโซนตอนลงทะเบียน) ไม่ต้องเลื่อนตาม offset ของโซนอีก
+    group.userData.worldSpace = true;
     this.scene.add(group);
     const item: Item = { id, kind, group, visible: isVisible, base: y };
     this.items.push(item);
@@ -110,6 +112,8 @@ export class CollectibleSystem {
     if (this.state.isCollected(id)) return;
     const group = this.mesh('drop');
     group.position.set(x, y, z);
+    // V3: ตำแหน่งเป็นพิกัดโลกแล้ว (แปลงจากพิกัดโซนตอนลงทะเบียน) ไม่ต้องเลื่อนตาม offset ของโซนอีก
+    group.userData.worldSpace = true;
     this.scene.add(group);
     this.items.push({ id, kind: 'drop', group, visible: () => true, base: y });
   }
@@ -119,6 +123,8 @@ export class CollectibleSystem {
     if (this.state.isCollected(id)) return;
     const group = this.mesh('tool');
     group.position.set(x, y, z);
+    // V3: ตำแหน่งเป็นพิกัดโลกแล้ว (แปลงจากพิกัดโซนตอนลงทะเบียน) ไม่ต้องเลื่อนตาม offset ของโซนอีก
+    group.userData.worldSpace = true;
     this.scene.add(group);
     this.items.push({ id, kind: 'tool', group, visible: () => true, base: y });
   }

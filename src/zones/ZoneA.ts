@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DAM, RESERVOIR_LEVEL, ZONE_FENCE_X, ZONE_GATE, WORLD_BOUNDS, BRIDGES } from '../config/worldLayout';
+import { DAM, RESERVOIR_LEVEL, ZONE_FENCE_X, ZONE_GATE, GATE_WING, BRIDGES } from '../config/worldLayout';
 import { HIDDEN_DROPS, QUESTS } from '../config/quests';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { WQ_STAGES, WQ_PARAMS } from '../config/waterQuality';
@@ -241,7 +241,7 @@ export function buildZoneA(ctx: ZoneContext) {
 
   /* ---------- รั้วและประตูระหว่าง Zone A และ Zone B ---------- */
   const fx = ZONE_FENCE_X;
-  const segs: [number, number][] = [[WORLD_BOUNDS.minZ, -6], [6, ZONE_GATE.z0], [ZONE_GATE.z1, WORLD_BOUNDS.maxZ]];
+  const segs: [number, number][] = [[ZONE_GATE.z0 - GATE_WING, ZONE_GATE.z0], [ZONE_GATE.z1, ZONE_GATE.z1 + GATE_WING]];
   for (const [z0, z1] of segs) {
     addFence(sb, fx, z0, fx, z1, h, '#eceff1', 2.5, 1.3);
     col.addBox(fx - 0.25, -5, z0, fx + 0.25, 4, z1);

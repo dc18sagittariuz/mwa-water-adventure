@@ -3,7 +3,7 @@ import { Character } from '../characters/Character';
 import { CHARACTER_CONFIGS, type AnimName, type OneShot } from '../characters/CharacterConfig';
 import type { CollisionWorld } from '../physics/Collision';
 import type { Input } from '../core/Input';
-import { WORLD_BOUNDS } from '../config/worldLayout';
+import { PLAY_BOUNDS } from '../world/config/worldLayout';
 import { clamp, damp, dampAngle } from '../core/math';
 
 /**
@@ -119,7 +119,7 @@ export class PlayerController {
       const nz = this.pos.z + (this.vel.z * dt) / steps;
       if (startBlocked || !this.blocked(this.pos.x, nz)) this.pos.z = nz; else this.vel.z = 0;
     }
-    const b = WORLD_BOUNDS;
+    const b = PLAY_BOUNDS;
     this.pos.x = clamp(this.pos.x, b.minX, b.maxX);
     this.pos.z = clamp(this.pos.z, b.minZ, b.maxZ);
 

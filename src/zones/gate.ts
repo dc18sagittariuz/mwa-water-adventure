@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WORLD_BOUNDS } from '../config/worldLayout';
+import { GATE_WING } from '../config/worldLayout';
 import { terrainHeight } from '../world/Terrain';
 import { addFence, createSign } from '../world/Props';
 import type { StaticBuilder } from '../world/StaticBuilder';
@@ -7,7 +7,7 @@ import type { ZoneContext } from './ZoneContext';
 
 /**
  * รั้วกั้นตลอดแนว x พร้อมไม้กั้นทางเข้าที่ยกขึ้นเองเมื่อปลดล็อกโซน
- * ใช้ระหว่าง Zone D→E และ E→F (เหมือนประตู Zone C→D)
+ * V3: ประตูอยู่ที่ทางเข้าฝั่งตะวันตกของ Zone E และ Zone F (สร้างพร้อมโซนนั้น) รั้วเหลือเพียงปีกสั้นข้างประตู
  */
 export function zoneGate(ctx: ZoneContext, sb: StaticBuilder, signs: THREE.Object3D[], o: {
   x: number; gate: { z0: number; z1: number }; zone: string; color: string;
@@ -16,7 +16,7 @@ export function zoneGate(ctx: ZoneContext, sb: StaticBuilder, signs: THREE.Objec
   const { scene, col, inter, state } = ctx;
   const h = terrainHeight;
   const dx = o.x;
-  for (const [z0, z1] of [[WORLD_BOUNDS.minZ, o.gate.z0], [o.gate.z1, WORLD_BOUNDS.maxZ]] as [number, number][]) {
+  for (const [z0, z1] of [[o.gate.z0 - GATE_WING, o.gate.z0], [o.gate.z1, o.gate.z1 + GATE_WING]] as [number, number][]) {
     addFence(sb, dx, z0, dx, z1, h, '#eceff1', 2.5, 1.3);
     col.addBox(dx - 0.25, -5, z0, dx + 0.25, 4, z1);
   }

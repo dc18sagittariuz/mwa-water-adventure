@@ -1,6 +1,8 @@
 import { WQ_STAGES, type WQStage } from '../config/waterQuality';
 import { CANAL, PLANT, DIST, ZONE_C_FENCE_X, ZONE_D_FENCE_X, ZONE_E_FENCE_X, ZONE_F_FENCE_X } from '../config/worldLayout';
 import type { GameState } from '../core/GameState';
+import { worldToLegacy } from '../world/config/zoneDefinitions';
+import { worldRiverDistance } from '../world/Terrain';
 
 /**
  * ติดตามคุณภาพน้ำตามตำแหน่งในเส้นทางน้ำ (ข้อมูลจำลองจาก config)
@@ -8,7 +10,17 @@ import type { GameState } from '../core/GameState';
  */
 export class WaterQualitySim {
   constructor(private state: GameState) {}
-  stageAt(x: number, z: number): WQStage {
+  /** สถานะคุณภาพน้ำ ณ ตำแหน่งผู้เล่น (พิกัดโลก V3) */
+  stageAt(wx: number, wz: number): WQStage {
+    // ริมแม่น้ำสายหลักของเกาะ (น้ำดิบ) / ลำธาร
+    const r = worldRiverDistance(wx, wz);
+    if (r.d < r.hw + 8) return WQ_STAGES.river;
+    const l = worldToLegacy(wx, wz);
+    return this.legacyStageAt(l.x, l.z);
+  }
+
+  /** สถานะตามพิกัดเดิมของโซน (ผังภายในโซนเหมือน v2) */
+  legacyStageAt(x: number, z: number): WQStage {
     if (x < -30 && z < -38) return WQ_STAGES.reservoir;
     if (x < CANAL.x0 + 2) return WQ_STAGES.river;
     if (x >= ZONE_F_FENCE_X) return WQ_STAGES.tap;

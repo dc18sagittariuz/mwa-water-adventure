@@ -46,6 +46,13 @@ export function buildZoneE(ctx: ZoneContext) {
   const sb = new StaticBuilder();
   const preset = GRAPHICS_PRESETS[ctx.quality];
   const signs: THREE.Object3D[] = [];
+
+  /* ---------- V3: ประตูทางเข้า Zone E (เปิดเมื่อจบ Quest 10) ---------- */
+  zoneGate(ctx, sb, signs, {
+    x: ZONE_E_FENCE_X, gate: ZONE_E_GATE, zone: 'E', color: '#1565c0',
+    label: 'ประตูไป Zone E ระบบจ่ายน้ำ (ปิดอยู่)', lockedMsg: 'ประตูสถานีสูบจ่ายจะเปิดเมื่อเธอสำเร็จภารกิจ Clear Water Ready นะ',
+    signTitle: 'Zone E: ระบบจ่ายน้ำ', signSub: 'เปิดเมื่อสำเร็จภารกิจ Clear Water Ready',
+  });
   const h = terrainHeight;
   const released = () => state.flag('clear_released');
   // V2: โมเดลจาก Asset Pack V2 (โหลดแบบ async) ของเดิมแยกไว้ใน legacy builder ใช้เมื่อโหลดไม่สำเร็จ
@@ -310,12 +317,7 @@ export function buildZoneE(ctx: ZoneContext) {
   ctx.npcs.spawn('distribution');
   ctx.npcs.spawn('nok');
 
-  /* ---------- ประตูไป Zone F ---------- */
-  zoneGate(ctx, sb, signs, {
-    x: ZONE_F_FENCE_X, gate: ZONE_F_GATE, zone: 'F', color: '#ef6c00',
-    label: 'ประตูไป Zone F ชุมชน (ปิดอยู่)', lockedMsg: 'ประตูชุมชนจะเปิดเมื่อเธอสำเร็จภารกิจ Pipeline Hero นะ',
-    signTitle: 'Zone F: ชุมชนผู้ใช้น้ำ', signSub: 'เปิดเมื่อสำเร็จภารกิจ Pipeline Hero',
-  });
+  /* V3: ประตูไป Zone F ย้ายไปสร้างที่ทางเข้าของ Zone F (ZoneF.ts) */
   signs.push(createSign(sb, 'Zone E: ระบบจ่ายน้ำ', 'Water Distribution', ZONE_E_FENCE_X + 6, h(ZONE_E_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#1565c0', w: 3.8 }));
 
   /* ---------- V2: ถังเก็บน้ำใส ต้นทางท่อประธาน + ท่อจ่ายแบบตัดขวาง ---------- */

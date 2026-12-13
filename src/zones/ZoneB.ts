@@ -1,6 +1,6 @@
 import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
-import { CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_C_FENCE_X, ZONE_C_GATE, WORLD_BOUNDS } from '../config/worldLayout';
+import { CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_C_FENCE_X, ZONE_C_GATE, GATE_WING } from '../config/worldLayout';
 import { HIDDEN_DROPS } from '../config/quests';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
@@ -240,7 +240,7 @@ export function buildZoneB(ctx: ZoneContext) {
 
   /* ---------- รั้วและประตูระหว่าง Zone B และ Zone C (เปิดเมื่อจบ Quest 03) ---------- */
   const cx = ZONE_C_FENCE_X;
-  for (const [z0, z1] of [[WORLD_BOUNDS.minZ, ZONE_C_GATE.z0], [ZONE_C_GATE.z1, WORLD_BOUNDS.maxZ]] as [number, number][]) {
+  for (const [z0, z1] of [[ZONE_C_GATE.z0 - GATE_WING, ZONE_C_GATE.z0], [ZONE_C_GATE.z1, ZONE_C_GATE.z1 + GATE_WING]] as [number, number][]) {
     addFence(sb, cx, z0, cx, z1, h, '#eceff1', 2.5, 1.3);
     col.addBox(cx - 0.25, -5, z0, cx + 0.25, 4, z1);
   }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHECKPOINTS } from '../config/worldLayout';
+import { CHECKPOINTS } from './config/checkpointLocations';
 import { createCheckpointPad, createTextSprite } from './Props';
 import type { GameState } from '../core/GameState';
 import { bus } from '../core/EventBus';

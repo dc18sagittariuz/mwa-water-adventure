@@ -14,7 +14,6 @@ import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { wqTable } from './ZoneA';
 import { placeInstances, type Placement } from '../assets/GLBAssets';
-import { zoneGate } from './gate';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 
 const WALL_H = 3.4;
@@ -362,12 +361,7 @@ export function buildZoneD(ctx: ZoneContext) {
   col.addCyl(B.x0 - 1.8, B.z1 + 1.6, 0.15, -1, 6);
   wavingFlag(ctx, B.x0 - 1.73, 5.35, B.z1 + 1.6, '#00838f');
 
-  /* ---------- รั้วและประตูไป Zone E (เปิดเมื่อจบ Quest 10) ---------- */
-  zoneGate(ctx, sb, signs, {
-    x: ZONE_E_FENCE_X, gate: ZONE_E_GATE, zone: 'E', color: '#1565c0',
-    label: 'ประตูไป Zone E ระบบจ่ายน้ำ (ปิดอยู่)', lockedMsg: 'ประตูสถานีสูบจ่ายจะเปิดเมื่อเธอสำเร็จภารกิจ Clear Water Ready นะ',
-    signTitle: 'Zone E: ระบบจ่ายน้ำ', signSub: 'เปิดเมื่อสำเร็จภารกิจ Clear Water Ready',
-  });
+  /* V3: ประตูไป Zone E ย้ายไปสร้างที่ทางเข้าของ Zone E (ZoneE.ts) เพราะปลายถนนฝั่งตะวันออกของ D เป็นทางเข้าจากทางแยกกลางเกาะ */
 
   /* ---------- สวนและลานจอดรถฝั่งใต้ถนน ---------- */
   sb.rbox(16, 0.08, 10, '#cfd8dc', 300, h(300, 46) - 0.04, 46, 0, 0.04); // ลานจอดรถ

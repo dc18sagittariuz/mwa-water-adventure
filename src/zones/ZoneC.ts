@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLANT, WORLD_BOUNDS, ZONE_D_FENCE_X, ZONE_D_GATE, type Rect } from '../config/worldLayout';
+import { PLANT, ZONE_D_FENCE_X, ZONE_D_GATE, GATE_WING, type Rect } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
@@ -481,7 +481,7 @@ export function buildZoneC(ctx: ZoneContext) {
 
   /* ---------- รั้วและประตูระหว่าง Zone C และ Zone D (เปิดเมื่อจบ Quest 08) ---------- */
   const dx = ZONE_D_FENCE_X;
-  for (const [z0, z1] of [[WORLD_BOUNDS.minZ, ZONE_D_GATE.z0], [ZONE_D_GATE.z1, WORLD_BOUNDS.maxZ]] as [number, number][]) {
+  for (const [z0, z1] of [[ZONE_D_GATE.z0 - GATE_WING, ZONE_D_GATE.z0], [ZONE_D_GATE.z1, ZONE_D_GATE.z1 + GATE_WING]] as [number, number][]) {
     addFence(sb, dx, z0, dx, z1, h, '#eceff1', 2.5, 1.3);
     col.addBox(dx - 0.25, -5, z0, dx + 0.25, 4, z1);
   }

@@ -1,5 +1,5 @@
 import type { ZoneContext } from './ZoneContext';
-import { buildBaseWorld } from './BaseWorld';
+import { buildBaseWorld, buildZoneBase } from './BaseWorld';
 import { buildZoneA } from './ZoneA';
 import { buildZoneB } from './ZoneB';
 import { buildZoneC } from './ZoneC';
@@ -7,7 +7,9 @@ import { buildZoneD } from './ZoneD';
 import { buildZoneE } from './ZoneE';
 import { buildZoneF } from './ZoneF';
 import * as THREE from 'three';
-import { ZONES } from '../config/worldLayout';
+import { ZONE_DEFS, ZONE_ORDER, ZONE_WORLD_RECTS, distToRect, frameOf, zoneDef, type ZoneDef, type ZoneId } from '../world/config/zoneDefinitions';
+import { frameContext } from '../world/frames';
+import { setTerrainFrame } from '../world/Terrain';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { pendingAssetLoads } from '../assets/GLBAssets';
 
@@ -15,12 +17,21 @@ import { pendingAssetLoads } from '../assets/GLBAssets';
 export const LOW_DETAIL_LAYER = 1;
 /** วัตถุที่เล็กกว่านี้ (รัศมี เมตร) ถือเป็นรายละเอียด: ของประดับ หญ้า พุ่มไม้ ป้าย ตัวละคร */
 const DETAIL_RADIUS = 2.5;
+/** ระยะกันสลับโซนไปมาที่แนวเขต (เมตร) */
+const ZONE_HYSTERESIS = 6;
 const _m = new THREE.Matrix4();
 const _s = new THREE.Vector3();
+
+const BUILDERS: Record<ZoneId, (ctx: ZoneContext) => void> = { A: buildZoneA, B: buildZoneB, C: buildZoneC, D: buildZoneD, E: buildZoneE, F: buildZoneF };
 
 /**
  * โหลดทรัพยากรแต่ละ Zone เมื่อจำเป็น:
  * Zone A สร้างตอนเริ่มเกม โซนอื่นสร้างระหว่างหน้าโหลดเมื่อผู้เล่นเข้าโซนข้างเคียง (enter) หรือเมื่อโหลดเซฟ/วาร์ป
+ *
+ * V3: แต่ละโซนสร้างในกรอบพิกัดเดิม แล้ววางลงบนเกาะด้วย offset (ดู world/config/zoneDefinitions.ts)
+ *   zone_X (กลุ่มหลัก ไม่เลื่อน)
+ *     ├─ zone_X_local (เลื่อนตาม offset) ← วัตถุที่โค้ดของโซนเพิ่มเข้า scene ด้วยพิกัดเดิม
+ *     └─ วัตถุ worldSpace (NPC ของสะสม ผืนน้ำของโซน) ที่ระบบกลางวางด้วยพิกัดโลกแล้ว
  */
 export class ZoneManager {
   loaded = new Set<string>();
@@ -32,29 +43,53 @@ export class ZoneManager {
 
   buildInitial() {
     buildBaseWorld(this.ctx);
+    // โซนที่ยังไม่ปลดล็อก: เดินเข้าพื้นที่โซนไม่ได้ (ประตูที่ทางเข้าเป็นตัวบอก) ไม่มีรั้วสี่เหลี่ยมล้อมโซน
+    this.ctx.col.addBlocker((x, z) => this.lockedAt(x, z) !== null);
     this.ensure('A');
+  }
+
+  isUnlocked(id: string) { return id === 'A' || this.ctx.state.data.unlockedZones.includes(id); }
+
+  /** โซนที่ยังล็อกอยู่ ณ จุดนี้ (null = เดินได้) */
+  lockedAt(x: number, z: number): ZoneDef | null {
+    for (const zd of ZONE_DEFS) {
+      if (this.isUnlocked(zd.id)) continue;
+      const r = ZONE_WORLD_RECTS[zd.id];
+      if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return zd;
+    }
+    return null;
   }
 
   ensure(id: string) {
     if (this.loaded.has(id)) return;
+    const build = BUILDERS[id as ZoneId];
+    if (!build) return;
     const t0 = performance.now();
-    // สร้างโซนก่อนหน้าก่อน (ถ้ามี) เพื่อไม่ให้วัตถุของโซนนั้นปนมาในกลุ่มของโซนนี้
+    // สร้างโซนก่อนหน้าก่อน (ถ้ามี) เพราะโค้ดบางโซนใช้ข้อมูลของโซนก่อนหน้า
     const prev = { D: 'C', E: 'D', F: 'E' }[id];
     if (prev) this.ensure(prev);
-    const before = new Set(this.ctx.scene.children);
-    if (id === 'A') buildZoneA(this.ctx);
-    else if (id === 'B') buildZoneB(this.ctx);
-    else if (id === 'C') buildZoneC(this.ctx);
-    else if (id === 'D') buildZoneD(this.ctx);
-    else if (id === 'E') buildZoneE(this.ctx);
-    else if (id === 'F') buildZoneF(this.ctx);
-    else return;
+    const scene = this.ctx.scene;
+    const before = new Set(scene.children);
+    const frame = frameOf(id);
+    const zctx = frameContext(this.ctx, frame);
+    setTerrainFrame(frame);
+    try {
+      buildZoneBase(zctx, id as ZoneId);
+      build(zctx);
+    } finally {
+      setTerrainFrame(null);
+    }
     this.loaded.add(id);
     {
       const g = new THREE.Group();
       g.name = `zone_${id}`;
-      for (const o of [...this.ctx.scene.children]) if (!before.has(o)) g.add(o);
-      this.ctx.scene.add(g);
+      const local = new THREE.Group();
+      local.name = `zone_${id}_local`;
+      local.position.set(frame.ox, frame.oy, frame.oz);
+      g.add(local);
+      for (const o of [...scene.children]) if (!before.has(o)) (o.userData.worldSpace ? g : local).add(o);
+      scene.add(g);
+      g.updateMatrixWorld(true);
       this.groups.set(id, g);
       // โซนที่สร้างใหม่แต่ผู้เล่นไม่ได้อยู่: เริ่มแบบความละเอียดต่ำ
       if (this.current && this.current !== id && !this.showAllZones) this.setLow(g, true);
@@ -117,13 +152,25 @@ export class ZoneManager {
   /** รายละเอียดของโซน (ใช้ทดสอบ) */
   detailOf(id: string): 'high' | 'low' | 'none' { if (!this.groups.has(id)) return 'none'; return this.showAllZones || this.current === id ? 'high' : 'low'; }
 
-  /** โซนที่ผู้เล่นอยู่ (มีระยะกันสลับไปมา 4 m ที่แนวเขตโซน) */
-  zoneFor(px: number) {
-    if (this.current) {
-      const z = ZONES.find((zz) => zz.id === this.current);
-      if (z && px > z.x0 - 4 && px < z.x1 + 4) return z.id;
+  /**
+   * โซนที่ผู้เล่นอยู่ (พิกัดโลก 2 มิติ): โซนที่ใกล้ที่สุดในบรรดาโซนที่ปลดล็อกแล้ว
+   * มีระยะกันสลับไปมา ZONE_HYSTERESIS ที่แนวเขต (พื้นที่ป่าระหว่างโซนนับเป็นของโซนที่ใกล้กว่า)
+   */
+  zoneFor(px: number, pz: number) {
+    const cand = ZONE_DEFS.filter((z) => this.isUnlocked(z.id));
+    let best = cand[0], bd = Infinity;
+    for (const z of cand) { const d = distToRect(ZONE_WORLD_RECTS[z.id], px, pz); if (d < bd) { bd = d; best = z; } }
+    if (this.current && this.current !== best.id && this.isUnlocked(this.current)) {
+      const dc = distToRect(ZONE_WORLD_RECTS[this.current as ZoneId], px, pz);
+      if (dc < bd + ZONE_HYSTERESIS) return this.current;
     }
-    return this.zoneAt(px).id;
+    return best.id;
+  }
+
+  /** โซนข้างเคียงบนเกาะ (ตามลำดับเนื้อเรื่องและตามที่ตั้ง) */
+  static neighbors(id: string): string[] {
+    const near: Record<string, string[]> = { A: ['B'], B: ['A', 'C'], C: ['B', 'D', 'E'], D: ['C', 'F'], E: ['C', 'D', 'F'], F: ['E', 'D'] };
+    return near[id] ?? [];
   }
 
   /**
@@ -131,8 +178,8 @@ export class ZoneManager {
    * onProgress(0..1)
    */
   async enter(id: string, onProgress: (p: number, text: string) => void, nextFrame: () => Promise<void>) {
-    const i = ZONES.findIndex((z) => z.id === id);
-    const list = [id, ZONES[i - 1]?.id, ZONES[i + 1]?.id].filter(Boolean) as string[];
+    const order = ZONE_ORDER as string[];
+    const list = [id, ...ZoneManager.neighbors(id).filter((n) => this.isUnlocked(n) || order.indexOf(n) === order.indexOf(id) + 1)];
     let k = 0;
     for (const z of list) {
       if (!this.loaded.has(z)) { onProgress(0.05 + (k / list.length) * 0.45, z === id ? 'กำลังสร้างพื้นที่...' : 'กำลังสร้างพื้นที่รอบข้าง (ความละเอียดต่ำ)...'); await nextFrame(); this.ensure(z); }
@@ -158,18 +205,14 @@ export class ZoneManager {
   }
 
   /** เรียกทุกเฟรม: ซ่อน Zone ที่ไกลเกินระยะมองเห็น และจัดรายละเอียดของวัตถุที่โหลดเสร็จทีหลังในโซนความละเอียดต่ำ */
-  update(px: number, dt = 0) {
+  update(px: number, pz: number, dt = 0) {
     this.lowTimer -= dt;
     if (this.lowTimer <= 0 && this.current && !this.showAllZones) {
       this.lowTimer = 1.5;
       for (const [zid, g] of this.groups) if (zid !== this.current) this.setLow(g, true);
     }
     const far = GRAPHICS_PRESETS[this.ctx.quality].drawDistance + 20;
-    for (const [id, g] of this.groups) {
-      const z = ZONES.find((zz) => zz.id === id)!;
-      const d = px < z.x0 ? z.x0 - px : px > z.x1 ? px - z.x1 : 0;
-      g.visible = this.showAllZones || d < far;
-    }
+    for (const [id, g] of this.groups) g.visible = this.showAllZones || distToRect(ZONE_WORLD_RECTS[id as ZoneId], px, pz) < far;
   }
 
   /** แสดงทุกโซน (ใช้ในฉากจบที่กล้องเคลื่อนผ่านทั้งเส้นทาง) */
@@ -179,5 +222,11 @@ export class ZoneManager {
     this.setFocus(this.current);
   }
 
-  zoneAt(x: number) { return ZONES.find((z) => x >= z.x0 && x < z.x1) ?? ZONES[0]; }
+  /** โซนที่ใกล้ตำแหน่งนี้ที่สุด (ใช้แสดงชื่อบน HUD) */
+  zoneAt(x: number, z: number): ZoneDef {
+    let best = ZONE_DEFS[0], bd = Infinity;
+    for (const zd of ZONE_DEFS) { const d = distToRect(ZONE_WORLD_RECTS[zd.id], x, z); if (d < bd) { bd = d; best = zd; } }
+    return best;
+  }
+  def(id: string) { return zoneDef(id); }
 }
