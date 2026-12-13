@@ -631,7 +631,8 @@ body.touch .icon-btn .key { display: none; }
   body.touch .hud .coin-pill small { display: none; }
   body.touch .hud .coin-pill .ico { width: 14px; height: 14px; }
   body.touch .hud .hud-buttons { grid-area: btns; gap: 4px; }
-  body.touch .hud .minimap { width: 108px; height: 108px; border-width: 3px; }
+  /* มือถือ: มินิแมปสี่เหลี่ยมมุมมน (เห็นพื้นที่มุมมากกว่าแบบวงกลม) */
+  body.touch .hud .minimap { width: 108px; height: 108px; border-width: 3px; border-radius: 14px; }
   body.touch .hud .mm-btns { display: none; }
   body.touch .hud .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
   body.touch .hud .icon-btn .ico { width: 17px; height: 17px; }
