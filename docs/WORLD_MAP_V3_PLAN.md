@@ -163,7 +163,7 @@ FPS จาก SwiftShader (เรนเดอร์ด้วย CPU) ไม่�
 
 ![พื้นที่ลับ 8 จุด](world-map-v3/wild_areas.jpg)
 
-**พื้นที่ลับ / จุดชมวิว 10 จุด** (`src/world/config/wildAreas.ts` = เนื้อหา, `src/zones/WildAreas.ts` = ฉาก) ทุกจุดมีป้ายความรู้ (กด E) ให้ +25 XP / +15 เหรียญครั้งเดียว และนับเป็นสถานที่ที่ค้นพบบนแผนที่ อ่านครบทุกจุดได้เหรียญรางวัล `secret_keeper`
+**พื้นที่ลับ / จุดชมวิว 8 จุด** (`src/world/config/wildAreas.ts` = เนื้อหา, `src/zones/WildAreas.ts` = ฉาก) ทุกจุดมีป้ายความรู้ (กด E) ให้ +25 XP / +15 เหรียญครั้งเดียว และนับเป็นสถานที่ที่ค้นพบบนแผนที่ อ่านครบทุกจุดได้เหรียญรางวัล `secret_keeper`
 
 | จุด | ฉาก | ความรู้ (วิทยาศาสตร์) | แฟนตาซี (ระบุชัด) |
 |---|---|---|---|
@@ -175,8 +175,6 @@ FPS จาก SwiftShader (เรนเดอร์ด้วย CPU) ไม่�
 | นิทรรศการโรงสูบเก่า | อาคารอิฐ ล้อตุนกำลังหมุน | กรองทรายช้า, คลอรีนต้นศตวรรษที่ 20 | นิทรรศการสมมติ |
 | ถ้ำคริสตัล | ซุ้มหิน คริสตัลเรืองแสง | น้ำใต้ดิน, น้ำกระด้าง | คริสตัลเรืองแสง |
 | สวนอนุรักษ์น้ำ | แปลงผัก ถังเก็บน้ำฝน | เก็บน้ำฝน, รดน้ำเช้า/เย็น, คลุมดิน | — |
-| **สถานีน้ำสะอาดพลังแสงอาทิตย์** (Meshy) | ข้างถนนไป E | โซลาร์เดินเครื่องสูบ/กรอง, SODIS ≥ 6 ชม. | — |
-| **โรงไฟฟ้าพลังน้ำจำลอง** (Meshy) | ใกล้น้ำตกซ่อน | กังหัน + เครื่องกำเนิดไฟฟ้า, ผลกระทบของเขื่อน | — |
 
 ทุกอาคารเป็นแบบจำลองเพื่อการเรียนรู้ ไม่ใช่ผังหรือรายละเอียดการควบคุมของสถานที่จริง
 
@@ -186,19 +184,19 @@ FPS จาก SwiftShader (เรนเดอร์ด้วย CPU) ไม่�
 - **ป่า LOD** (`meshyForestLOD`): ต้นไม้ใกล้ใช้โมเดล Meshy เต็ม ไกลใช้รุ่นเบา สลับ instance ทุกครั้งที่ผู้เล่นเดิน 8 m พุ่มไม้ซ่อนเมื่อไกล ระยะตาม preset (Low 45 / Medium 70 / High 100 m) — triangles ที่จุดเกิดลดจาก 2.15 M → 1.50 M
 - **เกาะไกลบนขอบฟ้า** 24 ลูก (ไม่โดนหมอก ตามกล้อง) ให้ทะเลไม่ว่าง
 
-### โมเดล Meshy ชุดใหม่ (3 ไฟล์)
+### โมเดล Meshy ชุดใหม่ (ใช้ 2 จาก 3 ไฟล์)
 
 ![โมเดล Meshy](world-map-v3/meshy_props.jpg)
 
 | โมเดล | ต้นฉบับ | LOD0 (ใกล้, texture 1024) | LOD1 (ไกล/Low, texture 512) | ตำแหน่ง |
 |---|---|---|---|---|
 | Country Stone Bridge | 498k tris, 45 MB | 20.0k tris, 992 KB | 4.0k tris, 264 KB | สะพานข้ามลำธารใสบน `path_c_hub` (แทนสะพานไม้) |
-| Solar Oasis Station | 609k tris, 44 MB | 26.0k tris, 1.57 MB | 14.0k tris, 857 KB | ข้างถนนเลียบท่อประปา (ทางแยก → E) หันหน้าเข้าถนน |
-| Hydro Plant | 1.97M tris, 76 MB | 33.9k tris, 1.32 MB | 6.7k tris, 330 KB | ทางใต้ของน้ำตกซ่อน ฝั่งอ่างฝังเข้าเนิน |
+| Hydro Plant | 1.97M tris, 76 MB | 33.9k tris, 1.32 MB | 6.7k tris, 330 KB | ส่วนกลางของเขื่อน Zone A (แทนช่องระบายน้ำเดิม) ปีกเขื่อนสองข้างคงเดิม |
 
 ขั้นตอน (gltf-transform 4.5.1): weld → simplify → resize texture → webp, โหลดด้วย `THREE.LOD` (`src/world/MeshyProps.ts`) ปรับขนาดจาก bbox, กราฟิก Low ใช้ LOD1 อย่างเดียว ถ้าโหลดไม่ได้ สะพานกลับไปใช้สะพานแบบเดิม
 สะพานหิน: ยิงรังสีวัดความโค้งของพื้นสะพานจริง (`measureDeck`, 41 จุด สูงสุด +1.7 m กลางสะพาน) แล้วสร้างพื้นเดินได้ตามความโค้ง (`col.addSurface`)
-ไม่ได้ใช้ Hydro Plant เป็นเขื่อน Zone A เพราะเขื่อนเดิมอยู่ในผังภารกิจของโซน (การย้าย/แทนที่เสี่ยงต่อภารกิจ)
+Solar Oasis Station ลองวางข้างถนนไป E แล้วเอาออก เพราะสไตล์ไม่เข้ากับฉากรอบข้าง (ไม่ได้เก็บไฟล์ไว้ใน repo)
+Hydro Plant: ลองวางใกล้น้ำตกซ่อนก่อน แล้วย้ายมาเป็นส่วนกลางของเขื่อน Zone A ตามที่ผู้ใช้ขอ (กว้าง 26 m) อ่างบนตัวโมเดลสูงกว่าระดับอ่างเก็บน้ำจริง ~3 m จึงวัดความสูงด้วย raycast แล้วปูผิวน้ำสีเดียวกับอ่างทับไว้ ป้ายความรู้เรื่องเขื่อนเพิ่มย่อหน้าเรื่องโรงไฟฟ้าพลังน้ำ (แบบจำลอง) ตำแหน่ง collider และภารกิจของ Zone A ไม่เปลี่ยน ถ้าโหลดโมเดลไม่ได้ใช้เขื่อนแบบเดิม
 
 ## 10. Phase 4 — Map Interface
 
@@ -244,11 +242,10 @@ FPS จาก SwiftShader (เรนเดอร์ด้วย CPU) ไม่�
 - ถนนภายในโซน B–F ยังเป็นแนวตรงตามผังเดิม (ไม่ได้ย้ายอาคารเพื่อรักษาภารกิจ)
 - เส้นทางเดินยาวกว่าระยะตรงมาก 2 คู่ (จุดเกิด → ประตูน้ำ 292 m เทียบตรง 108 m, โรงงาน → สวนวิทยาศาสตร์ D 321 m เทียบ 120 m) เพราะแม่น้ำ/เนินบังคับเส้นทาง
 - ภารกิจรอง `side_conserve` บอทต้องกดหน้าต่างถามตอบแทนผู้เล่น (ผู้เล่นจริงกดเองได้ตามปกติ)
-- Solar Oasis LOD1 ยังหนัก (14k tris) เพราะลดมากกว่านี้แผงโซลาร์เสียรูป
-- โรงไฟฟ้าพลังน้ำวางบนพื้นเอียง ฝั่งเหนือฝังเข้าเนิน ~1 m (ตั้งใจให้ดูเหมือนสร้างชิดเนิน)
 
 ## 14. ไฟล์ที่เพิ่ม/แก้ใน Phase 3–6
 
-ใหม่: `ui/WorldAtlas.ts`, `ui/AtlasArt.ts`, `world/navGraph.ts`, `world/Waypoint.ts`, `world/Discovery.ts`, `world/MeshyProps.ts`, `world/config/wildAreas.ts`, `zones/WildAreas.ts`, `public/assets/environment/meshy_props/*.glb` (6 ไฟล์ 5.2 MB)
+แก้เพิ่ม: `zones/ZoneA.ts` (เขื่อน + โมเดลโรงไฟฟ้าพลังน้ำ)
+ใหม่: `ui/WorldAtlas.ts`, `ui/AtlasArt.ts`, `world/navGraph.ts`, `world/Waypoint.ts`, `world/Discovery.ts`, `world/MeshyProps.ts`, `world/config/wildAreas.ts`, `zones/WildAreas.ts`, `public/assets/environment/meshy_props/*.glb` (4 ไฟล์ 2.8 MB)
 ลบ: `ui/MapPanel.ts` (แทนด้วย WorldAtlas)
 แก้: `core/Game.ts`, `ui/HUD.ts`, `ui/MapRenderer.ts`, `ui/Menus.ts`, `ui/styles.css`, `config/settings.ts`, `config/achievements.ts`, `save/SaveManager.ts`, `world/MeshyForest.ts`, `world/World.ts`, `world/config/landmarks.ts`, `world/config/navigationPaths.ts`, `world/debugWorld.ts`, `zones/BaseWorld.ts`, `zones/ZoneContext.ts`

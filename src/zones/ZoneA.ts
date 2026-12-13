@@ -14,6 +14,7 @@ import { bus } from '../core/EventBus';
 import { placeInstances } from '../assets/GLBAssets';
 import { dressZoneA, tropicalForest, glbSign } from './zoneAEnv';
 import { ROAD_PATH } from '../config/worldLayout';
+import { placeMeshyProp, PROP_ASPECT, measureDeck } from '../world/MeshyProps';
 
 export function wqTable(stageId: string) {
   const st = WQ_STAGES[stageId];
@@ -60,33 +61,59 @@ export function buildZoneA(ctx: ZoneContext) {
   });
   void placeInstances(env, 'assets/environment/street_lamp.glb', lampList, { onFail: lamps.use });
 
-  /* ---------- เขื่อนและอ่างเก็บน้ำ ---------- */
-  const damX0 = DAM.x0 - 8, damX1 = DAM.x1 + 8, damCx = (damX0 + damX1) / 2;
-  sb.box(damX1 - damX0, DAM.height + 3, DAM.z1 - DAM.z0, '#cfd8dc', damCx, -3, (DAM.z0 + DAM.z1) / 2);
-  // ขั้นบันไดด้านท้ายน้ำ (เว้นช่องทางระบายน้ำล้น)
-  for (const [a, b] of [[damX0, -80], [-70, damX1]]) {
-    sb.box(b - a, 5.5, 2.5, '#b0bec5', (a + b) / 2, -2, DAM.z1 + 1.25);
-    sb.box(b - a, 2.5, 2, '#a7b5bc', (a + b) / 2, -2, DAM.z1 + 3.2);
-  }
-  sb.box(1.2, 9, 7, '#90a4ae', -80.6, -1, DAM.z1 + 0.5);
-  sb.box(1.2, 9, 7, '#90a4ae', -69.4, -1, DAM.z1 + 0.5);
-  // ราวบนสันเขื่อน และอาคารควบคุมบานประตู
-  for (let x = damX0 + 2; x < damX1; x += 3) sb.box(0.15, 1, 0.15, '#eceff1', x, DAM.height, DAM.z1 - 0.3);
-  sb.box(damX1 - damX0 - 4, 0.12, 0.12, '#eceff1', damCx, DAM.height + 0.9, DAM.z1 - 0.3);
-  for (let i = 0; i < 4; i++) {
-    const gx = -79 + i * 2.7;
-    sb.box(0.8, 3, 1.6, '#eceff1', gx - 1.35, DAM.height, (DAM.z0 + DAM.z1) / 2);
-  }
-  sb.box(12, 0.6, 2, '#b0bec5', -75, DAM.height + 3, (DAM.z0 + DAM.z1) / 2);
+  /* ---------- เขื่อนและอ่างเก็บน้ำ ----------
+   * ส่วนกลางของเขื่อนใช้โมเดล Meshy "Hydro Plant" (อาคารเขื่อน + ช่องปล่อยน้ำ) ปีกสองข้างเป็นกำแพงเขื่อนเดิม
+   * ถ้าโหลดโมเดลไม่ได้ ใช้เขื่อนแบบเดิมทั้งเส้น */
+  const damX0 = DAM.x0 - 8, damX1 = DAM.x1 + 8, damCz = (DAM.z0 + DAM.z1) / 2;
+  const HYD = { x: -75, size: 26, gap0: -87, gap1: -63 };
+  const wing = (a: number, b: number, into: StaticBuilder) => {
+    into.box(b - a, DAM.height + 3, DAM.z1 - DAM.z0, '#cfd8dc', (a + b) / 2, -3, damCz);
+    into.box(b - a, 5.5, 2.5, '#b0bec5', (a + b) / 2, -2, DAM.z1 + 1.25);
+    into.box(b - a, 2.5, 2, '#a7b5bc', (a + b) / 2, -2, DAM.z1 + 3.2);
+    for (let x = a + 2; x < b - 1; x += 3) into.box(0.15, 1, 0.15, '#eceff1', x, DAM.height, DAM.z1 - 0.3);
+    into.box(b - a - 2, 0.12, 0.12, '#eceff1', (a + b) / 2, DAM.height + 0.9, DAM.z1 - 0.3);
+    col.addBox(a, -5, DAM.z0, b, DAM.height + 1, DAM.z1 + 4.5);
+  };
+  wing(damX0, HYD.gap0, sb);
+  wing(HYD.gap1, damX1, sb);
   building(sb, col, { x: -96, z: -63, w: 6, d: 4, h: 3, y: DAM.height, wall: '#fafafa', roof: '#0277bd', roofType: 'flat', door: 's' });
-  col.addBox(damX0, -5, DAM.z0, damX1, DAM.height + 1, DAM.z1 + 4.5);
+  {
+    const hydro = new THREE.Group();
+    hydro.name = 'dam_hydro';
+    scene.add(hydro);
+    const [ax, ay, az] = PROP_ASPECT.hydro_plant;
+    const k = HYD.size / ax, hh = ay * k, hd = az * k;
+    const by = h(HYD.x, DAM.z1 + hd / 2 - 1) - 0.3;
+    const front = DAM.z1 + 4.5; // ด้านหน้าโมเดล (ท้ายน้ำ) เสมอฐานบันไดของปีกเขื่อน
+    const cz = front - hd / 2;
+    void placeMeshyProp(hydro, 'hydro_plant', { x: HYD.x, y: by, z: cz, ry: 0, size: HYD.size, lodDist: 120, low: ctx.quality === 'low', name: 'dam_hydro_model' }).then((root) => {
+      if (root) {
+        root.updateMatrixWorld(true);
+        // อ่างด้านบนของโมเดลสูงกว่าระดับอ่างเก็บน้ำจริง: วัดความสูงแล้วปูผิวน้ำแบบเดียวกับอ่างทับไว้ให้สีกลืนกัน
+        const prof = measureDeck(root as THREE.LOD, hd, 31, 'z');
+        let pool = 0, i1 = 1;
+        for (let i = 1; i < 15 && prof[i] > 0 && Math.abs(prof[i] - prof[1]) < 0.4; i++) { pool = Math.max(pool, prof[i]); i1 = i; }
+        if (pool > 0) {
+          const back = cz - hd / 2;
+          water.addLake(HYD.x - HYD.size * 0.5, HYD.x + HYD.size * 0.5, back - 0.2, back + (hd / 30) * (i1 + 1), by + pool + 0.06, () => -20, { foam: 0, deep: '#1b5c8c', shallow: '#4f9fae' });
+        }
+        col.addBox(HYD.gap0 - 0.5, -5, cz - hd / 2, HYD.gap1 + 0.5, by + hh * 0.9, front);
+        return;
+      }
+      // สำรอง: เขื่อนส่วนกลางแบบเดิม
+      const fb = new StaticBuilder();
+      wing(HYD.gap0, HYD.gap1, fb);
+      const m = fb.build('dam_fallback');
+      if (m) hydro.add(m);
+      water.addFall(-75, DAM.z1 - 1, DAM.z1 + 5, RESERVOIR_LEVEL, -0.5, 9.5);
+    });
+  }
   water.addLake(-128, -22, -118, -62.5, RESERVOIR_LEVEL, terrainHeight, { foam: 0.45, deep: '#1b5c8c', shallow: '#4f9fae' });
-  water.addFall(-75, DAM.z1 - 1, DAM.z1 + 5, RESERVOIR_LEVEL, -0.5, 9.5);
   signs.push(createSign(sb, 'เขื่อน (แบบจำลอง)', 'กักเก็บน้ำดิบไว้ใช้ตลอดปี', -88, h(-88, -50), -50, 0.35, { bg: '#455a64' }));
   inter.add({
     id: 'info_dam', tag: 'info', pos: new THREE.Vector3(-88, h(-88, -50), -49), radius: 3, label: () => 'อ่านป้ายความรู้: เขื่อน',
     onInteract: () => {
-      ctx.ui.info('เขื่อนและอ่างเก็บน้ำ', `<p>เขื่อนช่วย <b>กักเก็บน้ำ</b> ในฤดูฝนไว้ใช้ในฤดูแล้ง และค่อย ๆ ปล่อยน้ำลงแม่น้ำ ทำให้มีน้ำดิบเพียงพอสำหรับผลิตน้ำประปา</p><p>น้ำในอ่างที่นิ่งทำให้ตะกอนบางส่วนตกลงก้นอ่าง น้ำจึงขุ่นน้อยกว่าน้ำในแม่น้ำ แต่ <b>ยังไม่ใช่น้ำที่ดื่มได้</b></p>${wqTable('reservoir')}`);
+      ctx.ui.info('เขื่อนและอ่างเก็บน้ำ', `<p>เขื่อนช่วย <b>กักเก็บน้ำ</b> ในฤดูฝนไว้ใช้ในฤดูแล้ง และค่อย ๆ ปล่อยน้ำลงแม่น้ำ ทำให้มีน้ำดิบเพียงพอสำหรับผลิตน้ำประปา</p><p>น้ำในอ่างที่นิ่งทำให้ตะกอนบางส่วนตกลงก้นอ่าง น้ำจึงขุ่นน้อยกว่าน้ำในแม่น้ำ แต่ <b>ยังไม่ใช่น้ำที่ดื่มได้</b></p><p>อาคารกลางเขื่อนเป็น <b>โรงไฟฟ้าพลังน้ำ (แบบจำลอง)</b>: น้ำที่ปล่อยจากอ่างไหลผ่านกังหันซึ่งหมุนเครื่องกำเนิดไฟฟ้า แล้วไหลกลับลงแม่น้ำ น้ำจึงไม่ได้หายไป</p>${wqTable('reservoir')}`);
       bus.emit('interact', { tag: 'info', id: 'info_dam' });
     },
   });

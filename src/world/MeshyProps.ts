@@ -8,7 +8,7 @@ import { loadGLB } from '../assets/GLBAssets';
  *   *_lod1.glb: 4–14k สามเหลี่ยม texture 512 (ระยะไกล และกราฟิกระดับต่ำ)
  * โมเดลไม่มีหน่วยจริง (กรอบ ~±1) จึงปรับขนาดจากกรอบให้ความยาวแกน X เท่ากับ size เมตร และวางฐานที่ y = 0
  */
-export type MeshyPropName = 'stone_bridge' | 'solar_station' | 'hydro_plant';
+export type MeshyPropName = 'stone_bridge' | 'hydro_plant';
 const path = (n: MeshyPropName, lod: 0 | 1) => `assets/environment/meshy_props/${n}_lod${lod}.glb`;
 
 export interface PropPlacement { x: number; y: number; z: number; ry?: number; size: number; lodDist?: number; low?: boolean; name?: string }
@@ -48,7 +48,6 @@ export async function placeMeshyProp(parent: THREE.Object3D, n: MeshyPropName, p
 /** ขนาดกรอบของโมเดลหลังปรับขนาด (ใช้วาง collider) — สัดส่วนจากกรอบของไฟล์ (x, y, z) */
 export const PROP_ASPECT: Record<MeshyPropName, [number, number, number]> = {
   stone_bridge: [1.904, 1.166, 0.558],
-  solar_station: [1.903, 1.849, 1.477],
   hydro_plant: [1.899, 1.055, 1.530],
 };
 
@@ -56,7 +55,7 @@ export const PROP_ASPECT: Record<MeshyPropName, [number, number, number]> = {
  * ความสูงผิวทางเดินของสะพานตามความยาว (หน่วยเมตร จากฐานของโมเดล) วัดด้วยการยิงรังสีลงบนแนวกลางสะพาน
  * ใช้สร้างพื้นผิวเดินได้ (col.addSurface) ให้ตรงกับรูปทรงโค้งของโมเดลจริง
  */
-export function measureDeck(root: THREE.LOD, size: number, samples = 41): number[] {
+export function measureDeck(root: THREE.LOD, size: number, samples = 41, axis: 'x' | 'z' = 'x'): number[] {
   const lvl = root.levels[root.levels.length - 1].object;
   lvl.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -64,7 +63,7 @@ export function measureDeck(root: THREE.LOD, size: number, samples = 41): number
   const out: number[] = [];
   for (let i = 0; i < samples; i++) {
     const lx = -size / 2 + (i / (samples - 1)) * size;
-    const o = new THREE.Vector3(lx, 60, 0).applyMatrix4(root.matrixWorld);
+    const o = (axis === 'x' ? new THREE.Vector3(lx, 60, 0) : new THREE.Vector3(0, 60, lx)).applyMatrix4(root.matrixWorld);
     rc.set(o, new THREE.Vector3(0, -1, 0));
     const hit = rc.intersectObject(lvl, true)[0];
     out.push(hit ? hit.point.clone().applyMatrix4(inv).y : 0);

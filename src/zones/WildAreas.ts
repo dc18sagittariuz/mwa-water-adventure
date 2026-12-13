@@ -8,7 +8,6 @@ import { LANDMARKS } from '../world/config/landmarks';
 import { WATERFALLS } from '../world/config/waterNetwork';
 import { wildSite } from '../world/config/wildAreas';
 import { SHORTCUTS } from '../world/config/navigationPaths';
-import { placeMeshyProp, PROP_ASPECT } from '../world/MeshyProps';
 
 /**
  * World Map V3 Phase 3 — พื้นที่ลับ จุดชมวิว และทางลัด (นอกเขตโซน สร้างพร้อมโลกหลัก พิกัดโลก)
@@ -16,7 +15,7 @@ import { placeMeshyProp, PROP_ASPECT } from '../world/MeshyProps';
  */
 
 /** พื้นที่ที่ต้องเว้นจากป่า (x, z, รัศมี) */
-export const WILD_CLEAR: [number, number, number][] = LANDMARKS.filter((l) => l.zone === 'wild' && l.category !== 'junction').map((l) => [l.x, l.z, l.id === 'hidden_falls' ? 8 : l.id === 'hydro_demo' ? 18 : 14]);
+export const WILD_CLEAR: [number, number, number][] = LANDMARKS.filter((l) => l.zone === 'wild' && l.category !== 'junction').map((l) => [l.x, l.z, l.id === 'hidden_falls' ? 8 : 14]);
 export const nearWildSite = (x: number, z: number) => WILD_CLEAR.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r);
 
 const lm = (id: string) => LANDMARKS.find((l) => l.id === id)!;
@@ -299,33 +298,6 @@ export function buildWildAreas(ctx: ZoneContext) {
     void placeInstances(group, 'assets/environment/park_bench.glb', [{ x: x - 2, y: H(x - 2, z - 6), z: z - 6, ry: 0, s: 1 }]);
     col.addBox(x - 3, H(x - 2, z - 6) - 1, z - 6.4, x - 1, H(x - 2, z - 6) + 0.9, z - 5.6);
     knowledge('conservation_garden', x - 7.5, z + 1, -Math.PI / 2);
-  }
-
-  // ---------------- 9–10) โมเดล Meshy: สถานีน้ำสะอาดพลังแสงอาทิตย์ + โรงไฟฟ้าพลังน้ำจำลอง ----------------
-  /** วางโมเดลบนพื้นเอียง: ใช้ความสูงเปอร์เซ็นไทล์ q ของพื้นใต้ฐาน แล้วใส่ collider กล่อง (หมุนได้ทีละ 90°) */
-  const meshySite = (n: 'solar_station' | 'hydro_plant', x: number, z: number, ry: number, size: number, q: number, inset: number) => {
-    const [ax, ay, az] = PROP_ASPECT[n];
-    const k = size / ax, w = size, h = ay * k, d = az * k;
-    const quarter = Math.abs(Math.sin(ry)) > 0.5;
-    const hx = (quarter ? d : w) / 2, hz = (quarter ? w : d) / 2;
-    const hs: number[] = [];
-    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) hs.push(H(x - hx + (2 * hx * i) / 6, z - hz + (2 * hz * j) / 6));
-    hs.sort((a, b) => a - b);
-    const y = hs[Math.round(q * (hs.length - 1))];
-    void placeMeshyProp(group, n, { x, y, z, ry, size, lodDist: 85, low: ctx.quality === 'low', name: n }).then((root) => {
-      if (root) col.addBox(x - hx + inset, hs[0] - 1, z - hz + inset, x + hx - inset, y + h * 0.9, z + hz - inset);
-    });
-    return y;
-  };
-  {
-    const l = lm('solar_oasis');
-    meshySite('solar_station', l.x, l.z, Math.PI / 2, 13, 0.6, 0.6); // ด้านหน้าหันไปทางถนน (ตะวันออก)
-    knowledge('solar_oasis', l.x + 8.5, l.z - 7, -Math.PI / 2);
-  }
-  {
-    const l = lm('hydro_demo');
-    meshySite('hydro_plant', l.x, l.z, 0, 15, 0.3, 0.8); // ฝั่งอ่างอยู่ทางเหนือ (ต้นน้ำ) ฝังเข้าไปในเนิน
-    knowledge('hydro_demo', l.x + 10, l.z + 3, -Math.PI / 2);
   }
 
   // ---------------- ทางลัดที่ปลดล็อกตามความคืบหน้า ----------------
