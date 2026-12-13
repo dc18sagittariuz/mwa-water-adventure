@@ -114,7 +114,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'ton', name: 'คุณต้น', role: 'นักจุลชีววิทยา', phase: 3, x: 293.5, z: 18, facing: -2.6,
-    character: { preset: 'scientist', model: 'scientist_classic', look: { hairStyle: 'short', hair: '#2a1a10', skin: '#d9a679', glasses: false, held: 'none' } },
+    character: { preset: 'scientist', model: 'scientist_male', look: { hairStyle: 'short', hair: '#2a1a10', skin: '#d9a679', glasses: false, held: 'none' } },
     portrait: '🧑‍🔬',
     idleLines: [
       'ห้องนี้ต้องสะอาดมาก ถ้าเชื้อจากมือเราปนลงไป ผลตรวจจะผิดได้',
@@ -136,7 +136,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'nok', name: 'ช่างนก', role: 'ช่างซ่อมท่อประปา', phase: 4, x: 352, z: 41.2, facing: 0.4,
-    character: { preset: 'technician', look: { hairStyle: 'short', hair: '#1d120c', skin: '#d9a679' } },
+    character: { preset: 'technician', model: 'technician_young', look: { hairStyle: 'short', hair: '#1d120c', skin: '#d9a679' } },
     portrait: '👷',
     idleLines: ['ท่อแตกเพราะแรงดันกระชาก ดินทรุด หรือท่อเก่า ถ้าเห็นน้ำผุดจากพื้นถนน แจ้งการประปาได้เลย', 'ก่อนซ่อมต้องปิดวาล์วตัดน้ำก่อนเสมอ ไม่งั้นน้ำพุ่งใส่หน้าเลยล่ะ'],
   },
@@ -148,7 +148,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'kru_dao', name: 'ครูดาว', role: 'ครูโรงเรียนชุมชน', phase: 4, x: 426, z: 20, facing: 0.3,
-    character: { preset: 'citizen', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f0c39a', outer: '#5c6bc0', headwear: 'none', held: 'clipboard' } },
+    character: { preset: 'citizen', model: 'civil_servant_female', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f0c39a', outer: '#5c6bc0', headwear: 'none', held: 'clipboard' } },
     portrait: '👩‍🏫',
     idleLines: ['ครูสอนเด็ก ๆ ให้ล้างมือด้วยสบู่ 20 วินาที และปิดก๊อกระหว่างถูสบู่', 'โรงเรียนมีถังเก็บน้ำสำรอง ต้องล้างถังเป็นประจำ'],
   },
