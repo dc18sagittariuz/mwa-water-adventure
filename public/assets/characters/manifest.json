@@ -1,5 +1,5 @@
 {
-  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json | player (ชาย) ใช้ player_engineer.glb (โมเดล Thai Engineer ของผู้ใช้ ลดขนาด texture เป็น 1024 WebP) ไฟล์ player.glb เดิมยังเก็บไว้ | aqua: Aqua.ts โหลด aqua_meshy.glb (Meshy ของผู้ใช้) ก่อน ถ้าไม่ได้จึงใช้ aqua.glb เดิม | technician/villager ใช้โมเดล Meshy ของผู้ใช้ (ไม่มี rig ใช้ท่าทาง procedural ใน GLBCharacter) ไฟล์ technician.glb/villager.glb เดิมยังเก็บไว้ | source_officer/operator/distribution_officer และ technician_female (ช่างแก้ว ผ่าน CharacterRef.model) ใช้โมเดล Meshy ชุดที่ 2 ของผู้ใช้ (field explorer, service staff, blue helmet technician, female worker) ไฟล์ .glb เดิมยังเก็บไว้ | scientist ใช้ water scientist ของผู้ใช้ (ดร.ใสใจ, ดร.พิมพ์) ส่วนคุณต้น (ชาย) และพยาบาลจันทร์ใช้ scientist_classic = scientist.glb เดิม | ชุดที่ 3: citizen = community woman (ป้าฝน ป้าสมศรี ป้าน้อย; ครูดาวใช้ civil_servant_female = civil servant female ชุดข้าราชการ), scientist_male = male scientist (คุณต้น), technician_young = young technician (ช่างนก)",
+  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json | player (ชาย) ใช้ player_engineer.glb (โมเดล Thai Engineer ของผู้ใช้ ลดขนาด texture เป็น 1024 WebP) ไฟล์ player.glb เดิมยังเก็บไว้ | aqua: Aqua.ts โหลด aqua_meshy.glb (Meshy ของผู้ใช้) ก่อน ถ้าไม่ได้จึงใช้ aqua.glb เดิม | technician/villager ใช้โมเดล Meshy ของผู้ใช้ (ไม่มี rig ใช้ท่าทาง procedural ใน GLBCharacter) ไฟล์ technician.glb/villager.glb เดิมยังเก็บไว้ | source_officer/operator/distribution_officer และ technician_female (ช่างแก้ว ผ่าน CharacterRef.model) ใช้โมเดล Meshy ชุดที่ 2 ของผู้ใช้ (field explorer, service staff, blue helmet technician, female worker) ไฟล์ .glb เดิมยังเก็บไว้ | scientist ใช้ water scientist ของผู้ใช้ (ดร.ใสใจ, ดร.พิมพ์) ส่วนคุณต้น (ชาย) และพยาบาลจันทร์ใช้ scientist_classic = scientist.glb เดิม | ชุดที่ 3: citizen = community woman (ป้าฝน ป้าสมศรี ป้าน้อย; ครูดาวใช้ civil_servant_female = civil servant female ชุดข้าราชการ), scientist_male = male scientist (คุณต้น), technician_young = young technician (ช่างนก) | student = school student ของผู้ใช้ (น้องภู) ส่วนน้องมะลิ/น้องเหมียว (หญิง) ใช้ student_classic = student.glb เดิม",
   "models": {
     "player": "player_engineer.glb",
     "player_female": "player_female.glb",
@@ -9,7 +9,7 @@
     "operator": "operator_meshy.glb",
     "technician": "technician_meshy.glb",
     "citizen": "citizen_meshy.glb",
-    "student": "student.glb",
+    "student": "student_meshy.glb",
     "villager": "villager_meshy.glb",
     "source_officer": "source_officer_meshy.glb",
     "distribution_officer": "distribution_officer_meshy.glb",
@@ -18,6 +18,7 @@
     "citizen_classic": "citizen.glb",
     "scientist_male": "scientist_male_meshy.glb",
     "technician_young": "technician_young_meshy.glb",
-    "civil_servant_female": "civil_servant_female_meshy.glb"
+    "civil_servant_female": "civil_servant_female_meshy.glb",
+    "student_classic": "student.glb"
   }
 }
