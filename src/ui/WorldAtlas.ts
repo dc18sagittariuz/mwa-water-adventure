@@ -92,8 +92,9 @@ export function openWorldAtlas(host: AtlasHost) {
   // ---------------- มุมมอง: ซูม/เลื่อน ----------------
   let k = 1, tx = 0, ty = 0, fitK = 1;
   const vw = () => view.clientWidth, vh = () => view.clientHeight;
+  // เลื่อนได้แค่ถึงขอบภาพ (ไม่ให้เห็นพื้นที่ว่างนอกเกาะ)
   const clampView = () => {
-    const w = mapW * k, h = mapH * k, mx = Math.min(vw() * 0.5, w * 0.5), my = Math.min(vh() * 0.5, h * 0.5);
+    const w = mapW * k, h = mapH * k, mx = 0, my = 0;
     tx = Math.min(mx, Math.max(vw() - w - mx, tx));
     ty = Math.min(my, Math.max(vh() - h - my, ty));
     if (w < vw()) tx = (vw() - w) / 2;
@@ -126,10 +127,18 @@ export function openWorldAtlas(host: AtlasHost) {
   const clearBtn = btn('✖ <span>ยกเลิกจุดหมาย</span>', 'ยกเลิกจุดหมาย', () => { host.setWaypoint(null); }, actions);
   const fogBtn = btn('', 'เปิด/ปิดหมอก (โหมดสำรวจอิสระ)', () => { host.setFog(!host.data().fog); fogVersion = -1; }, actions);
 
-  const ro = new ResizeObserver(() => { const keep = k > fitK * 1.01; const c = viewCenter(); fitK = Math.min(vw() / mapW, vh() / mapH); if (keep) centerOn(c.x, c.z); else reset(); });
+  /** มุมมองเริ่มต้น: ภาพเต็มจอ (ไม่มีขอบว่าง) และอยู่กึ่งกลางที่ตัวผู้เล่น */
+  const coverK = () => Math.max(vw() / mapW, vh() / mapH);
+  const openView = () => { fitK = Math.min(vw() / mapW, vh() / mapH); const p = host.data().player; centerOn(p.x, p.z, Math.min(4, Math.max(coverK(), fitK * 1.6))); };
+  let opened = false;
+  const ro = new ResizeObserver(() => {
+    if (vw() < 2 || vh() < 2) return;
+    // ครั้งแรกที่รู้ขนาดจริง (บน iPhone อาจยังเป็น 0 ตอนเฟรมแรก) หรือหมุนจอ → จัดมุมมองใหม่ให้เต็มจอ
+    if (!opened) { opened = true; openView(); return; }
+    const c = viewCenter(); fitK = Math.min(vw() / mapW, vh() / mapH); centerOn(c.x, c.z, Math.max(k, coverK()));
+  });
   const viewCenter = () => toWorld(vw() / 2, vh() / 2);
   ro.observe(view);
-  requestAnimationFrame(() => { reset(); const p = host.data().player; centerOn(p.x, p.z, Math.min(4, fitK * 1.6)); });
 
   // ลาก/บีบนิ้ว/ล้อเมาส์
   const pts = new Map<number, { x: number; y: number }>();
