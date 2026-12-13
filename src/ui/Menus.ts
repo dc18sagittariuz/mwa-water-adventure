@@ -2,6 +2,8 @@ import { openModal, type ModalHandle } from './Modal';
 import { el, button, uiRoot, LOGO_SVG } from './dom';
 import type { GameSettings, GraphicsQuality } from '../config/settings';
 import { t, setLanguage, getLanguage } from '../localization/i18n';
+import { th } from '../localization/th';
+import { ZONE_DEFS } from '../world/config/zoneDefinitions';
 
 /* ---------------------------- วิธีเล่น ---------------------------- */
 export function openHowToPlay() {
@@ -110,9 +112,31 @@ export function languageButtons(s: GameSettings, after: () => void) {
   return row;
 }
 
-/* ---------------------------- เมนูหลัก ---------------------------- */
+/* ---------------------------- เมนูหลัก (หน้าแรก) ---------------------------- */
+// หน้าแรกแบบเว็บแลนดิ้ง: แถบนำทาง, Hero (ฉาก 3D ของเกมเป็นพื้นหลัง), จุดเด่น 4 ข้อ, การ์ด 6 โซน และ Aqua ชวนเล่น
+// ภาพตัวละครตัดจากภาพ concept ของโปรเจกต์ ภาพการ์ดโซนและ Aqua เรนเดอร์จากโมเดล GLB ของเกมเอง (public/assets/ui/home)
+const homeImg = (f: string) => `${import.meta.env.BASE_URL}assets/ui/home/${f}`;
+const hi = (body: string, vb = '0 0 24 24') => `<svg class="hi" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
+const HOME_ICON = {
+  home: hi('<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="currentColor"/>'),
+  pad: hi('<path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 3.6a2.6 2.6 0 0 1-4.5 1.1L14.4 15H9.6l-2.2 2.7a2.6 2.6 0 0 1-4.5-1.1L2.1 13A5 5 0 0 1 7 7z" fill="currentColor"/><path d="M7.5 9.5v4M5.5 11.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="10.5" r="1.2" fill="#fff"/><circle cx="18" cy="12.6" r="1.2" fill="#fff"/>'),
+  book: hi('<path d="M2.5 5.5C5 4.5 8.5 4.4 11.2 6v13.5C8.5 18 5 18.1 2.5 19.2zM21.5 5.5C19 4.5 15.5 4.4 12.8 6v13.5c2.7-1.5 6.2-1.4 8.7-.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
+  people: hi('<circle cx="9" cy="8" r="3.4" fill="currentColor"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0z" fill="currentColor"/><circle cx="17" cy="9" r="2.6" fill="currentColor" opacity=".7"/><path d="M16.5 13.2a5.4 5.4 0 0 1 5.5 6.3h-4.6a8 8 0 0 0-2.4-5.6z" fill="currentColor" opacity=".7"/>'),
+  map: hi('<path d="M3 6.5 8.5 4.5l7 2 5.5-2v13l-5.5 2-7-2-5.5 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.2a2.2 2.2 0 0 1 2.2 2.2c0 1.6-2.2 3.8-2.2 3.8s-2.2-2.2-2.2-3.8A2.2 2.2 0 0 1 12 9.2z" fill="currentColor"/>'),
+  gear: hi('<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 5-.1-3 2-1.6-2-3.4-2.4.9a8 8 0 0 0-2.6-1.5L15 2.5h-4l-.4 2.4A8 8 0 0 0 8 6.4L5.6 5.5l-2 3.4 2 1.6a8 8 0 0 0 0 3L3.6 15l2 3.4 2.4-.9a8 8 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a8 8 0 0 0 2.6-1.5l2.4.9 2-3.4z" fill="currentColor" fill-rule="evenodd"/>'),
+  play: hi('<path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/>'),
+  burger: hi('<path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+  close: hi('<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+  arrow: hi('<path d="M5 12h12M12 6.5 17.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'),
+  drop: hi('<path d="M12 2.5C8.5 8 5.5 11.4 5.5 15a6.5 6.5 0 0 0 13 0c0-3.6-3-7-6.5-12.5z" fill="#29b6f6"/><path d="M9 15.5a3 3 0 0 0 3 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>'),
+  leaf: hi('<path d="M20.5 3.5C11 3.5 4.5 8 4.5 15a5.5 5.5 0 0 0 1.6 3.9C13.5 19 20 13.5 20.5 3.5z" fill="#66bb6a"/><path d="M3.5 21c3-5 7-9 12-12" stroke="#2e7d32" stroke-width="1.8" stroke-linecap="round" fill="none"/>'),
+  star: hi('<path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z" fill="#ffb74d" stroke="#f59e0b" stroke-width="1" stroke-linejoin="round"/>'),
+  padColor: hi('<path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 3.6a2.6 2.6 0 0 1-4.5 1.1L14.4 15H9.6l-2.2 2.7a2.6 2.6 0 0 1-4.5-1.1L2.1 13A5 5 0 0 1 7 7z" fill="#0a74d1"/><path d="M7.5 9.5v4M5.5 11.5h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="10.5" r="1.2" fill="#ffe082"/><circle cx="18" cy="12.6" r="1.2" fill="#4dd0e1"/>'),
+};
+const ZONE_CARD_COLORS: Record<string, string> = { A: '#43a047', B: '#1e88e5', C: '#26a69a', D: '#7e57c2', E: '#0a74d1', F: '#fb8c00' };
+
 export class MainMenu {
-  root = el('div', 'menu hidden');
+  root = el('div', 'menu home hidden');
   onNew?: () => void;
   onContinue?: () => void;
   onSettings?: () => void;
@@ -122,39 +146,131 @@ export class MainMenu {
 
   constructor() { uiRoot().appendChild(this.root); }
 
-  show() { this.render(); this.root.classList.remove('hidden'); }
+  show() { this.render(); this.root.classList.remove('hidden'); this.root.scrollTop = 0; }
   hide() { this.root.classList.add('hidden'); }
+
+  /** เล่นเกมเลย: มีเซฟ = เล่นต่อ, ไม่มี = เริ่มเกมใหม่ */
+  private play() { if (this.hasSave()) this.onContinue?.(); else this.onNew?.(); }
+
+  private newGame() {
+    if (this.hasSave()) {
+      const m: ModalHandle = openModal(t('menu.new'));
+      m.body.textContent = t('menu.confirmNew');
+      m.foot.append(button(t('common.no'), 'white', () => m.close()), button(t('common.yes'), 'orange', () => { m.close(); this.onNew?.(); }));
+    } else this.onNew?.();
+  }
+
+  private setLang(l: 'th' | 'en') {
+    if (getLanguage() === l) return;
+    this.settings.language = l; setLanguage(l); this.onLangChange?.(); this.render();
+  }
+
+  private scrollTo(sel: string) {
+    const target = sel === 'top' ? null : this.root.querySelector<HTMLElement>(sel);
+    this.root.scrollTo({ top: target ? target.offsetTop - 70 : 0, behavior: 'smooth' });
+  }
 
   render() {
     this.root.innerHTML = '';
-    const card = el('div', 'menu-card');
-    card.appendChild(el('div', 'logo', `${LOGO_SVG}<h1>MWA Water Adventure<small>${t('game.subtitle')}</small></h1>`));
-    card.appendChild(el('div', 'menu-foot', t('menu.phase')));
-    const btns = el('div', 'menu-buttons');
     const has = this.hasSave();
-    const cont = button(`▶ ${t('menu.continue')}`, 'green', () => this.onContinue?.());
-    cont.disabled = !has;
-    if (!has) cont.title = t('menu.noSave');
-    btns.append(
-      cont,
-      button(`✨ ${t('menu.new')}`, '', () => {
-        if (has) {
-          const m: ModalHandle = openModal(t('menu.new'));
-          m.body.textContent = t('menu.confirmNew');
-          m.foot.append(button(t('common.no'), 'white', () => m.close()), button(t('common.yes'), 'orange', () => { m.close(); this.onNew?.(); }));
-        } else this.onNew?.();
-      }),
-      button(`❓ ${t('menu.howto')}`, 'white', () => openHowToPlay()),
-      button(`⚙️ ${t('menu.settings')}`, 'white', () => this.onSettings?.()),
-      button(`🧑‍🔧 ${t('menu.characters')}`, 'white', () => { window.location.href = './preview.html'; }),
+    const en = getLanguage() === 'en';
+
+    /* ---------- แถบนำทาง ---------- */
+    const nav = el('header', 'home-nav');
+    const brand = el('a', 'home-brand', `${LOGO_SVG}<span><b>MWA</b><b>Water Adventure</b><small>${th['game.subtitle']}</small></span>`);
+    brand.setAttribute('href', '#'); brand.addEventListener('click', (e) => { e.preventDefault(); this.scrollTo('top'); });
+    const links = el('nav', 'home-links');
+    const navBtn = (icon: string, label: string, fn: () => void, cls = '') => {
+      const b = el('button', `home-link ${cls}`, `${icon}<span>${label}</span>`);
+      b.addEventListener('click', () => { nav.classList.remove('open'); fn(); });
+      return b;
+    };
+    links.append(
+      navBtn(HOME_ICON.home, t('home.nav.home'), () => this.scrollTo('top'), 'on'),
+      navBtn(HOME_ICON.pad, t('home.nav.about'), () => this.scrollTo('.home-features')),
+      navBtn(HOME_ICON.book, t('menu.howto'), () => openHowToPlay()),
+      navBtn(HOME_ICON.people, en ? t('menu.characters') : 'ตัวละคร', () => { window.location.href = './preview.html'; }),
+      navBtn(HOME_ICON.map, t('home.nav.zones'), () => this.scrollTo('.home-zones')),
+      navBtn(HOME_ICON.gear, t('menu.settings'), () => this.onSettings?.(), 'only-compact'),
     );
-    card.appendChild(btns);
-    const lang = el('div', 'menu-foot');
-    lang.appendChild(el('div', '', `🌐 ${t('menu.language')}`));
-    lang.appendChild(languageButtons(this.settings, () => { this.onLangChange?.(); this.render(); }));
-    card.appendChild(lang);
-    card.appendChild(el('div', 'menu-foot', 'เกมเพื่อการศึกษา • กราฟิกและเสียงสร้างขึ้นใหม่ทั้งหมด • ข้อมูลคุณภาพน้ำเป็นข้อมูลจำลอง'));
-    this.root.appendChild(card);
+    const tools = el('div', 'home-tools');
+    const lang = el('div', 'home-lang');
+    lang.setAttribute('role', 'group'); lang.setAttribute('aria-label', t('menu.language'));
+    for (const l of ['th', 'en'] as const) {
+      const b = el('button', getLanguage() === l ? 'on' : '', l.toUpperCase());
+      b.setAttribute('aria-pressed', String(getLanguage() === l));
+      b.addEventListener('click', () => this.setLang(l));
+      lang.appendChild(b);
+    }
+    const gear = el('button', 'home-icon-btn home-gear', HOME_ICON.gear);
+    gear.setAttribute('aria-label', t('menu.settings')); gear.title = t('menu.settings');
+    gear.addEventListener('click', () => this.onSettings?.());
+    const burger = el('button', 'home-icon-btn home-burger', HOME_ICON.burger);
+    burger.setAttribute('aria-label', t('home.menu'));
+    burger.addEventListener('click', () => { const o = nav.classList.toggle('open'); burger.innerHTML = o ? HOME_ICON.close : HOME_ICON.burger; });
+    tools.append(lang, gear, burger);
+    nav.append(brand, links, tools);
+
+    /* ---------- Hero ---------- */
+    const hero = el('section', 'home-hero');
+    const copy = el('div', 'home-copy');
+    copy.appendChild(el('h1', 'home-title', `<span class="t1">MWA</span><span class="t2">Water Adventure</span><span class="ribbon">${th['game.subtitle']}</span>`));
+    copy.appendChild(el('p', 'home-tagline', t('home.tagline')));
+    const cta = el('div', 'home-cta-buttons');
+    const play = el('button', 'home-btn play', `${HOME_ICON.play}<span>${t('home.play')}</span>`);
+    play.addEventListener('click', () => this.play());
+    const newBtn = el('button', 'home-btn ghost', `${HOME_ICON.pad}<span>${t('menu.new')}</span>`);
+    newBtn.addEventListener('click', () => this.newGame());
+    const howBtn = el('button', 'home-btn ghost', `${HOME_ICON.book}<span>${t('menu.howto')}</span>`);
+    howBtn.addEventListener('click', () => openHowToPlay());
+    cta.append(play, newBtn, howBtn);
+    copy.appendChild(cta);
+    copy.appendChild(el('p', 'home-save-hint', `${has ? '💾' : '✨'} ${t(has ? 'home.playContinue' : 'home.playNew')}`));
+    const art = el('div', 'home-art');
+    art.innerHTML = `<img class="team" src="${homeImg('team.webp')}" alt="" draggable="false"><img class="trainee" src="${homeImg('trainee.webp')}" alt="" draggable="false"><img class="aqua" src="${homeImg('aqua.webp')}" alt="Aqua" draggable="false">`;
+    hero.append(copy, art);
+
+    /* ---------- จุดเด่น ---------- */
+    const feats = el('div', 'home-features');
+    for (const [icon, k] of [[HOME_ICON.padColor, 'f1'], [HOME_ICON.drop, 'f2'], [HOME_ICON.leaf, 'f3'], [HOME_ICON.star, 'f4']] as const) {
+      feats.appendChild(el('div', 'home-feature', `<span class="fi">${icon}</span><span><b>${t(`home.${k}.t` as 'home.f1.t')}</b><small>${t(`home.${k}.d` as 'home.f1.d')}</small></span>`));
+    }
+    hero.appendChild(feats);
+
+    /* ---------- 6 โซน ---------- */
+    const zones = el('section', 'home-zones');
+    zones.appendChild(el('h2', 'home-h2', `<i></i>${t('home.zones.title')}<i></i>`));
+    const track = el('div', 'home-zone-track');
+    ZONE_DEFS.forEach((z, i) => {
+      const card = el('div', 'home-zone');
+      card.style.setProperty('--zc', ZONE_CARD_COLORS[z.id] ?? z.color);
+      card.title = en ? z.name : z.description;
+      card.innerHTML = `<div class="zimg"><img src="${homeImg(`zone_${z.id.toLowerCase()}.webp`)}" alt="" loading="lazy" draggable="false"></div><div class="zlabel"><b>Zone ${z.id}</b><span>${en ? z.name : z.shortTh}</span></div>`;
+      track.appendChild(card);
+      if (i < ZONE_DEFS.length - 1) track.appendChild(el('span', 'home-zone-arrow', HOME_ICON.arrow));
+    });
+    const dots = el('div', 'home-dots');
+    ZONE_DEFS.forEach(() => dots.appendChild(el('i')));
+    const syncDots = () => {
+      const cards = [...track.querySelectorAll<HTMLElement>('.home-zone')];
+      const mid = track.scrollLeft + track.clientWidth / 2;
+      let best = 0; cards.forEach((c, i) => { if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(cards[best].offsetLeft + cards[best].offsetWidth / 2 - mid)) best = i; });
+      [...dots.children].forEach((d, i) => d.classList.toggle('on', i === best));
+    };
+    track.addEventListener('scroll', syncDots, { passive: true });
+    requestAnimationFrame(syncDots);
+    zones.append(track, dots);
+
+    /* ---------- Aqua ชวนเล่น ---------- */
+    const ctaBand = el('section', 'home-aqua');
+    ctaBand.innerHTML = `<img class="aqua-big" src="${homeImg('aqua.webp')}" alt="" loading="lazy" draggable="false"><div class="bubble"><b>${t('home.cta.title')}</b><span>${t('home.cta.text')}</span></div>`;
+    const play2 = el('button', 'home-btn play small', `${HOME_ICON.play}<span>${t('home.play')}</span>`);
+    play2.addEventListener('click', () => this.play());
+    ctaBand.appendChild(play2);
+
+    const foot = el('footer', 'home-foot', `<span>${t('menu.phase')}</span><span>${t('home.footer')}</span>`);
+
+    this.root.append(nav, hero, zones, ctaBand, foot);
   }
 }
 
