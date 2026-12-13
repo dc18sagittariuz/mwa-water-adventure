@@ -101,7 +101,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'kaew', name: 'ช่างแก้ว', role: 'ช่างซ่อมบำรุงระบบกรอง', phase: 2, x: 207, z: 28, facing: 0,
-    character: { preset: 'technician', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a', headlamp: true } },
+    character: { preset: 'technician', model: 'technician_female', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a', headlamp: true } },
     portrait: '👷‍♀️',
     idleLines: ['ถังกรองต้องล้างย้อนเป็นระยะ ไม่งั้นจะอุดตันและกรองได้ไม่ดี'],
   },
@@ -114,7 +114,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'ton', name: 'คุณต้น', role: 'นักจุลชีววิทยา', phase: 3, x: 293.5, z: 18, facing: -2.6,
-    character: { preset: 'scientist', look: { hairStyle: 'short', hair: '#2a1a10', skin: '#d9a679', glasses: false, held: 'none' } },
+    character: { preset: 'scientist', model: 'scientist_classic', look: { hairStyle: 'short', hair: '#2a1a10', skin: '#d9a679', glasses: false, held: 'none' } },
     portrait: '🧑‍🔬',
     idleLines: [
       'ห้องนี้ต้องสะอาดมาก ถ้าเชื้อจากมือเราปนลงไป ผลตรวจจะผิดได้',
@@ -154,7 +154,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'nurse_jan', name: 'พยาบาลจันทร์', role: 'พยาบาลโรงพยาบาลชุมชน', phase: 4, x: 438.5, z: 42, facing: -0.4,
-    character: { preset: 'scientist', look: { hairStyle: 'bun', hair: '#1c120c', skin: '#ecbf94', outer: '#e3f2fd', glasses: false, held: 'clipboard' } },
+    character: { preset: 'scientist', model: 'scientist_classic', look: { hairStyle: 'bun', hair: '#1c120c', skin: '#ecbf94', outer: '#e3f2fd', glasses: false, held: 'clipboard' } },
     portrait: '🧑‍⚕️',
     idleLines: ['โรงพยาบาลใช้น้ำสะอาดตลอด 24 ชั่วโมง ทั้งล้างมือ ทำความสะอาดเครื่องมือ และดูแลผู้ป่วย'],
   },
