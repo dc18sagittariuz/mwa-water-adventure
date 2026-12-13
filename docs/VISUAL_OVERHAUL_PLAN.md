@@ -109,3 +109,15 @@ FPS ใน SwiftShader (~2–4 fps) ไม่สะท้อน GPU จริง
 - water_scanner / water_passport: ยังเป็น UI 2D
 
 **ประสิทธิภาพ:** NPC ที่ไกลเกิน 28 m ไม่วาดลง shadow map ตัวเลข draw call และสามเหลี่ยมก่อน/หลังรายโซนอยู่ในรายงานของ thread
+
+### 8.x โมเดล Meshy เพิ่มเติม (ธันวาคม 2026)
+
+| ไฟล์ต้นฉบับ | ในเกม | การเตรียมไฟล์ |
+|---|---|---|
+| Meshy_AI_Aqua_Water_Mascot (713k สามเหลี่ยม, 39 MB, ไม่มี rig) | `characters/aqua_meshy.glb` 8.5k สามเหลี่ยม 545 KB | simplify + texture WebP 1024 ปรับขนาดจากกรอบจริงให้สูง ~1 m ท่าทางแบบ procedural (`Aqua.animateRigless`) |
+| Meshy_AI_community_elder / Meshy_AI_maintenance_technician (874k / 1.1M สามเหลี่ยม, 44 / 49 MB, ไม่มี rig) | `characters/villager_meshy.glb` (ลุงบุญมี, ลุงศักดิ์) 13k สามเหลี่ยม 0.7 MB และ `characters/technician_meshy.glb` (ช่างสมชาย, ช่างแก้ว, ช่างนก) 17k สามเหลี่ยม 0.9 MB | weld + simplify + texture WebP 1024 ยกเท้าให้อยู่ที่พื้นอัตโนมัติ ท่าทางแบบ procedural (`GLBCharacter.updateRigless`: หายใจ เดินเด้ง พยักหน้าตอนพูด กระโดดตอนดีใจ) ไฟล์ V1 เดิมเก็บไว้ |
+| Meshy_AI_Enchanted_Forest_Trees (1 mesh 7.7M สามเหลี่ยม, 238 MB) | `environment/meshy/meshy_*.glb` 15 ชิ้น 400–2,500 สามเหลี่ยม/ชิ้น | weld → simplify → แยกตาม connected component → bake texture เป็นสีต่อ vertex → simplify อีกรอบ → ปรับสูงเป็นเมตรจริง |
+
+`src/world/MeshyForest.ts` แทน `createForest` ใน Zone B, D, E, F (ตำแหน่งต้นไม้และ collider จาก `scatterTrees` เหมือนเดิม) ถ้าชิ้นไหนโหลดไม่ได้จะใช้ต้นไม้ procedural เฉพาะจุดนั้น
+ต้นไม้ไม่ใช้ texture แต่ใช้สีต่อ vertex แบบเดียวกับ Asset Pack (1 draw call ต่อชนิด) ภาพก่อน/หลังที่จุดป่าหนาแน่นของแต่ละโซน: draw call +3–7, สามเหลี่ยม +5–13%
+

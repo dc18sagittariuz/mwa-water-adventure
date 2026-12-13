@@ -1,5 +1,5 @@
 {
-  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json | player (ชาย) ใช้ player_engineer.glb (โมเดล Thai Engineer ของผู้ใช้ ลดขนาด texture เป็น 1024 WebP) ไฟล์ player.glb เดิมยังเก็บไว้",
+  "_comment": "ไฟล์ GLB ที่มีอยู่จริงในโฟลเดอร์นี้ (MWA 3D Asset Pack v1) ถ้าเอาชื่อออกหรือโหลดไม่ได้ เกมจะใช้ตัวละครสำรองแบบ procedural ฉบับเดิมที่สำรองไว้: manifest.backup-v1.json | player (ชาย) ใช้ player_engineer.glb (โมเดล Thai Engineer ของผู้ใช้ ลดขนาด texture เป็น 1024 WebP) ไฟล์ player.glb เดิมยังเก็บไว้ | aqua: Aqua.ts โหลด aqua_meshy.glb (Meshy ของผู้ใช้) ก่อน ถ้าไม่ได้จึงใช้ aqua.glb เดิม | technician/villager ใช้โมเดล Meshy ของผู้ใช้ (ไม่มี rig ใช้ท่าทาง procedural ใน GLBCharacter) ไฟล์ technician.glb/villager.glb เดิมยังเก็บไว้",
   "models": {
     "player": "player_engineer.glb",
     "player_female": "player_female.glb",
@@ -7,10 +7,10 @@
     "scientist": "scientist.glb",
     "engineer": "engineer.glb",
     "operator": "operator.glb",
-    "technician": "technician.glb",
+    "technician": "technician_meshy.glb",
     "citizen": "citizen.glb",
     "student": "student.glb",
-    "villager": "villager.glb",
+    "villager": "villager_meshy.glb",
     "source_officer": "source_officer.glb",
     "distribution_officer": "distribution_officer.glb"
   }

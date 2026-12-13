@@ -1,3 +1,4 @@
+import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAB, ZONE_D_FENCE_X, ZONE_D_GATE, ZONE_E_FENCE_X, ZONE_E_GATE, type Rect } from '../config/worldLayout';
@@ -6,7 +7,7 @@ import { LAB_SAMPLES, COLOR_STANDARDS, failedParams } from '../config/labCriteri
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createForest, createGrass, createTextSprite } from '../world/Props';
+import { createSign, createGrass, createTextSprite } from '../world/Props';
 import { lerpColor } from '../minigames/common';
 import { bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
@@ -400,7 +401,7 @@ export function buildZoneD(ctx: ZoneContext) {
     { x0: 239, x1: 312, z0: 38, z1: 72 },
   ];
   const trees = areas.flatMap((a, i) => scatterTrees(col, 81 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 75 * d), 0.35, 0.3));
-  scene.add(createForest(trees.filter((t) => !HIDDEN_TOOLS.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 2))));
+  scene.add(meshyForest(trees.filter((t) => !HIDDEN_TOOLS.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 2))));
   const grass = areas.flatMap((a, i) => scatterSimple(91 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 12 * preset.grass)));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.35 }))));
   createBirds(ctx, 275, 20, Math.round(7 * Math.max(0.5, d)), 8);

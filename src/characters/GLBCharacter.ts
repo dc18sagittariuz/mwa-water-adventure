@@ -50,6 +50,13 @@ export class GLBCharacter implements AnimBackend {
   private blinkIndex = -1;
   private blinkT = 3; private blink = 0;
   private yaw = 0; private pitch = 0;
+  /** โมเดลไม่มีกระดูกและคลิป: ขยับทั้งตัวแบบ procedural แทน */
+  private rigless = false;
+  private model!: THREE.Object3D;
+  private baseY = 0;
+  private baseScale = new THREE.Vector3(1, 1, 1);
+  private t = Math.random() * 10;
+  private gestureT = 0;
 
   constructor(gltf: GLTF, private cfg: CharacterConfig) {
     const model = SkeletonUtils.clone(gltf.scene);
@@ -75,6 +82,17 @@ export class GLBCharacter implements AnimBackend {
     model.scale.setScalar(scale);
     model.rotation.set(...cfg.rotation);
     model.position.set(...cfg.offset);
+    // โมเดลไม่มี rig (เช่น Meshy image-to-3D) จุด origin มักอยู่กลางตัว → ยกให้เท้าอยู่ที่ y=0
+    let skinned = false;
+    model.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned = true; });
+    if (!skinned) {
+      const box = new THREE.Box3().setFromObject(model);
+      if (Number.isFinite(box.min.y)) model.position.y -= box.min.y;
+      this.rigless = gltf.animations.length === 0;
+    }
+    this.model = model;
+    this.baseY = model.position.y;
+    this.baseScale = model.scale.clone();
     wrap.add(model);
     this.object = wrap;
     if (cfg.headBone) this.head = model.getObjectByName(cfg.headBone) ?? null;
@@ -175,12 +193,14 @@ export class GLBCharacter implements AnimBackend {
   }
 
   duration(name: AnimName) {
+    if (this.rigless) return name === 'celebrate' ? 1.2 : name === 'wave' ? 1.4 : 1;
     const n = this.resolve(name);
     const a = n ? this.actions.get(n) : null;
     return a ? a.getClip().duration / Math.max(0.01, a.getEffectiveTimeScale() || 1) : 1;
   }
 
   fadeTo(name: AnimName, duration: number) {
+    if (this.rigless) { if (name !== this.currentName) this.gestureT = 0; this.currentName = name; return; }
     const n = this.resolve(name);
     if (!n) return;
     const next = this.actions.get(n)!;
@@ -195,7 +215,32 @@ export class GLBCharacter implements AnimBackend {
     this.current = next;
   }
 
+  /**
+   * ท่าทางของโมเดลที่ไม่มี rig: หายใจ (ยืดหดเล็กน้อย), เดินเด้งและเอียงซ้ายขวา,
+   * พูด/โบกมือ = พยักหน้าโยกตัว, ดีใจ = กระโดดเบา ๆ, หันตัวเข้าหาเป้าหมายแทนการหันศีรษะ
+   */
+  private updateRigless(dt: number, speed: number, look: { yaw: number; pitch: number } | null) {
+    this.t += dt; this.gestureT += dt;
+    const m = this.model, s = this.baseScale, n = this.currentName;
+    let y = 0, rz = 0, rx = 0, sy = 1;
+    if (speed > 0.3) {
+      const f = speed * 1.15;
+      y = Math.abs(Math.sin(this.t * f)) * 0.06 * Math.min(1, speed / 3);
+      rz = Math.sin(this.t * f) * 0.05; rx = Math.min(0.12, speed * 0.015);
+    } else sy = 1 + Math.sin(this.t * 2.1) * 0.012;
+    if (n === 'talk' || n === 'wave' || n === 'interact') { rx += Math.sin(this.t * 6) * 0.035; rz += Math.sin(this.t * 3) * 0.03; }
+    if (n === 'celebrate' && this.gestureT < 1.2) y += Math.abs(Math.sin(this.gestureT * Math.PI * 2 / 1.2)) * 0.25;
+    if (n === 'pickup' || n === 'inspect') rx += Math.min(1, this.gestureT * 3) * 0.25;
+    m.position.y = this.baseY + y;
+    m.rotation.x = rx; m.rotation.z = rz;
+    m.scale.set(s.x * (1 - (sy - 1) * 0.5), s.y * sy, s.z * (1 - (sy - 1) * 0.5));
+    const k = 1 - Math.exp(-dt * 4);
+    this.yaw += ((look ? Math.max(-0.6, Math.min(0.6, look.yaw)) : 0) - this.yaw) * k;
+    m.rotation.y = this.cfg.rotation[1] + this.yaw * 0.5;
+  }
+
   update(dt: number, speed: number, look: { yaw: number; pitch: number } | null) {
+    if (this.rigless) { this.updateRigless(dt, speed, look); return; }
     // ปรับความเร็วคลิปให้ตรงกับความเร็วเคลื่อนที่ (เท้าไม่ไถล)
     const walk = this.actions.get('walk'), run = this.actions.get('run');
     if (walk) walk.timeScale = this.currentName === 'walk' ? Math.max(0.5, speed / this.cfg.clipSpeeds.walk) : 1;

@@ -20,6 +20,10 @@ export class Aqua {
   /** โมเดล aqua.glb (ถ้าโหลดได้) */
   private glb: THREE.Object3D | null = null;
   private mixer: THREE.AnimationMixer | null = null;
+  /** โมเดลที่ไม่มีคลิป: ตำแหน่ง/ขนาดตั้งต้น และเวลาที่เหลือของท่าดีใจ */
+  private modelBaseY = 0;
+  private rigBase: number | null = null;
+  private cheerT = 0;
   private actions = new Map<AquaClip, THREE.AnimationAction>();
   private cur: THREE.AnimationAction | null = null;
   private oneShot = 0;
@@ -131,12 +135,19 @@ export class Aqua {
   /** โหลด aqua.glb แทนตัวสำรอง procedural (ถ้าไม่สำเร็จ ใช้ตัวเดิมต่อ) */
   private async loadModel() {
     try {
-      const gltf = await loadGLB('assets/characters/aqua.glb');
+      // aqua_meshy.glb = โมเดล Meshy ของผู้ใช้ (ไม่มี rig) ถ้าโหลดไม่ได้ใช้ aqua.glb เดิม แล้วจึงใช้ตัว procedural
+      let gltf;
+      try { gltf = await loadGLB('assets/characters/aqua_meshy.glb'); }
+      catch (e) { console.warn('[aqua] โหลด aqua_meshy.glb ไม่สำเร็จ ลอง aqua.glb', e); gltf = await loadGLB('assets/characters/aqua.glb'); }
       const model = SkeletonUtils.clone(gltf.scene);
       model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; } });
-      // ไฟล์สูงประมาณ 1.03 m เท้าอยู่ที่ y=0 → ย้ายให้จุดกึ่งกลางตัวอยู่ที่ origin ของ root (root ย่อ 0.85)
-      model.scale.setScalar(1.15);
-      model.position.y = -0.62;
+      // ปรับขนาดจากกรอบจริงของโมเดล: สูง ~1.18 หน่วย (ก่อน root ย่อ 0.85 ≈ 1 m) จุดกึ่งกลางตัวอยู่ที่ origin ของ root
+      const box = new THREE.Box3().setFromObject(model);
+      const h = Math.max(0.01, box.max.y - box.min.y);
+      const fit = 1.18 / h;
+      model.scale.setScalar(fit);
+      model.position.y = -(box.min.y + h / 2) * fit;
+      this.modelBaseY = model.position.y;
       this.mixer = new THREE.AnimationMixer(model);
       // รองรับชื่อคลิปแบบ Meshy (Walking, Running, Talking, Waving, Cheering ...) ไม่สนตัวพิมพ์/ช่องว่าง
       const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -158,6 +169,27 @@ export class Aqua {
     }
   }
 
+  /** ท่าทางสำหรับโมเดลที่ไม่มี rig: ยืดหดตัว เอียงตามทิศที่บิน เด้งตอนพูด และหมุนตัวตอนดีใจ */
+  private animateRigless(dt: number) {
+    const m = this.glb!;
+    const talk = this.bubbleTimer > 0 ? Math.abs(Math.sin(this.t * 9)) * 0.05 : 0;
+    const squash = Math.sin(this.t * 3.2) * 0.035 + talk;
+    const base = this.rigBase ??= m.scale.x;
+    m.scale.set(base * (1 - squash * 0.5), base * (1 + squash), base * (1 - squash * 0.5));
+    // เอียงไปข้างหน้าเมื่อบินเร็ว
+    const lean = Math.min(0.35, this.speed * 0.05);
+    m.rotation.x += (lean - m.rotation.x) * (1 - Math.exp(-dt * 5));
+    m.rotation.z = Math.sin(this.t * 1.7) * 0.06;
+    let hop = 0;
+    if (this.cheerT > 0) {
+      this.cheerT = Math.max(0, this.cheerT - dt);
+      const p = 1 - this.cheerT / 1.1;
+      hop = Math.sin(p * Math.PI) * 0.45;
+      m.rotation.y = p * Math.PI * 2;
+    } else m.rotation.y = 0;
+    m.position.y = this.modelBaseY + hop + talk * 0.6;
+  }
+
   private fade(name: AquaClip, t = 0.25) {
     const a = this.actions.get(name);
     if (!a || a === this.cur) return;
@@ -170,7 +202,8 @@ export class Aqua {
   celebrate() {
     if (!this.glb) return;
     const a = this.actions.get('Celebrate');
-    if (!a) return;
+    // โมเดลไม่มีคลิปท่าทาง (เช่น Meshy ที่ไม่ได้ rig) → ท่าดีใจแบบ procedural: กระโดดหมุนตัว 1 รอบ
+    if (!a) { this.cheerT = 1.1; return; }
     this.cur = null;
     this.fade('Celebrate', 0.2);
     this.oneShot = a.getClip().duration;
@@ -212,6 +245,7 @@ export class Aqua {
       else this.fade(this.speed > 6 ? 'Run' : this.speed > 1.2 ? 'Walk' : this.bubbleTimer > 0 ? 'Talk' : 'Idle');
       this.mixer.update(dt);
     }
+    if (this.glb && !this.actions.size) this.animateRigless(dt);
     this.body.rotation.z = Math.sin(this.t * 1.7) * 0.08;
     this.body.scale.set(1 + Math.sin(this.t * 4) * 0.03, 1 - Math.sin(this.t * 4) * 0.03, 1);
     // โบกแขนเบา ๆ และกะพริบตา

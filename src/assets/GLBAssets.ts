@@ -44,12 +44,23 @@ export function vcMaterial(kind: 'matte' | 'soft' = 'matte') {
 function colorize(mesh: THREE.Mesh): THREE.BufferGeometry {
   const src = mesh.geometry;
   let g = src.clone();
-  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  // ไฟล์ที่มีสีต่อ vertex อยู่แล้ว (เช่น ต้นไม้ Meshy ที่ bake texture เป็นสี) เก็บสีนั้นไว้
+  const keepColor = !!g.getAttribute('color');
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(keepColor && k === 'color')) g.deleteAttribute(k);
+  const hadNormal = !!g.getAttribute('normal');
   if (g.index) g = g.toNonIndexed();
+  // ไม่มี normal ในไฟล์ → คำนวณหลังแยกสามเหลี่ยม ได้ผิวเหลี่ยมแบบ low-poly
+  if (!hadNormal) g.computeVertexNormals();
   const mat = mesh.material as THREE.MeshStandardMaterial;
   const c = mat.color ?? new THREE.Color('#ffffff');
   const n = g.getAttribute('position').count;
+  if (keepColor) {
+    const a = g.getAttribute('color');
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { col[i * 3] = a.getX(i) * c.r; col[i * 3 + 1] = a.getY(i) * c.g; col[i * 3 + 2] = a.getZ(i) * c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+  }
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -66,6 +77,8 @@ function prepareScene(root: THREE.Object3D, clips: THREE.AnimationClip[]) {
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || !m.parent) return;
+    // mesh ที่ใช้ texture (เช่น โมเดล Meshy) ไม่รวม/ไม่แปลงเป็นสีล้วน เพื่อเก็บ texture ไว้
+    if ((m.material as THREE.MeshStandardMaterial).map) return;
     const isNode = m.children.length > 0 || targets.has(m.name);
     const owner = isNode ? m : m.parent;
     const list = byOwner.get(owner) ?? [];

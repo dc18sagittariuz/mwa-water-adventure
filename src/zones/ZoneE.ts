@@ -1,9 +1,10 @@
+import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
 import { DIST, ZONE_E_FENCE_X, ZONE_E_GATE, ZONE_F_FENCE_X, ZONE_F_GATE, type Rect } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createForest, createGrass } from '../world/Props';
+import { createSign, createGrass } from '../world/Props';
 import { building, bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, waterTower, wavingFlag } from '../world/Decor';
@@ -356,7 +357,7 @@ export function buildZoneE(ctx: ZoneContext) {
     { x0: 315, x1: 377, z0: 53, z1: 72 }, { x0: 362, x1: 377, z0: 38, z1: 53 },
   ];
   const trees = areas.flatMap((a, i) => scatterTrees(col, 111 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 75 * d), 0.35, 0.3));
-  scene.add(createForest(trees));
+  scene.add(meshyForest(trees));
   const grass = areas.flatMap((a, i) => scatterSimple(121 + i, a, Math.round(((a.x1 - a.x0) * (a.z1 - a.z0)) / 12 * preset.grass)));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.3 }))));
   createBirds(ctx, 345, 0, Math.round(6 * Math.max(0.5, d)), 11);

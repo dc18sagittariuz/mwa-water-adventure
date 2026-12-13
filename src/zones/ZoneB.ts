@@ -1,10 +1,11 @@
+import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
 import { CANAL, SUMP, BRIDGES, ZONE_FENCE_X, ZONE_C_FENCE_X, ZONE_C_GATE, WORLD_BOUNDS } from '../config/worldLayout';
 import { HIDDEN_DROPS } from '../config/quests';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createForest, createGrass, addFence } from '../world/Props';
+import { createSign, createGrass, addFence } from '../world/Props';
 import { building, bench, lampPost, signColliders } from './buildings';
 import { scatterTrees, scatterSimple } from './common';
 import { decorateRoadside, createBirds } from '../world/Decor';
@@ -311,7 +312,7 @@ export function buildZoneB(ctx: ZoneContext) {
     ...scatterTrees(col, 32, { x0: ZONE_FENCE_X + 3, x1: 119, z0: 40, z1: 72 }, Math.round(40 * d), 0.2, 0.3),
     ...scatterTrees(col, 33, { x0: 30, x1: 76, z0: 8, z1: 22 }, Math.round(12 * d), 0.1, 0.4),
   ];
-  scene.add(createForest(trees));
+  scene.add(meshyForest(trees));
   const grass = scatterSimple(41, { x0: ZONE_FENCE_X + 1, x1: 122, z0: -56, z1: 72 }, Math.round(600 * preset.grass));
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.3 }))));
 
