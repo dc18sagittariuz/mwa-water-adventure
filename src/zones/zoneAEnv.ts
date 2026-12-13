@@ -6,7 +6,8 @@ import { GRAPHICS_PRESETS } from '../config/settings';
 import { mulberry32, distToPolyline } from '../core/math';
 import { terrainHeight } from '../world/Terrain';
 import { placeInstances, type Placement } from '../assets/GLBAssets';
-import { windMaterial, createForest, createGrass } from '../world/Foliage';
+import { windMaterial, createGrass } from '../world/Foliage';
+import { meshyForest } from '../world/MeshyForest';
 import type { TreeSpot } from '../world/Props';
 import type { CollisionWorld } from '../physics/Collision';
 import type { ZoneContext } from './ZoneContext';
@@ -49,34 +50,9 @@ export function makeClearSpot(ctx: ZoneContext) {
   };
 }
 
-/** ต้นไม้ใบกว้างเขตร้อน 3 แบบ + พุ่มไม้ 2 แบบ แทนต้นกรวย/ทรงกลมเดิม */
+/** ป่าของ Zone A/C: ใช้ชุดต้นไม้ Meshy เดียวกับทุกโซน (ไฟล์ tropical_tree_0x / bush_* เดิมยังเก็บไว้ใน assets) */
 export function tropicalForest(group: THREE.Group, trees: TreeSpot[]) {
-  const t1: Placement[] = [], t2: Placement[] = [], t3: Placement[] = [], bg: Placement[] = [], bf: Placement[] = [];
-  const tints = ['#ffffff', '#eef6e4', '#f7f3df', '#e3eedb', '#fbf6ea'];
-  const treeSpots: TreeSpot[] = [], bushSpots: TreeSpot[] = [];
-  for (const s of trees) {
-    const v = hash(s.x, s.z), w = hash(s.z + 7, s.x - 3);
-    const tint = tints[Math.floor(w * tints.length)];
-    if (s.type === 2) {
-      bushSpots.push(s);
-      (v < 0.4 ? bf : bg).push({ x: s.x, y: s.y + 0.05, z: s.z, ry: s.rot, s: 1.4 + s.s * 0.9, tint });
-    } else {
-      treeSpots.push(s);
-      // ต้นไม้ในไฟล์สูง ~3.7–4.3 m → ขยายให้สูง 7–11 m ใกล้เคียงต้นไม้เดิม
-      const p: Placement = { x: s.x, y: s.y, z: s.z, ry: s.rot, s: 1.75 + s.s * 0.6, tint, lean: (w - 0.5) * 0.06 };
-      (v < 0.36 ? t1 : v < 0.7 ? t2 : t3).push(p);
-    }
-  }
-  const leafMat = windMaterial('#ffffff', 0.018, 1.3, 0.8);
-  const bushMat = windMaterial('#ffffff', 0.03, 0.15, 0.85);
-  let treeFailed = false, bushFailed = false;
-  const treeFail = () => { if (treeFailed) return; treeFailed = true; group.add(createForest(treeSpots)); };
-  const bushFail = () => { if (bushFailed) return; bushFailed = true; group.add(createForest(bushSpots)); };
-  void placeInstances(group, P('tropical_tree_01'), t1, { material: leafMat, onFail: treeFail });
-  void placeInstances(group, P('tropical_tree_02'), t2, { material: leafMat, onFail: treeFail });
-  void placeInstances(group, P('tropical_tree_03'), t3, { material: leafMat, onFail: treeFail });
-  void placeInstances(group, P('bush_green'), bg, { material: bushMat, castShadow: false, onFail: bushFail });
-  void placeInstances(group, P('bush_flowering'), bf, { material: bushMat, castShadow: false, onFail: bushFail });
+  group.add(meshyForest(trees));
 }
 
 /** ตกแต่ง Zone A ด้วยโมเดลจาก Asset Pack */

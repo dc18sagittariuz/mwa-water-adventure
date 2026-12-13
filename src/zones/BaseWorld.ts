@@ -1,9 +1,10 @@
+import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
 import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, CANAL, SUMP, WORLD_BOUNDS } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { buildTerrainMesh, terrainHeight } from '../world/Terrain';
 import { buildRibbon } from '../world/geometry';
-import { createForest, createRocks, createReeds, type TreeSpot } from '../world/Props';
+import { createRocks, createReeds, type TreeSpot } from '../world/Props';
 import { distToPolyline, mulberry32 } from '../core/math';
 import type { ZoneContext } from './ZoneContext';
 
@@ -121,5 +122,5 @@ export function buildBaseWorld(ctx: ZoneContext) {
     if (y > 24) continue;
     far.push({ x, y: y - 0.2, z, s: 1 + rng() * 0.8, type: rng() < 0.75 ? 0 : 1, rot: rng() * 6 });
   }
-  scene.add(createForest(far));
+  scene.add(meshyForest(far, { far: true }));
 }

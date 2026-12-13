@@ -16,7 +16,7 @@
 - Asset Pack V2 ครอบคลุม Zone B–F และไอเทม ได้แก่ ลานจำลองกระบวนการผลิตน้ำ (Zone C) และเครื่องมือแล็บบนโต๊ะ (Zone D) รายละเอียดอยู่ใน [docs/VISUAL_OVERHAUL_PLAN.md](docs/VISUAL_OVERHAUL_PLAN.md) หัวข้อ 8
   - Zone E: เครื่องสูบ วาล์ว ถังน้ำใส และท่อตัดขวาง
   - Zone F: บ้าน โรงเรียน และครัวที่เดินเข้าได้
-- โมเดล Meshy ของผู้ใช้: ผู้เล่นชาย (Thai Engineer, มี rig), Aqua ตัวใหม่ (`aqua_meshy.glb` ไม่มี rig จึงใช้ท่าลอย ยืดหด เอียง และหมุนตัวดีใจแบบ procedural ไฟล์ `aqua.glb` เดิมเป็นตัวสำรอง) NPC ผู้สูงอายุและช่างซ่อมบำรุง (`villager_meshy.glb`, `technician_meshy.glb` ไม่มี rig ใช้ท่าทาง procedural) และป่า Enchanted Forest ใน Zone B, D, E, F (`assets/environment/meshy/` 15 ชิ้น ลดรูปทรงและ bake สีจาก texture รวม ~320 KB โหลดไม่ได้จะใช้ต้นไม้เดิม)
+- โมเดล Meshy ของผู้ใช้: ผู้เล่นชาย (Thai Engineer, มี rig), Aqua ตัวใหม่ (`aqua_meshy.glb` ไม่มี rig จึงใช้ท่าลอย ยืดหด เอียง และหมุนตัวดีใจแบบ procedural ไฟล์ `aqua.glb` เดิมเป็นตัวสำรอง) NPC ผู้สูงอายุและช่างซ่อมบำรุง (`villager_meshy.glb`, `technician_meshy.glb` ไม่มี rig ใช้ท่าทาง procedural) และป่า Enchanted Forest ทุกโซน (A–F, พุ่มไม้ริมถนน และป่าบนเขาด้านหลังแบบ LOD ต่ำ `meshy_far_*`) (`assets/environment/meshy/` 15 ชิ้น ลดรูปทรงและ bake สีจาก texture รวม ~320 KB โหลดไม่ได้จะใช้ต้นไม้เดิม)
 - โมเดลทั้งหมดเป็นงานออกแบบต้นฉบับของเจ้าของโปรเจกต์ (`docs/asset-pack-v1`, `docs/asset-pack-v2`) ค่าคุณภาพน้ำทั้งหมดเป็นค่าจำลองเพื่อการเรียนรู้
 
 ## 🏁 สิ่งที่เพิ่มใน Phase 4–5 (จบเกม)

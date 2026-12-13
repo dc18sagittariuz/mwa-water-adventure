@@ -121,3 +121,5 @@ FPS ใน SwiftShader (~2–4 fps) ไม่สะท้อน GPU จริง
 `src/world/MeshyForest.ts` แทน `createForest` ใน Zone B, D, E, F (ตำแหน่งต้นไม้และ collider จาก `scatterTrees` เหมือนเดิม) ถ้าชิ้นไหนโหลดไม่ได้จะใช้ต้นไม้ procedural เฉพาะจุดนั้น
 ต้นไม้ไม่ใช้ texture แต่ใช้สีต่อ vertex แบบเดียวกับ Asset Pack (1 draw call ต่อชนิด) ภาพก่อน/หลังที่จุดป่าหนาแน่นของแต่ละโซน: draw call +3–7, สามเหลี่ยม +5–13%
 
+
+อัปเดต: ป่า Meshy ใช้ครบทุกโซนแล้ว รวม Zone A/C (`tropicalForest` เรียก `meshyForest`) พุ่มไม้ริมถนน (`Decor.ts`) และป่าบนเขารอบนอก (`BaseWorld.ts` ใช้ `meshyForest(far, { far: true })` = ไฟล์ `meshy_far_*` 200–550 สามเหลี่ยม ไม่มีเงา) ไม่มีจุดที่ใช้ `createForest` โดยตรงแล้ว (เหลือไว้เป็นตัวสำรองเมื่อโหลดไม่ได้)

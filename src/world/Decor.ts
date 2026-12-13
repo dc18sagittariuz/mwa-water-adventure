@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { ROAD_PATH, RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, CHECKPOINTS, type Rect } from '../config/worldLayout';
 import { distToPolyline, mulberry32 } from '../core/math';
 import { terrainHeight } from './Terrain';
-import { createForest, type TreeSpot } from './Foliage';
+import { type TreeSpot } from './Foliage';
+import { meshyForest } from './MeshyForest';
 import type { StaticBuilder } from './StaticBuilder';
 import type { ZoneContext } from '../zones/ZoneContext';
 
@@ -78,7 +79,7 @@ export function decorateRoadside(ctx: ZoneContext, sb: StaticBuilder, x0: number
       ctx.col.addCyl(x, z, kind === 0 ? 0.75 : 0.6, y - 1, y + 1.1);
     }
   }
-  if (bushes.length) ctx.scene.add(createForest(bushes));
+  if (bushes.length) ctx.scene.add(meshyForest(bushes));
 }
 
 /** ถังขยะแยกประเภท 3 สี */
