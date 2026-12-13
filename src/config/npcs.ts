@@ -23,7 +23,7 @@ export interface NPCDef {
 export const NPCS: NPCDef[] = [
   {
     id: 'chief', name: 'หัวหน้าวารี', role: 'หัวหน้าศูนย์ควบคุมการผลิตน้ำ', phase: 1, x: -86, z: 50, facing: -2.2,
-    character: { preset: 'engineer', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f3c9a0', outer: '#ffd21f', held: 'clipboard', eyes: '#4a2a14' } },
+    character: { preset: 'engineer', model: 'technician_female', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f3c9a0', outer: '#ffd21f', held: 'clipboard', eyes: '#4a2a14' } },
     portrait: '👩‍💼',
     firstTalkAchievement: 'first_day',
     idleLines: [
@@ -123,7 +123,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'mali', name: 'น้องมะลิ', role: 'นักเรียนฝึกงานห้องเคมี', phase: 3, x: 284, z: 27, facing: 0.6,
-    character: { preset: 'student', model: 'student_classic', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a' } },
+    character: { preset: 'student', model: 'student_female', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a' } },
     portrait: '👧',
     idleLines: ['หนูเพิ่งรู้ว่าเครื่องวัด pH ต้องสอบเทียบกับน้ำยามาตรฐานก่อนใช้ทุกวันเลย', 'ทำไมน้ำบางขวดใสแต่ไม่ผ่านนะ? ต้องรอดูผลห้องจุลชีววิทยา'],
   },
@@ -172,7 +172,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'nong_mew', name: 'น้องเหมียว', role: 'นักเรียน', phase: 4, x: 412.5, z: 44, facing: 2.6,
-    character: { preset: 'student', model: 'student_classic', look: { hairStyle: 'ponytail', hair: '#3b2416', skin: '#f6cfa5' } },
+    character: { preset: 'student', model: 'student_female', look: { hairStyle: 'ponytail', hair: '#3b2416', skin: '#f6cfa5' } },
     portrait: '🧒',
     idleLines: ['หนูปิดก๊อกตอนแปรงฟันแล้วนะ! แม่บอกว่าประหยัดน้ำได้เป็นถังเลย'],
   },
