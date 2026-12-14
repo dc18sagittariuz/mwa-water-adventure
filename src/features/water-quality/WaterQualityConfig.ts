@@ -38,7 +38,7 @@ export const WQ_CONFIG: WaterQualityRuntimeConfig = {
   WATER_QUALITY_REFRESH_INTERVAL: Math.max(1, Number(env.VITE_WATER_QUALITY_REFRESH_INTERVAL) || 30),
   REQUEST_TIMEOUT_MS: 10000,
   MAX_RETRIES: 3,
-  OFFICIAL_INFO_URL: str(env.VITE_OFFICIAL_INFO_URL),
+  OFFICIAL_INFO_URL: str(env.VITE_OFFICIAL_INFO_URL) ?? 'https://twqonline.mwa.co.th/',
 };
 
 /**
@@ -68,8 +68,13 @@ export const BOARD_CONFIG = {
      *   'map'   = วาดแผนที่จากชุดข้อมูลจำลองด้วย CanvasTexture (อัปเดตเมื่อข้อมูลเปลี่ยน ไม่วาดทุกเฟรม)
      *   'image' = ภาพ PNG/JPG ที่ระบุใน image (ย่อแบบ contain ไม่ตัด ไม่ยืด) เปลี่ยนไฟล์ได้โดยไม่แก้ GLB
      */
-    source: 'map' as 'map' | 'image',
-    image: null as string | null,
+    source: 'image' as 'map' | 'image',
+    image: 'assets/textures/water_quality_map.png' as string | null,
+    /** ป้ายกำกับภาพ: ภาพหน้าจอจากเว็บไซต์ กปน. (ไม่มีวันที่ในภาพ จึงระบุว่าไม่ใช่ข้อมูลปัจจุบัน) */
+    imageTag: 'ภาพหน้าจอจาก twqonline.mwa.co.th',
+    imageNote: 'ภาพตัวอย่าง ไม่ใช่ข้อมูลปัจจุบัน',
+    /** แผนที่ฐานในภาพมาจาก OpenStreetMap ต้องให้เครดิต */
+    imageCredit: 'แผนที่ฐาน © OpenStreetMap contributors • ข้อมูลคุณภาพน้ำ: การประปานครหลวง',
     canvasWidth: 1024,
   },
   /** ป้ายชื่อด้านบน (หน่วยไฟล์) */

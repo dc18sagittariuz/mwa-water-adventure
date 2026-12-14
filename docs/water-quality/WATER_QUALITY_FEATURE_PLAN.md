@@ -56,7 +56,7 @@ Rewards (once): 150 XP, 100 coins, achievement Community Water Guardian, Communi
 
 ## Known limitations
 
-- The original water quality map PNG was not supplied. The board shows the canvas simulation map. To use a PNG instead, set `BOARD_CONFIG.display.source = 'image'` and `BOARD_CONFIG.display.image` to its path. It is drawn with contain fit, uncropped and unstretched.
+- The board shows `public/assets/textures/water_quality_map.png`, a screenshot of twqonline.mwa.co.th supplied by the project owner. It has no date, so it is labelled "ภาพหน้าจอจาก twqonline.mwa.co.th • ภาพตัวอย่าง ไม่ใช่ข้อมูลปัจจุบัน" with OpenStreetMap and MWA credit. The values in it are not copied into any dataset. Replace the file (any aspect ratio, contain fit) or set `BOARD_CONFIG.display.source = 'map'` to show the simulation map instead.
 - No official data source, criteria or GIS layers have been supplied, so Real Data Mode is off and the real tab says so.
 - Example criteria in the simulation come from the game's existing lab criteria and are labelled "เกณฑ์ตัวอย่างในเกม", not official standards.
 - The Meshy panel surface has simplification artefacts and baked text. Both are covered by the display plane and the canvas title plaque.

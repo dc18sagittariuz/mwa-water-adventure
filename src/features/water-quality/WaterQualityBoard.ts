@@ -124,13 +124,14 @@ export function buildWaterQualityBoard(ctx: ZoneContext, service: WaterQualitySe
     }
     // แถบสถานะด้านล่าง: ระบุชัดว่าเป็นข้อมูลจำลอง
     g.font = `700 30px ${THAI_FONT}`; g.textBaseline = 'middle';
-    const tag = image ? 'ภาพแผนที่' : 'ข้อมูลจำลองในเกม';
+    const tag = image ? D.imageTag : 'ข้อมูลจำลองในเกม';
     const tw = g.measureText(tag).width + 36;
     g.fillStyle = image ? '#1565c0' : '#ef6c00';
     g.beginPath(); g.roundRect(24, ch - 66, tw, 44, 22); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(tag, 24 + tw / 2, ch - 43);
     g.fillStyle = '#4a3423'; g.textAlign = 'right'; g.font = `600 26px ${THAI_FONT}`;
-    g.fillText(image ? 'กด E หรือแตะเพื่อดูแบบเต็มจอ' : 'คลอรีนอิสระคงเหลือ • กด E หรือแตะเพื่อดูแบบเต็มจอ', cw - 28, ch - 43);
+    g.fillText(image ? `${D.imageNote} • กด E` : 'คลอรีนอิสระคงเหลือ • กด E หรือแตะเพื่อดูแบบเต็มจอ', cw - 28, ch - 43);
+    if (image) { g.font = `500 17px ${THAI_FONT}`; g.fillStyle = '#5d4a36'; g.textAlign = 'right'; g.fillText(D.imageCredit, cw - 28, ch - 84); }
     tex.needsUpdate = true;
   }
   redraw();

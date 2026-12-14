@@ -1,6 +1,7 @@
 import { el, escapeHtml } from '../../ui/dom';
 import { openModal, type ModalHandle } from '../../ui/Modal';
-import { WQ_CONFIG } from './WaterQualityConfig';
+import { BOARD_CONFIG, WQ_CONFIG } from './WaterQualityConfig';
+import { assetUrl } from '../../assets/GLBAssets';
 import { ASSESSMENT_UI } from './WaterQualityCriteria';
 import { dayKey, fmtDate, fmtResult, unitOf, viewStation, type StationView } from './WaterQualityFormat';
 import { WaterQualityMap, geoLayerFrom, type GeoLayer } from './WaterQualityMap';
@@ -190,7 +191,10 @@ export function openWaterQualityMapUI(o: MapUIOptions): ModalHandle {
     }
     if (s.message && ds) rows.push(`<div class="wq-warn">⚠️ ${escapeHtml(s.message)}</div>`);
     const official = WQ_CONFIG.OFFICIAL_INFO_URL ? `<a class="wq-official" href="${escapeHtml(WQ_CONFIG.OFFICIAL_INFO_URL)}" target="_blank" rel="noopener noreferrer">🔗 ข้อมูลเพิ่มเติมจากเว็บไซต์ กปน.</a>` : '';
-    status.innerHTML = `${badge}${rows.join('')}${official}`;
+    // แท็บข้อมูลจริงที่ยังไม่เปิดใช้: แสดงภาพหน้าจอจากเว็บไซต์ กปน. พร้อมระบุชัดว่าไม่ใช่ข้อมูลปัจจุบัน
+    const D = BOARD_CONFIG.display;
+    const snap = mode === 'real' && !ds && D.image ? `<figure class="wq-snap"><img src="${escapeHtml(assetUrl(D.image))}" alt="${escapeHtml(D.imageTag)}" loading="lazy"><figcaption><b>${escapeHtml(D.imageTag)}</b> • ${escapeHtml(D.imageNote)} (ไม่ทราบวันที่ของข้อมูลในภาพ) ดูค่าล่าสุดได้ที่เว็บไซต์โดยตรง<br><small>${escapeHtml(D.imageCredit)}</small></figcaption></figure>` : '';
+    status.innerHTML = `${badge}${rows.join('')}${snap}${official}`;
   }
 
   function stationHtml(v: StationView) {

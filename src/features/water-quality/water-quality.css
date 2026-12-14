@@ -106,3 +106,6 @@
 .wq-field .cell small { color: #90caf9; display: block; }
 .wq-field .cell b { font-size: 22px; display: block; min-height: 30px; }
 .wq-field .cell button { margin-top: 4px; }
+.wq-snap { margin: 10px 0; border: 2px solid #c9a86b; border-radius: 10px; overflow: hidden; background: #fff; }
+.wq-snap img { display: block; width: 100%; height: auto; }
+.wq-snap figcaption { padding: 6px 8px; font-size: 12.5px; color: #4a3423; line-height: 1.5; }

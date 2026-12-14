@@ -228,7 +228,7 @@ function openMapUpdate(ctx: Ctx, redraw: () => void) {
       s.mapUpdatedAt = new Date().toISOString();
       bus.emit('interact', { tag: 'wq_map_update', id: 'board' });
       void service(ctx.state).load('simulation').then(redraw);
-      ctx.ui.aqua('แผนที่อัปเดตแล้ว! ลองดูหยดน้ำของแต่ละบ้านบนป้าย แล้วกลับไปรายงานป้าสมศรีกันนะ');
+      ctx.ui.aqua('แผนที่อัปเดตแล้ว! เปิดป้ายแล้วดูแท็บข้อมูลจำลองในเกม จะเห็นหยดน้ำของแต่ละบ้าน แล้วกลับไปรายงานป้าสมศรีกันนะ');
     }
     m.close();
   });
