@@ -16,6 +16,10 @@ import { dressZoneA, tropicalForest, glbSign } from './zoneAEnv';
 import { ROAD_PATH } from '../config/worldLayout';
 import { placeMeshyProp, PROP_ASPECT, measureDeck } from '../world/MeshyProps';
 
+/** ทิศของโมเดลท่าไม้ (หัวท่าหันไปทางแม่น้ำ) */
+const DOCK_RY = 0;
+const ay0 = (w: number) => (w * PROP_ASPECT.dark_wood_dock[1]) / PROP_ASPECT.dark_wood_dock[0] * 0.8;
+
 export function wqTable(stageId: string) {
   const st = WQ_STAGES[stageId];
   const rows = WQ_PARAMS.map((p) => `<tr><td>${p.name}</td><td><b>${st.values[p.id]}</b> ${p.unit}</td></tr>`).join('');
@@ -213,8 +217,18 @@ export function buildZoneA(ctx: ZoneContext) {
   }
   pr.b.box(jt.x1 - jt.x0, 1.1, 0.12, '#eceff1', jx, jt.deck, jt.z0 + 0.1);
   pr.b.cyl(0.06, 2.5, '#0288d1', jt.x1 - 0.3, jt.deck, jt.z0 + 0.4, 6);
-  void placeInstances(env, 'assets/environment/sampling_pier.glb', [{ x: jx, y: jt.deck - 0.5, z: jz, s: [(jt.x1 - jt.x0) / 2.6, 1, (jt.z1 - jt.z0) / 3.4] }], { onFail: pr.use });
-  void placeInstances(env, 'assets/environment/safety_rail.glb', [{ x: jx, y: jt.deck, z: jt.z0 + 0.12, s: [(jt.x1 - jt.x0) / 2.15, 1, 1] }]);
+  // ท่าไม้สีเข้มจากโมเดล Meshy ของผู้ใช้ (398k → 11k สามเหลี่ยม) วัดระดับพื้นท่าจากโมเดลแล้วยกให้พื้นตรงกับ deck เดิม
+  {
+    const W = jt.x1 - jt.x0 + 0.1, [ax, , az] = PROP_ASPECT.dark_wood_dock, Lz = (W * az) / ax;
+    void placeMeshyProp(env, 'dark_wood_dock', { x: jx, y: 0, z: jz - (Lz - (jt.z1 - jt.z0)) / 2 + 0.4, ry: DOCK_RY, size: W, low: true, name: 'sampling_dock' }).then((root) => {
+      if (!root) { pr.use(); void placeInstances(env, 'assets/environment/sampling_pier.glb', [{ x: jx, y: jt.deck - 0.5, z: jz, s: [(jt.x1 - jt.x0) / 2.6, 1, (jt.z1 - jt.z0) / 3.4] }]); return; }
+      root.updateMatrixWorld(true);
+      const prof = measureDeck(root as THREE.LOD, Lz * 0.6, 15, 'z').filter((v) => v > 0).sort((a, b) => a - b);
+      const top = prof.length ? prof[Math.floor(prof.length / 2)] : ay0(W);
+      root.position.y = jt.deck - top;
+      (window as unknown as { __dock?: unknown }).__dock = { top, Lz, prof };
+    });
+  }
   // ขวดเก็บตัวอย่างวางบนท่า (ของตกแต่ง)
   void placeInstances(env, 'assets/environment/sample_bottle.glb', [{ x: jx - 1.2, y: jt.deck, z: jz + 1.6, s: 1.4 }, { x: jx - 1.0, y: jt.deck, z: jz + 1.75, s: 1.4, ry: 0.6 }], { castShadow: false });
   col.addBox(jt.x0, jt.deck, jt.z0 - 0.2, jt.x1, jt.deck + 1.3, jt.z0 + 0.25);
@@ -231,10 +245,10 @@ export function buildZoneA(ctx: ZoneContext) {
       col.addBox(jt.x0, -4, a, jt.x1, Math.max(top, -3.9), b);
     }
     const dy = jt.deck - gEnd, slope = Math.atan2(dy, len);
-    sb.add(new THREE.BoxGeometry(1, 1, 1), '#9c7a5b', jx, (jt.deck + gEnd) / 2 - 0.1, jt.z1 + len / 2, slope, 0, 0, w, 0.2, Math.hypot(len, dy) + 0.1);
+    sb.add(new THREE.BoxGeometry(1, 1, 1), '#4e3828', jx, (jt.deck + gEnd) / 2 - 0.1, jt.z1 + len / 2, slope, 0, 0, w, 0.2, Math.hypot(len, dy) + 0.1);
     for (let z = jt.z1 + 0.3; z < jt.z1 + len; z += 0.55) {
       const y = jt.deck + (gEnd - jt.deck) * ((z - jt.z1) / len);
-      sb.box(w, 0.05, 0.12, '#7a5a40', jx, y, z);
+      sb.box(w, 0.05, 0.12, '#33241a', jx, y, z);
     }
   }
   signs.push(createSign(sb, 'จุดเก็บตัวอย่างน้ำ', 'Water Sampling Point', jt.x0 - 2.6, 0, jt.z1 + 3, 0.4, { bg: '#00838f' }));
