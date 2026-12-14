@@ -178,6 +178,45 @@ function legacyPathDist(lx: number, lz: number) {
 }
 
 /** สร้าง mesh พื้นพร้อมสีตามความสูง/ความชัน */
+/**
+ * พื้นหญ้าจากโมเดล Meshy "Verdant Square" ของผู้ใช้: ภาพมุมบนของโมเดล (1.9 ล้านสามเหลี่ยม) ถูก bake เป็น texture
+ * ที่ความละเอียด 50% ของต้นฉบับ (1024 จาก 2048) และทำให้ต่อกันได้ไร้รอย (grass_top.jpg)
+ * ใช้พิกัดโลก (ปูซ้ำทุก GRASS_TILE เมตร) ผสมเฉพาะส่วนที่เป็นหญ้า (attribute grassW) ทราย หิน ดิน ไม่โดน
+ */
+const GRASS_TILE = 6;
+const GRASS_MEAN = [33.2 / 255, 88.7 / 255, 14.3 / 255];
+function applyGrassTexture(m: THREE.MeshStandardMaterial) {
+  const uni = { grassMap: { value: null as THREE.Texture | null }, grassOn: { value: 0 } };
+  new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/environment/meshy_decor/grass_top.jpg`, (t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.NoColorSpace;
+    t.anisotropy = 4;
+    uni.grassMap.value = t; uni.grassOn.value = 1;
+  });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.grassMap = uni.grassMap;
+    sh.uniforms.grassOn = uni.grassOn;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float grassW;\nvarying float vGrassW;\nvarying vec2 vGrassUv;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGrassW = grassW;\nvGrassUv = (modelMatrix * vec4(position, 1.0)).xz / ${GRASS_TILE.toFixed(2)};`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D grassMap;\nuniform float grassOn;\nvarying float vGrassW;\nvarying vec2 vGrassUv;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (grassOn > 0.5 && vGrassW > 0.01) {
+          vec3 gt = texture2D(grassMap, vGrassUv).rgb;
+          vec3 gm = vec3(${GRASS_MEAN.map((v) => v.toFixed(4)).join(', ')});
+          float lum = dot(gt, vec3(0.3, 0.6, 0.1)) / dot(gm, vec3(0.3, 0.6, 0.1));
+          vec3 detail = mix(vec3(lum), gt / gm, 0.25);
+          detail = 1.0 + (detail - 1.0) * 1.8; // เพิ่มคอนทราสต์ของลายใบหญ้า
+          vec3 tinted = diffuseColor.rgb * clamp(detail, 0.45, 1.8);
+          // ดึงสีเขียวของโมเดลเข้ามาบางส่วน
+          tinted = mix(tinted, gt * 1.9, 0.22);
+          diffuseColor.rgb = mix(diffuseColor.rgb, tinted, vGrassW);
+        }`);
+  };
+  m.customProgramCacheKey = () => 'terrain_grass_v1';
+}
+
 export function buildTerrainMesh(segFactor: number): THREE.Mesh {
   const B = TERRAIN_BOUNDS;
   const W = B.maxX - B.minX, D = B.maxZ - B.minZ;
@@ -192,7 +231,11 @@ export function buildTerrainMesh(segFactor: number): THREE.Mesh {
   const sand = new THREE.Color('#eadbb6'), dirt = new THREE.Color('#c8ae84'), lawn = new THREE.Color('#8fbf70');
   const rock = new THREE.Color('#9c9d90'), rockDark = new THREE.Color('#7d8479'), mud = new THREE.Color('#9a8466'), slope = new THREE.Color('#567f55');
   const seabed = new THREE.Color('#c9b98f'), snow = new THREE.Color('#e9eee8');
+  const grassW = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
+    // gw = น้ำหนักพื้นหญ้า (ลดลงเมื่อผสมทราย ดิน หิน ฯลฯ) ใช้ผสม texture หญ้า
+    let gw = 1;
+    const L = (col: THREE.Color, f: number) => { c.lerp(col, f); gw *= 1 - Math.min(1, Math.max(0, f)); };
     const x = pos.getX(i), z = pos.getZ(i);
     const h = worldHeight(x, z);
     pos.setY(i, h);
@@ -208,38 +251,42 @@ export function buildTerrainMesh(segFactor: number): THREE.Mesh {
       const pf = padFactor(lx, lz);
       if (pf > 0.3) c.lerp(lawn, 0.35 * pf * w);
       const { dRoad, dTrail } = legacyPathDist(lx, lz);
-      if (dRoad < 6.5) c.lerp(dirt, (1 - smoothstep(3.6, 6.5, dRoad)) * 0.5 * w);
-      if (dTrail < 2.8) c.lerp(dirt, (1 - smoothstep(1.2, 2.8, dTrail)) * 0.5 * w);
+      if (dRoad < 6.5) L(dirt, (1 - smoothstep(3.6, 6.5, dRoad)) * 0.5 * w);
+      if (dTrail < 2.8) L(dirt, (1 - smoothstep(1.2, 2.8, dTrail)) * 0.5 * w);
       if (lx < 14) {
         const dr = distToPolyline(lx, lz, RIVER_PATH);
-        if (dr < RIVER_HALF_WIDTH + 3.5) c.lerp(sand, 1 - smoothstep(RIVER_HALF_WIDTH + 1.5, RIVER_HALF_WIDTH + 3.5, dr));
+        if (dr < RIVER_HALF_WIDTH + 3.5) L(sand, 1 - smoothstep(RIVER_HALF_WIDTH + 1.5, RIVER_HALF_WIDTH + 3.5, dr));
       }
-      if (Math.abs(lz) < CANAL.halfWidth + 2 && lx > -1 && lx < SUMP.x1 + 1) c.copy(sand);
+      if (Math.abs(lz) < CANAL.halfWidth + 2 && lx > -1 && lx < SUMP.x1 + 1) { c.copy(sand); gw = 0; }
     }
     // ทางเดินเชื่อมโซน
     for (const p of NAV_POLYLINES) {
       const bb = p.box;
       if (x < bb.x0 || x > bb.x1 || z < bb.z0 || z > bb.z1) continue;
       const d = distToPolyline(x, z, p.pts);
-      if (d < p.def.width + 1.2) c.lerp(dirt, (1 - smoothstep(p.def.width * 0.4, p.def.width + 1.2, d)) * 0.45);
+      if (d < p.def.width + 1.2) L(dirt, (1 - smoothstep(p.def.width * 0.4, p.def.width + 1.2, d)) * 0.45);
     }
     // ริมแม่น้ำ
     const r = worldRiverDistance(x, z);
-    if (r.d < r.hw + 3.5) c.lerp(sand, 1 - smoothstep(r.hw + 1.5, r.hw + 3.5, r.d));
-    if (h < -0.8) c.copy(mud);
+    if (r.d < r.hw + 3.5) L(sand, 1 - smoothstep(r.hw + 1.5, r.hw + 3.5, r.d));
+    if (h < -0.8) { c.copy(mud); gw = 0; }
     // ชายหาดและพื้นทะเล
     const s = islandShape(x, z);
-    if (s > 0.7 && h < 1.2) c.lerp(sand, smoothstep(0.7, 0.86, s) * (1 - smoothstep(0.6, 1.2, h)));
-    if (h < SEA_LEVEL - 0.2 && s > 0.8) c.copy(seabed).multiplyScalar(0.9 + micro * 0.15);
+    if (s > 0.7 && h < 1.2) L(sand, smoothstep(0.7, 0.86, s) * (1 - smoothstep(0.6, 1.2, h)));
+    if (h < SEA_LEVEL - 0.2 && s > 0.8) { c.copy(seabed).multiplyScalar(0.9 + micro * 0.15); gw = 0; }
     // ภูเขา: เนินหญ้าเข้ม → หิน → ยอดหิมะ
     if (h > 3) c.lerp(slope, smoothstep(3, 7, h));
-    if (h > 9) c.lerp(rock, smoothstep(9, 16, h) * (0.6 + 0.4 * micro)).lerp(rockDark, smoothstep(14, 24, h) * fbm(x * 0.2, z * 0.2, 2));
-    if (h > 24) c.lerp(snow, smoothstep(24, 28, h));
+    if (h > 9) L(rock, smoothstep(9, 16, h) * (0.6 + 0.4 * micro));
+    if (h > 14) L(rockDark, smoothstep(14, 24, h) * fbm(x * 0.2, z * 0.2, 2));
+    if (h > 24) L(snow, smoothstep(24, 28, h));
+    grassW[i] = gw;
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.setAttribute('grassW', new THREE.BufferAttribute(grassW, 1));
   g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
+  applyGrassTexture(m);
   const mesh = new THREE.Mesh(g, m);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';
