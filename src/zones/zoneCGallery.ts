@@ -12,16 +12,18 @@ import { buildClarifier } from './zoneCClarifier';
  * Zone C V2: ลานจำลองกระบวนการผลิตน้ำ (Treatment Process Gallery)
  *
  * ทางเดินโค้งด้านเหนือถนนหลัก เรียงสถานีตามลำดับกระบวนการ ใช้โมเดลจาก MWA 3D Asset Pack V2
- * 1 เติมสารสร้างตะกอน → 2 กวนเร็ว → 3 กวนช้า → 4 ตกตะกอน → 5 กรอง → 6 ฆ่าเชื้อ
+ * 1 เติมสารสร้างตะกอน → 2 ถังตกตะกอนกลม (กวนเร็ว + กวนช้า + ตกตะกอนในถังเดียว แบบ กปน.) → 3 กรอง → 4 ฆ่าเชื้อ
  * - เป็นนิทรรศการแบบจำลองเพื่อการเรียนรู้ ไม่ใช่ผังหรือค่าควบคุมของโรงงานจริง
  * - แต่ละสถานีมีป้ายความรู้ และจุด "ฝึกซ้ำ" มินิเกมเดิม (เปิดหลังทำภารกิจนั้นแล้ว ไม่ได้รางวัลซ้ำ)
  * - ถัง/อาคารมี collider แยก (อาคารเปิดด้านหน้า: เฉพาะผนัง) เดินชมรอบ ๆ ได้
- * - แอนิเมชัน Mix / Flocculate / Scrape อัปเดตเฉพาะเมื่อผู้เล่นอยู่ใกล้ลาน
+ * - แอนิเมชันอัปเดตเฉพาะเมื่อผู้เล่นอยู่ใกล้ลาน
  */
 
 export const GALLERY = { x0: 154, x1: 215, z0: 38, z1: 62 };
 const S = 1.25;
 const T = (n: string) => `assets/treatment/${n}.glb`;
+/** ศูนย์กลางถังตกตะกอนกลม (แทนตำแหน่งถังกวนเร็ว/กวนช้าเดิม ให้อยู่ถัดจากอาคารเติมสาร) */
+const CLAR = { x: 181, z: 53.4 };
 
 /** เส้นโค้ง Catmull-Rom ผ่านจุดควบคุม */
 function smooth(pts: [number, number][], per = 8): [number, number][] {
@@ -96,26 +98,24 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
   col.addBox(hall.x + 3.4 - 0.9, hy - 1, hall.z + 1.6 - 0.6, hall.x + 3.4 + 0.9, hy + 1.4, hall.z + 1.6 + 0.6);
   // ถังจัดแสดง: collider ตามขนาดฐาน (เดินรอบได้ ไม่ปีนเข้าไปในถัง)
   const boxCol = (x: number, z: number, hx: number, hz: number, top: number) => col.addBox(x - hx, yAt(x, z) - 1, z - hz, x + hx, yAt(x, z) + top, z + hz);
-  boxCol(171, 51.5, 1.52 * S, 1.52 * S, 2.2 * S);
-  boxCol(179.5, 51.8, 2.92 * S, 1.82 * S, 2 * S);
-  // ถังตกตะกอนกลม (191, 53.4): collider อยู่ใน buildClarifier
+  // ถังตกตะกอนกลม (CLAR): collider อยู่ใน buildClarifier
   boxCol(201.5, 51.2, 2.48 * S, 2.1 * S, 2.7 * S);
   boxCol(196.9, 47.5, 1.4 * 1.15, 1.2 * 1.15, 2.3 * 1.15);
   boxCol(210, 52.2, 3.3 * S, 1.93 * S, 1.45 * S);
 
-  /* ---------- เครื่องจักรที่เคลื่อนไหว (Mix, Flocculate, Scrape) + อนุภาคฟล็อก ---------- */
+  /* ---------- เครื่องจักรที่เคลื่อนไหว + อนุภาคฟล็อก ---------- */
   const anims: AnimatedModel[] = [];
   const keep = (p: Promise<AnimatedModel | null>) => p.then((m) => { if (m) anims.push(m); return m; });
-  void keep(placeAnimated(env, T('rapid_mix_tank'), { x: 171, y: yAt(171, 51.5), z: 51.5, ry: Math.PI, s: S }, 'Mix'));
-  void keep(placeAnimated(env, T('flocculation_basin'), { x: 179.5, y: yAt(179.5, 51.8), z: 51.8, ry: Math.PI, s: S }, 'Flocculate'));
-  // ถังตกตะกอน: โมเดล Meshy + ชุดกวาดหมุน + ภาพตัดขวาง (ถ้าโหลดไม่ได้ใช้ circular_clarifier เดิม)
-  buildClarifier(ctx, env, 191, 53.4, (m) => anims.push(m));
+  // ถังตกตะกอนกลม: โมเดล Meshy + ใบพัดกวน + ชุดกวาดหมุน + ภาพตัดขวาง (ถ้าโหลดไม่ได้ใช้ circular_clarifier เดิม)
+  // แทนถังกวนเร็ว (rapid_mix_tank) และถังกวนช้า (flocculation_basin) แบบสี่เหลี่ยมเดิม
+  buildClarifier(ctx, env, CLAR.x, CLAR.z, (m) => anims.push(m));
   let floc: AnimatedModel | null = null;
-  void keep(placeAnimated(env, 'assets/effects/floc_particles.glb', { x: 185.6, y: yAt(185.6, 47.6) + 0.95, z: 47.6, s: 1.3 }, undefined, { castShadow: false })).then((m) => { floc = m; m?.play('Settle', true); });
+  const fx = CLAR.x + 5.4, fz = 47.6; // ตู้จัดแสดงฟล็อก ข้างถังฝั่งตะวันออก (ทางไปถังกรอง)
+  void keep(placeAnimated(env, 'assets/effects/floc_particles.glb', { x: fx, y: yAt(fx, fz) + 0.95, z: fz, s: 1.3 }, undefined, { castShadow: false })).then((m) => { floc = m; m?.play('Settle', true); });
   // แท่นตั้งอนุภาคฟล็อก (ตู้จัดแสดงเล็ก)
-  sb.cyl(0.75, 0.95, '#eceff1', 185.6, yAt(185.6, 47.6), 47.6, 20);
-  sb.cyl(0.8, 0.06, '#399cd2', 185.6, yAt(185.6, 47.6) + 0.95, 47.6, 20);
-  col.addCyl(185.6, 47.6, 0.8, yAt(185.6, 47.6) - 1, yAt(185.6, 47.6) + 1.2);
+  sb.cyl(0.75, 0.95, '#eceff1', fx, yAt(fx, fz), fz, 20);
+  sb.cyl(0.8, 0.06, '#399cd2', fx, yAt(fx, fz) + 0.95, fz, 20);
+  col.addCyl(fx, fz, 0.8, yAt(fx, fz) - 1, yAt(fx, fz) + 1.2);
   // ตัวชี้ทิศทางน้ำ (Flow) บนทางเดิน: บอกลำดับกระบวนการ
   for (const i of [14, 30, 46, 58]) {
     const [x, z] = path[i], [nx, nz] = path[i + 1];
@@ -132,8 +132,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
     for (let i = 0; i < n; i++) { const x = x0 + L * (i + 0.5); rails.push({ x, y: yAt(x, z), z, s: [L / 2.15, 1, 1] }); }
     col.addBox(x0, yAt((x0 + x1) / 2, z) - 0.5, z - 0.12, x1, yAt((x0 + x1) / 2, z) + 1.1, z + 0.12);
   };
-  railRow(176, 183.2, 48.6);
-  railRow(187.2, 194.8, 47.6);
+  railRow(CLAR.x - 3.8, CLAR.x + 3.8, 47.6);
   railRow(206.2, 213.8, 49.4);
   void placeInstances(env, 'assets/environment/safety_rail.glb', rails);
   const bollards: Placement[] = [];
@@ -155,17 +154,13 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
     { n: 1, title: 'เติมสารสร้างตะกอน', sub: 'Chemical Dosing', x: 157, z: 47.6,
       html: `<p>สารสร้างตะกอน (เช่น สารส้ม) ถูกเตรียมเป็นสารละลายแล้ว <b>เติมในปริมาณที่เหมาะสม</b> ซึ่งหาได้จากการทดลอง Jar Test ในห้องปฏิบัติการ</p><p>ถ้าเติมน้อยไป ตะกอนจับตัวไม่ดี ถ้าเติมมากไป เปลืองสารและอาจทำให้น้ำมีสารตกค้างเกินจำเป็น</p>${sim}`,
       practice: { id: 'jar_test', flag: 'jar_done', label: 'ฝึกซ้ำ: Jar Test หาปริมาณสาร', at: [164.6, 53.4] } },
-    { n: 2, title: 'ถังกวนเร็ว', sub: 'Rapid Mix', x: 168.2, z: 47.9,
-      html: `<p>ใบกวนหมุน <b>เร็ว</b> ในเวลาสั้น ๆ ให้สารสร้างตะกอนกระจายทั่วน้ำ อนุภาคเล็ก ๆ จะเริ่มเสียสภาพประจุและพร้อมเกาะกัน</p>${wqTable('coag')}${sim}` },
-    { n: 3, title: 'ถังกวนช้า', sub: 'Flocculation', x: 175.4, z: 47.4,
-      html: `<p>ใบพายหมุน <b>ช้า ๆ</b> ให้อนุภาคชนกันจนรวมเป็นก้อนฟล็อกที่ใหญ่และหนักขึ้น ถ้ากวนแรงเกินไปฟล็อกจะแตก</p>${sim}` },
-    { n: 4, title: 'ถังตกตะกอน', sub: 'Sedimentation • Clarifier', x: 183.2, z: 47.4,
-      html: `<p>น้ำไหลช้ามากในถังใหญ่ ฟล็อกที่หนักกว่าน้ำจึง <b>จมลงก้นถัง</b> สะพานกวาดตะกอนหมุนรอบถังเพื่อกวาดตะกอนไปยังจุดระบายออก</p><p>ตู้จัดแสดงข้างป้ายแสดงอนุภาคฟล็อกค่อย ๆ จม (กด E ที่ตู้เพื่อเล่นซ้ำ)</p>${wqTable('settled')}${sim}`,
-      practice: { id: 'sed_lab', flag: 'sed_done', label: 'ฝึกซ้ำ: ทดลองการตกตะกอน', at: [181.4, 46.9] } },
-    { n: 5, title: 'ถังกรอง', sub: 'Filtration', x: 200.8, z: 47.4,
+    { n: 2, title: 'ถังตกตะกอนกลม', sub: 'กวนเร็ว • กวนช้า • ตกตะกอน', x: CLAR.x - 7.8, z: 47.4,
+      html: `<p>ถังตกตะกอนแบบกลมของ กปน. (Solids Contact Clarifier) ทำ <b>3 ขั้นในถังเดียว</b> ไม่ต้องมีถังกวนเร็ว ถังกวนช้า และถังตกตะกอนแยกกัน</p><ul><li><b>กวนเร็ว</b>: ใบพัดกลางถังผสมสารสร้างตะกอนให้ทั่วน้ำ</li><li><b>กวนช้า</b>: น้ำไหลขึ้นในกรวยกลางถัง ฟล็อกชนกันจนโตขึ้น</li><li><b>ตกตะกอน</b>: น้ำลอดใต้กรวยออกสู่วงรอบนอกที่ไหลช้ามาก ฟล็อกที่หนักจมลงก้นถัง ใบกวาดดันตะกอนไปยังจุดระบาย</li></ul><p>น้ำใสล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b> ตู้จัดแสดงข้างถังแสดงฟล็อกค่อย ๆ จม (กด E ที่ตู้เพื่อเล่นซ้ำ)</p>${wqTable('settled')}${sim}`,
+      practice: { id: 'sed_lab', flag: 'sed_done', label: 'ฝึกซ้ำ: ทดลองการตกตะกอน', at: [CLAR.x - 9.6, 46.9] } },
+    { n: 3, title: 'ถังกรอง', sub: 'Filtration', x: 200.8, z: 47.4,
       html: `<p>น้ำไหลผ่านชั้นกรอง เช่น ทรายและกรวด เพื่อ <b>ดักอนุภาคเล็ก ๆ</b> ที่ยังเหลือหลังการตกตะกอน แบบตัดขวางข้างทางแสดงตัวอย่างการเรียงชั้นหนึ่งแบบเท่านั้น โรงงานแต่ละแห่งอาจออกแบบต่างกัน</p><p>การกรองช่วยลดความขุ่นได้มาก แต่ <b>ไม่ได้กำจัดสิ่งปนเปื้อนได้ทุกชนิด</b> จึงยังต้องฆ่าเชื้อและตรวจคุณภาพต่อ</p>${sim}`,
       practice: { id: 'filter_build', flag: 'filter_built', label: 'ฝึกซ้ำ: ประกอบชั้นกรอง', at: [204.6, 47.6] } },
-    { n: 6, title: 'ถังสัมผัสคลอรีน', sub: 'Disinfection', x: 206.2, z: 48.2,
+    { n: 4, title: 'ถังสัมผัสคลอรีน', sub: 'Disinfection', x: 206.2, z: 48.2,
       html: `<p>หลังเติมคลอรีน น้ำไหลผ่านช่องทางคดเคี้ยวเพื่อให้มี <b>เวลาสัมผัส</b> นานพอในการฆ่าเชื้อโรค</p><p>ต้องควบคุมให้มีคลอรีนคงเหลือพอเหมาะ เพื่อป้องกันเชื้อปนเปื้อนระหว่างส่งน้ำไปถึงบ้าน และต้องตรวจในห้องปฏิบัติการว่าผ่านเกณฑ์จริง</p>${sim}`,
       practice: { id: 'chlorine_lab', flag: 'chlorine_ok', label: 'ฝึกซ้ำ: ปรับคลอรีนคงเหลือ', at: [212.6, 47.6] } },
   ];
@@ -187,9 +182,9 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
     }
   }
   inter.add({
-    id: 'gallery_floc', tag: 'gallery', pos: new THREE.Vector3(185.6, yAt(185.6, 46), 46), radius: 1.6,
+    id: 'gallery_floc', tag: 'gallery', pos: new THREE.Vector3(fx, yAt(fx, fz - 1.6), fz - 1.6), radius: 1.6,
     label: () => 'ดูอนุภาคฟล็อกจมตัว (เล่นซ้ำ)',
     onInteract: () => { (floc as AnimatedModel | null)?.play('Settle', true); ctx.ui.toast('ดูสิ! ฟล็อกที่หนักค่อย ๆ จมลงก้นถัง (ภาพจำลอง)'); },
   });
-  glbSign(env, col, 'ลานจำลองกระบวนการผลิตน้ำ', 'Treatment Process Gallery • 1 ➜ 6', 155.6, 40.2, Math.PI * 0.85, '#399cd2');
+  glbSign(env, col, 'ลานจำลองกระบวนการผลิตน้ำ', 'Treatment Process Gallery • 1 ➜ 4', 155.6, 40.2, Math.PI * 0.85, '#399cd2');
 }

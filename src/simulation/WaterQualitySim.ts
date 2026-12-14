@@ -28,8 +28,9 @@ export class WaterQualitySim {
     if (x >= ZONE_D_FENCE_X) return WQ_STAGES.lab;
     if (x > PLANT.clearTank.x0 - 16 && z < PLANT.clearTank.z1 + 4) return this.state.flag('clear_released') ? WQ_STAGES.clear : WQ_STAGES.clear_check;
     if (x >= ZONE_C_FENCE_X) {
-      if (x < PLANT.rapidMix.x0 - 1) return WQ_STAGES.inlet;
-      if (x < PLANT.sed.x0 + 4) return WQ_STAGES.coag;
+      if (x < PLANT.inlet.x1 + 3) return WQ_STAGES.inlet;
+      // ก่อนถึงกลางถังตกตะกอนกลม = น้ำเติมสารแล้ว (กวนเร็ว/กวนช้า) หลังจากนั้น = น้ำหลังตกตะกอน
+      if (x < (PLANT.clarifier.x0 + PLANT.clarifier.x1) / 2) return WQ_STAGES.coag;
       if (x < PLANT.filters.x0 - 1) return WQ_STAGES.settled;
       if (x < PLANT.contact.x0 - 1) return WQ_STAGES.filtered;
       return WQ_STAGES.disinfected;

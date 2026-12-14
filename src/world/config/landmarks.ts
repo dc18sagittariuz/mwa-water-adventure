@@ -56,7 +56,7 @@ const RAW: Raw[] = [
   { id: 'raw_pump', zone: 'B', legacy: [105, 15], name: 'สถานีสูบน้ำดิบ', category: 'facility', radius: 14, unlock: 'B', built: true },
   // Zone C
   { id: 'plant_inlet', zone: 'C', legacy: mid(PLANT.inlet), name: 'บ่อรับน้ำดิบ', category: 'facility', radius: 6, unlock: 'C', built: true },
-  { id: 'clarifiers', zone: 'C', legacy: mid(PLANT.sed), name: 'ถังตกตะกอน', category: 'facility', radius: 16, unlock: 'C', built: true },
+  { id: 'clarifiers', zone: 'C', legacy: mid(PLANT.clarifier), name: 'ถังตกตะกอนแบบกลม', category: 'facility', radius: 16, unlock: 'C', built: true },
   { id: 'filters', zone: 'C', legacy: mid(PLANT.filters), name: 'ถังกรอง', category: 'facility', radius: 12, unlock: 'C', built: true },
   { id: 'clear_tank', zone: 'C', legacy: mid(PLANT.clearTank), name: 'ถังเก็บน้ำใส', category: 'facility', radius: 14, unlock: 'C', built: true },
   { id: 'plant_lab', zone: 'C', legacy: mid(PLANT.lab), name: 'ห้องปฏิบัติการโรงงาน', category: 'facility', radius: 10, unlock: 'C', built: true },

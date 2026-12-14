@@ -251,7 +251,9 @@ export function buildAtlasArt(res = 1.5): HTMLCanvasElement {
   rect(20, 10, 10, 6, '#ef8a2c');
   rect(105, 15.25, 20, 15.5, '#1f7fc2');
   { const [x0, z0] = L(124, 4), [x1, z1] = L(234, 28); c.fillStyle = 'rgba(214,222,224,0.85)'; c.fillRect(x0, z0, x1 - x0, z1 - z0); }
-  pr(PLANT.inlet, '#8d9b6e'); pr(PLANT.rapidMix, '#7fa38f'); pr(PLANT.floc, '#5f9fae'); circ(PLANT.sed, '#5ab4c9');
+  pr(PLANT.inlet, '#8d9b6e'); rect(145.8, 15, 27.6, 2, '#7fa38f'); circ(PLANT.clarifier, '#5ab4c9');
+  { const [cx, cz] = L((PLANT.clarifier.x0 + PLANT.clarifier.x1) / 2, (PLANT.clarifier.z0 + PLANT.clarifier.z1) / 2); c.fillStyle = '#7d8f6a'; c.beginPath(); c.arc(cx, cz, 2.2 * S, 0, Math.PI * 2); c.fill(); }
+  rect(183.2, 15, 13.6, 2, '#5ab4c9');
   pr(PLANT.filters, '#45afd8'); pr(PLANT.contact, '#2f86d6'); pr(PLANT.clearTank, '#9fb3bd');
   pr(PLANT.chem, '#2e9a8b'); pr(PLANT.chlorine, '#f2b632'); pr(PLANT.lab, '#3fae9f');
   pr(LAB.plaza, '#e6e9ee'); pr(LAB.physical, '#4cbbf0'); pr(LAB.chemical, '#f3a13a'); pr(LAB.micro, '#9b6fd6');
