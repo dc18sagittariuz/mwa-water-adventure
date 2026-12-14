@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLANT, ZONE_D_FENCE_X, ZONE_D_GATE, GATE_WING, type Rect } from '../config/worldLayout';
+import { PLANT, CLARIFIER_TANKS, ZONE_D_FENCE_X, ZONE_D_GATE, GATE_WING, type Rect } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
@@ -11,20 +11,19 @@ import { decorateRoadside, waterTower, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 import { bus } from '../core/EventBus';
-import { mulberry32 } from '../core/math';
 import { buildProcessGallery } from './zoneCGallery';
 import { tropicalForest } from './zoneAEnv';
+import { buildClarifier } from './zoneCClarifier';
+import { CLARIFIER_BASE_RADIUS } from '../config/clarifier';
 
 const WATER_Y = 1.25; // ระดับน้ำในถังทั่วไป
 const WALL_H = 1.5;
-const SED_WATER_Y = 2.2;
-const SED_WALL_H = 2.5;
 const WALL_T = 0.4;
 const WALL = '#eceff1';
 
 /**
  * Zone C: โรงงานผลิตน้ำ (แบบจำลองเพื่อการศึกษา)
- * บ่อรับน้ำ → ถังกวนเร็ว → ถังกวนช้า → ถังตกตะกอน → ถังกรอง → ถังสัมผัสคลอรีน → ถังเก็บน้ำใส
+ * บ่อรับน้ำ → (เติมสาร) → ถังตกตะกอนกลม แบบ กปน. (กวนเร็ว + กวนช้า + ตกตะกอนในถังเดียว) → ถังกรอง → ถังสัมผัสคลอรีน → ถังเก็บน้ำใส
  * ผังและขนาดออกแบบเพื่อการเล่นเกม ไม่ได้อ้างอิงโรงงานจริง
  */
 export function buildZoneC(ctx: ZoneContext) {
@@ -89,115 +88,61 @@ export function buildZoneC(ctx: ZoneContext) {
     },
   });
 
-  /* ---------- 2) ถังกวนเร็ว (Rapid Mix) ---------- */
-  const RM = PLANT.rapidMix;
-  channel(IN.x1, RM.x0, 14, 16);
-  tank(RM, WALL_H, WATER_Y, { flow: [0.8, 2.2], foam: 1.8, wave: 2, deep: '#5f7c70', shallow: '#8e9c72' });
-  const rmx = (RM.x0 + RM.x1) / 2, rmz = (RM.z0 + RM.z1) / 2;
-  sb.box(1.2, 0.3, RM.z1 - RM.z0 + 0.4, '#78909c', rmx, WALL_H, rmz); // สะพานแขวนมอเตอร์
-  sb.cyl(0.45, 0.9, '#1565c0', rmx, WALL_H + 0.3, rmz, 10);
-  const rmShaft = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.25), new THREE.MeshStandardMaterial({ color: '#ffca28' }));
-  rmShaft.position.set(rmx, WALL_H + 1.25, rmz);
-  scene.add(rmShaft);
-  signs.push(createSign(sb, 'ถังกวนเร็ว', 'Rapid Mix', 134.6, 0, 22.4, 0, { w: 2.4, h: 1.1, postH: 1.2, bg: '#546e7a' }));
+  /* ---------- 2) รางน้ำดิบ + จุดเติมสาร → บ่อแบ่งน้ำ → ถังตกตะกอนกลมหลายถัง (ทำงานขนานกัน) ---------- */
+  // ถังกลมแบบ กปน. แต่ละถังทำกวนเร็ว กวนช้า และตกตะกอนในถังเดียว (ตัวถังสร้างในส่วน V2 ด้านล่าง เพราะใช้โมเดล GLB)
+  const TK = CLARIFIER_TANKS;
+  const clrZ = TK.z, clrR = TK.r;
+  const DOSE_X = 137;
+  const SPLIT_X = 139.4; // บ่อแบ่งน้ำ
+  const FEED_Z = 21.6, OUT_Z = 22.4, PIPE_Y = 0.55, OUT_X = 186;
+  const lastX = TK.xs[TK.xs.length - 1];
+  channel(IN.x1, SPLIT_X - 0.9, 14, 16);
+  // บ่อแบ่งน้ำ (Distribution Chamber): แบ่งน้ำที่เติมสารแล้วเข้าถังกลมทุกถังเท่า ๆ กัน
+  sb.box(1.8, WALL_H + 0.3, 3.2, '#cfd8dc', SPLIT_X, 0, 15);
+  sb.box(1.9, 0.12, 3.3, '#4fc3f7', SPLIT_X, WALL_H + 0.3, 15);
+  col.addBox(SPLIT_X - 0.9, -1, 13.4, SPLIT_X + 0.9, WALL_H + 0.4, 16.6);
+  // ท่อจ่ายน้ำเข้าถัง (สีเขียวเทา) เลียบด้านใต้ แยกเข้าถังละท่อ / ท่อรวมน้ำใส (สีฟ้า) ไปถังกรอง
+  sb.pipe(0.25, FEED_Z - 16.6, '#78909c', SPLIT_X, PIPE_Y, (16.6 + FEED_Z) / 2, 'z');
+  sb.pipe(0.25, lastX - SPLIT_X, '#78909c', (SPLIT_X + lastX) / 2, PIPE_Y, FEED_Z, 'x');
+  sb.pipe(0.25, OUT_X - TK.xs[0] + 0.3, '#1e88e5', (TK.xs[0] + OUT_X) / 2, PIPE_Y, OUT_Z, 'x');
+  sb.pipe(0.25, OUT_Z - 16 + 0.3, '#1e88e5', OUT_X, PIPE_Y, (16 + OUT_Z) / 2, 'z');
+  for (const x of TK.xs) {
+    const zEdge = clrZ + clrR - 0.3;
+    sb.pipe(0.22, FEED_Z - zEdge, '#78909c', x - 1.2, PIPE_Y, (zEdge + FEED_Z) / 2, 'z');
+    sb.pipe(0.22, OUT_Z - zEdge, '#1e88e5', x + 1.2, PIPE_Y + 0.25, (zEdge + OUT_Z) / 2, 'z');
+    sb.box(0.5, 0.5, 0.2, '#d32f2f', x - 1.2, PIPE_Y + 0.25, FEED_Z - 0.35); // วาล์วแยกถัง
+  }
+  col.addBox(SPLIT_X - 0.4, -1, 16.6, OUT_X + 0.4, PIPE_Y + 0.7, OUT_Z + 0.3);
+  sb.box(TK.xs[1] - TK.xs[0] + 2 * clrR + 2, 0.2, 5, '#c5cdd1', (TK.xs[0] + TK.xs[1]) / 2, -0.17, 1.5); // ลานคอนกรีตใต้สะพานถังด้านเหนือ
+  sb.box(1.6, 0.25, 2.8, '#78909c', DOSE_X, WALL_H, 15); // แท่นจ่ายสารเหนือราง
+  sb.cyl(0.08, 0.5, '#26a69a', DOSE_X, WALL_H - 0.4, 15, 8); // หัวจ่ายสารลงราง
+  signs.push(createSign(sb, 'จุดเติมสารสร้างตะกอน', 'Coagulant Dosing', 134.6, 0, 22.4, 0, { w: 2.8, h: 1.1, postH: 1.2, bg: '#546e7a' }));
 
   /* ---------- อาคารจ่ายสารสร้างตะกอน ---------- */
   const CH = PLANT.chem;
   building(sb, col, { x: (CH.x0 + CH.x1) / 2, z: (CH.z0 + CH.z1) / 2, w: CH.x1 - CH.x0, d: CH.z1 - CH.z0, h: 4.5, wall: '#fafafa', roof: '#00897b', door: 's', roofType: 'flat' });
   for (const z of [-3.5, 0.5]) { sb.cyl(1.1, 3.6, '#e0f2f1', CH.x1 + 1.8, 0, z, 16); sb.box(1.4, 0.4, 0.05, '#00897b', CH.x1 + 1.8, 2.2, z + 1.12); col.addCyl(CH.x1 + 1.8, z, 1.15, -1, 3.6); }
-  sb.pipe(0.12, RM.z0 + 1 - CH.z1, '#26a69a', 137, 1.9, (CH.z1 + RM.z0 + 1) / 2, 'z');
-  for (const z of [CH.z1 + 2, RM.z0 - 1]) { sb.box(0.15, 1.9, 0.15, '#90a4ae', 137, 0, z); col.addCyl(137, z, 0.2, -1, 2); }
+  sb.pipe(0.12, 15 - CH.z1, '#26a69a', DOSE_X, 1.9, (CH.z1 + 15) / 2, 'z');
+  for (const z of [CH.z1 + 2, 12.4]) { sb.box(0.15, 1.9, 0.15, '#90a4ae', DOSE_X, 0, z); col.addCyl(DOSE_X, z, 0.2, -1, 2); }
   signs.push(createSign(sb, 'อาคารจ่ายสารสร้างตะกอน', 'Coagulant Feed', 143.5, 0, 5.2, 0, { w: 3.6, h: 1.3, bg: '#00897b' }));
   inter.add({
     id: 'chem_info', tag: 'chem_info', pos: new THREE.Vector3(140, 0, 5), radius: 2.6, priority: 1,
     label: () => 'อ่านจุดความรู้: สารสร้างตะกอน',
     onInteract: () => {
-      ctx.ui.info('อาคารจ่ายสารสร้างตะกอน', `<p>อาคารนี้เก็บและจ่าย <b>สารสร้างตะกอน (Coagulant)</b> เช่น สารส้ม ผ่านปั๊มจ่ายสารไปที่ถังกวนเร็ว (ท่อสีเขียว)</p><p>อนุภาคดินเล็ก ๆ ในน้ำมีประจุไฟฟ้าผลักกัน จึงลอยอยู่ได้นาน สารสร้างตะกอนช่วยลบล้างประจุ ทำให้อนุภาคเกาะกันเป็น <b>ฟล็อก (Floc)</b></p><p>ปริมาณที่จ่ายต้องเหมาะกับน้ำดิบในแต่ละวัน ซึ่งหาได้จากการทดลอง <b>Jar Test</b></p><p class="sim-tag">⚠️ ในเกมไม่ระบุสูตรหรือปริมาณจริงของการผลิต ค่าทั้งหมดเป็นแบบจำลอง</p>`);
+      ctx.ui.info('อาคารจ่ายสารสร้างตะกอน', `<p>อาคารนี้เก็บและจ่าย <b>สารสร้างตะกอน (Coagulant)</b> เช่น สารส้ม ผ่านปั๊มจ่ายสารไปเติมในรางน้ำดิบ (ท่อสีเขียว) ก่อนน้ำเข้าถังตกตะกอนกลม</p><p>อนุภาคดินเล็ก ๆ ในน้ำมีประจุไฟฟ้าผลักกัน จึงลอยอยู่ได้นาน สารสร้างตะกอนช่วยลบล้างประจุ ทำให้อนุภาคเกาะกันเป็น <b>ฟล็อก (Floc)</b></p><p>ปริมาณที่จ่ายต้องเหมาะกับน้ำดิบในแต่ละวัน ซึ่งหาได้จากการทดลอง <b>Jar Test</b></p><p class="sim-tag">⚠️ ในเกมไม่ระบุสูตรหรือปริมาณจริงของการผลิต ค่าทั้งหมดเป็นแบบจำลอง</p>`);
       if (quests.isActive('q05')) bus.emit('interact', { tag: 'chem_info', id: 'chem_info' });
     },
   });
 
-  /* ---------- 3) ถังกวนช้า (Flocculation) 3 ช่อง ---------- */
-  const FL = PLANT.floc;
-  channel(RM.x1, FL.x0, 14, 16);
-  tank(FL, WALL_H, WATER_Y, { flow: [0, 0.35], foam: 0.8, deep: '#4f7d86', shallow: '#86a89a' });
-  const chW = (FL.x1 - FL.x0) / 3;
-  for (let i = 1; i < 3; i++) {
-    const bx = FL.x0 + chW * i;
-    const gap = i % 2 ? [FL.z0, FL.z1 - 2.2] : [FL.z0 + 2.2, FL.z1];
-    sb.box(0.3, WALL_H - 0.1, gap[1] - gap[0], '#b0bec5', bx, 0, (gap[0] + gap[1]) / 2);
-  }
-  const paddles: THREE.Group[] = [];
-  const paddleMat = new THREE.MeshStandardMaterial({ color: '#8d6e63' });
-  const shaftMat = new THREE.MeshStandardMaterial({ color: '#455a64' });
-  for (let i = 0; i < 3; i++) {
-    const px = FL.x0 + chW * (i + 0.5);
-    const g = new THREE.Group();
-    g.position.set(px, 0.95, (FL.z0 + FL.z1) / 2);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, FL.z1 - FL.z0 - 0.6, 6), shaftMat);
-    shaft.rotation.x = Math.PI / 2;
-    g.add(shaft);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2;
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, FL.z1 - FL.z0 - 1.6), paddleMat);
-      board.position.set(Math.cos(a) * 0.75, Math.sin(a) * 0.75, 0);
-      board.rotation.z = a;
-      g.add(board);
-    }
-    scene.add(g);
-    paddles.push(g);
-    sb.box(0.5, 0.7, 0.5, '#1565c0', px, WALL_H, FL.z1 - 0.2);
-  }
-  signs.push(createSign(sb, 'ถังกวนช้า', 'Flocculation', 144, 0, 22.6, 0, { w: 2.4, h: 1.1, postH: 1.2, bg: '#546e7a' }));
+  /* ---------- 3) ถังตกตะกอนกลม → ถังกรอง ---------- */
+  signs.push(createSign(sb, `ถังตกตะกอนแบบกลม ${TK.xs.length} ถัง`, 'แต่ละถัง: กวนเร็ว • กวนช้า • ตกตะกอน', TK.xs[0] + 4.5, 0, 23.3, 0, { w: 3.8, h: 1.2, postH: 1.1, bg: '#546e7a' }));
+  signs.push(createSign(sb, 'บ่อแบ่งน้ำ', 'Distribution Chamber', SPLIT_X, 0, 12.4, 0, { w: 2.4, h: 1.0, postH: 1.1, bg: '#546e7a' }));
 
-  /* ---------- 4) ถังตกตะกอน (Sedimentation) มีหน้าต่างกระจก ---------- */
-  const SD = PLANT.sed;
-  channel(FL.x1, SD.x0, 14, 16);
-  tank(SD, SED_WALL_H, SED_WATER_Y, { flow: [0, 0.18], foam: 0.4, depthScale: 2.2, deep: '#2f7398', shallow: '#6fb3bf' }, true);
-  const winX0 = 165, winX1 = 181, winY0 = 0.35, winY1 = 2.2;
-  const zS = SD.z1 - WALL_T / 2;
-  sb.box(winX0 - SD.x0, SED_WALL_H, WALL_T, WALL, (SD.x0 + winX0) / 2, 0, zS);
-  sb.box(SD.x1 - winX1, SED_WALL_H, WALL_T, WALL, (winX1 + SD.x1) / 2, 0, zS);
-  sb.box(winX1 - winX0, winY0, WALL_T, WALL, (winX0 + winX1) / 2, 0, zS);
-  sb.box(winX1 - winX0, SED_WALL_H - winY1, WALL_T, WALL, (winX0 + winX1) / 2, winY1, zS);
-  for (let x = winX0; x <= winX1; x += 4) sb.box(0.15, winY1 - winY0, 0.5, '#607d8b', x, winY0, zS);
-  sb.box(SD.x1 - SD.x0 + 0.1, 0.12, WALL_T + 0.1, '#4fc3f7', (SD.x0 + SD.x1) / 2, SED_WALL_H, zS);
-  const glass = new THREE.Mesh(
-    new THREE.BoxGeometry(winX1 - winX0, winY1 - winY0, 0.06),
-    new THREE.MeshStandardMaterial({ color: '#b3e5fc', transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.1, depthWrite: false }),
-  );
-  glass.position.set((winX0 + winX1) / 2, (winY0 + winY1) / 2, SD.z1 - 0.05);
-  glass.renderOrder = 3;
-  scene.add(glass);
-  // มวลน้ำมองผ่านกระจก
-  const vol = new THREE.Mesh(
-    new THREE.BoxGeometry(SD.x1 - SD.x0 - 0.9, SED_WATER_Y - 0.2, 5),
-    new THREE.MeshStandardMaterial({ color: '#4f9fbf', transparent: true, opacity: 0.22, depthWrite: false }),
-  );
-  vol.position.set((SD.x0 + SD.x1) / 2, 0.15 + (SED_WATER_Y - 0.2) / 2, SD.z1 - 3);
-  vol.renderOrder = 0;
-  scene.add(vol);
-  // ชั้นตะกอนก้นถัง (หนาขึ้นทางต้นถัง)
-  for (let i = 0; i < 6; i++) {
-    const x0 = SD.x0 + 0.4 + i * 4.2;
-    sb.box(4.2, 0.35 - i * 0.05, SD.z1 - SD.z0 - 0.8, i % 2 ? '#8d6e63' : '#7b5e57', x0 + 2.1, 0.12, (SD.z0 + SD.z1) / 2);
-  }
-  // ฟล็อกที่ค่อย ๆ จม (อนุภาคแบบ instanced)
-  const flocN = Math.round(220 * Math.max(0.5, preset.grass));
-  const flocMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#a1887f', flatShading: true }), flocN);
-  flocMesh.frustumCulled = false;
-  scene.add(flocMesh);
-  const rng = mulberry32(909);
-  const flocs = Array.from({ length: flocN }, () => ({
-    x: SD.x0 + 0.5 + rng() * (SD.x1 - SD.x0 - 1), y: 0.4 + rng() * (SED_WATER_Y - 0.6), z: SD.z1 - 0.6 - rng() * 4.2,
-    s: 0.05 + rng() * 0.08, v: 0.05 + rng() * 0.12, ph: rng() * 6,
-  }));
-  const dummy = new THREE.Object3D();
-  signs.push(createSign(sb, 'ถังตกตะกอน', 'Sedimentation • มองผ่านกระจกได้', 161.8, 0, 23.3, 0, { w: 3.2, h: 1.2, postH: 1.1, bg: '#546e7a' }));
-
-  /* ---------- 5) ถังกรอง 4 ถัง (Filters) ---------- */
+  /* ---------- 4) ถังกรอง 4 ถัง (Filters) ---------- */
   const FT = PLANT.filters;
-  channel(SD.x1, FT.x0, 14, 16);
+  channel(OUT_X - 0.4, FT.x0, 14, 16); // น้ำใสที่รวมจากถังกลมทุกถัง ไหลตรงไปถังกรอง
+  sb.box(1.4, WALL_H, 2.6, '#cfd8dc', OUT_X, 0, 15); // บ่อรวมน้ำใส
+  col.addBox(OUT_X - 0.7, -1, 13.7, OUT_X + 0.7, WALL_H, 16.3);
   // รางกลางระหว่างแถวถัง
   channel(FT.x0, FT.x1, 14, 16);
   const beds: Rect[] = [
@@ -233,7 +178,7 @@ export function buildZoneC(ctx: ZoneContext) {
   }
   signs.push(createSign(sb, 'ถังกรอง', 'Rapid Sand Filters', 203.5, 0, 25.6, 0, { w: 2.6, h: 1.1, postH: 1.2, bg: '#546e7a' }));
 
-  /* ---------- 6) ถังสัมผัสคลอรีน (Contact Tank) แบบทางน้ำคดเคี้ยว ---------- */
+  /* ---------- 5) ถังสัมผัสคลอรีน (Contact Tank) แบบทางน้ำคดเคี้ยว ---------- */
   const CT = PLANT.contact;
   channel(FT.x1, CT.x0, 9, 11);
   tank(CT, WALL_H, WATER_Y, { flow: [0, 0.45], foam: 0.6, deep: '#1f6fa0', shallow: '#5fb8d0' });
@@ -346,10 +291,11 @@ export function buildZoneC(ctx: ZoneContext) {
     sb.add(new THREE.BoxGeometry(1, 1, 1), color, x, 1.25, z, -0.4, 0, 0, 0.9, 0.6, 0.06);
     col.addCyl(x, z, 0.2, -1, 1.6);
   };
+  // id เดิม (rapid/floc/sed) คงไว้เพื่อให้เซฟเก่าและธง q06_info_* ใช้ต่อได้ ตอนนี้ทั้ง 3 จุดอยู่รอบถังตกตะกอนกลมใบเดียว
   const sedInfos = [
-    { id: 'rapid', x: 137, z: 20.6, title: 'ถังกวนเร็ว (Rapid Mix)', html: `<p>สารสร้างตะกอนถูกเติมที่นี่ แล้ว <b>กวนอย่างแรงในเวลาสั้น ๆ</b> เพื่อให้สารกระจายไปทั่วน้ำ</p><p>ถ้าสารกระจายไม่ทั่ว บางส่วนของน้ำจะได้สารมากไป บางส่วนน้อยไป</p>${wqTable('coag')}` },
-    { id: 'floc', x: 150, z: 22.6, title: 'ถังกวนช้า (Flocculation)', html: '<p>ใบกวนหมุน <b>ช้า ๆ</b> ให้ฟล็อกเล็ก ๆ ชนกันแล้วรวมเป็นก้อนใหญ่ขึ้น</p><p>ช่องแรกกวนเร็วกว่าช่องสุดท้ายเล็กน้อย เพราะฟล็อกที่โตแล้วจะแตกได้ง่ายถ้ากวนแรง</p>' },
-    { id: 'sed', x: 163.5, z: 23.4, title: 'ถังตกตะกอน (Sedimentation)', html: `<p>น้ำไหลผ่านถังขนาดใหญ่ <b>อย่างช้า ๆ</b> ฟล็อกที่หนักกว่าน้ำจะจมลงก้นถังก่อนน้ำไหลถึงทางออก</p><p>มองผ่านหน้าต่างกระจกจะเห็นฟล็อกค่อย ๆ จม และชั้นตะกอนสีน้ำตาลที่ก้นถัง ตะกอนนี้ต้องระบายออกไปจัดการอย่างถูกวิธี</p>${wqTable('settled')}` },
+    { id: 'rapid', x: TK.xs[0] - 3, z: 23.2, title: 'ถังตกตะกอนกลม: โซนกวนเร็ว', html: `<p>ถังตกตะกอนแบบกลมของ กปน. ทำ <b>กวนเร็ว กวนช้า และตกตะกอนในถังเดียว</b></p><p>น้ำดิบที่เติมสารสร้างตะกอนแล้วไหลเข้าทางท่อใต้ถังขึ้นมาที่กลางถัง <b>ใบพัดกลางถังหมุนเร็ว</b> ให้สารกระจายไปทั่วน้ำในเวลาสั้น ๆ</p><p>ถ้าสารกระจายไม่ทั่ว บางส่วนของน้ำจะได้สารมากไป บางส่วนน้อยไป</p>${wqTable('coag')}` },
+    { id: 'floc', x: (TK.xs[0] + TK.xs[1]) / 2 + 3.5, z: 23.4, title: 'ถังตกตะกอนกลม: โซนกวนช้า', html: '<p>น้ำไหลขึ้นไปใน <b>กรวยกลางถัง</b> ซึ่งกวนช้ากว่า ฟล็อกเล็ก ๆ ชนกันแล้วรวมเป็นก้อนใหญ่ขึ้น</p><p>ตะกอนเก่าที่วนกลับมาในกรวยช่วยให้ฟล็อกใหม่เกาะตัวได้เร็วขึ้น ถ้ากวนแรงเกินไปฟล็อกที่โตแล้วจะแตก</p>' },
+    { id: 'sed', x: TK.xs[1] + 4, z: 23.4, title: 'ถังตกตะกอนกลม: โซนตกตะกอน', html: `<p>น้ำลอดใต้ขอบกรวยออกมาที่วงรอบนอกซึ่งไหล <b>ช้ามาก</b> ฟล็อกที่หนักกว่าน้ำจึงจมลงก้นถัง ใบกวาดที่หมุนช้า ๆ ดันตะกอนไปยังหลุมระบาย</p><p>น้ำใสชั้นบนล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b> ตะกอนที่ระบายออกต้องนำไปจัดการอย่างถูกวิธี</p>${wqTable('settled')}` },
   ];
   for (const ip of sedInfos) {
     infoPost(ip.x, ip.z, '#ab47bc');
@@ -370,9 +316,10 @@ export function buildZoneC(ctx: ZoneContext) {
     sb.box(1.6, 0.06, 0.06, color, x, 1.1, z + 0.31);
     col.addBox(x - 0.9, -1, z - 0.3, x + 0.9, 1.4, z + 0.3);
   };
-  panel(182, 23.6, '#ab47bc');
+  const SED_PANEL_X = OUT_X - 3;
+  panel(SED_PANEL_X, 23.6, '#ab47bc');
   inter.add({
-    id: 'sed_panel', tag: 'sed_panel', pos: new THREE.Vector3(182, 0, 24.6), radius: 2.2, priority: 1,
+    id: 'sed_panel', tag: 'sed_panel', pos: new THREE.Vector3(SED_PANEL_X, 0, 24.6), radius: 2.2, priority: 1,
     label: () => (quests.isActive('q06') && !quests.isObjectiveDone('q06', 'sim') ? 'ใช้แผงควบคุมถังตกตะกอน' : 'ดูสถานะถังตกตะกอน'),
     onInteract: labAction('sed_lab', 'q06', 'sim', 'สถานะถังตกตะกอน (จำลอง)', `<p>🟢 ถังตกตะกอนทำงานปกติ</p>${wqTable('settled')}`),
   });
@@ -383,7 +330,7 @@ export function buildZoneC(ctx: ZoneContext) {
     id: 'filter_info', tag: 'filter_info', pos: new THREE.Vector3(201, 0, 25.5), radius: 2, priority: 1,
     label: () => 'อ่านจุดความรู้: ถังกรอง',
     onInteract: () => {
-      ctx.ui.info('ถังกรอง (Filter)', `<p>น้ำจากถังตกตะกอนยังมีอนุภาคเล็ก ๆ หลงเหลือ ถังกรองให้น้ำ <b>ซึมผ่านชั้นวัสดุกรองจากบนลงล่าง</b> เพื่อดักอนุภาคเหล่านั้น</p><ul><li><b>แอนทราไซต์</b> (ถ่านหินชนิดหนึ่ง) เม็ดใหญ่แต่เบา อยู่ชั้นบน ดักอนุภาคใหญ่ก่อน</li><li><b>ทรายกรอง</b> เม็ดเล็กกว่าและหนักกว่า อยู่ชั้นกลาง ดักอนุภาคละเอียด</li><li><b>กรวดรองรับ</b> อยู่ชั้นล่าง ไม่ให้ทรายหลุดลงไป</li><li><b>ท่อรวบรวมน้ำ</b> ที่ก้นถัง รวบรวมน้ำที่กรองแล้ว</li></ul><p>เมื่อใช้ไปนาน ชั้นกรองอุดตัน ต้อง <b>ล้างย้อน (Backwash)</b></p>${wqTable('filtered')}`);
+      ctx.ui.info('ถังกรอง (Filter)', `<p>น้ำจากถังตกตะกอนกลมยังมีอนุภาคเล็ก ๆ หลงเหลือ ถังกรองให้น้ำ <b>ซึมผ่านชั้นวัสดุกรองจากบนลงล่าง</b> เพื่อดักอนุภาคเหล่านั้น</p><ul><li><b>แอนทราไซต์</b> (ถ่านหินชนิดหนึ่ง) เม็ดใหญ่แต่เบา อยู่ชั้นบน ดักอนุภาคใหญ่ก่อน</li><li><b>ทรายกรอง</b> เม็ดเล็กกว่าและหนักกว่า อยู่ชั้นกลาง ดักอนุภาคละเอียด</li><li><b>กรวดรองรับ</b> อยู่ชั้นล่าง ไม่ให้ทรายหลุดลงไป</li><li><b>ท่อรวบรวมน้ำ</b> ที่ก้นถัง รวบรวมน้ำที่กรองแล้ว</li></ul><p>เมื่อใช้ไปนาน ชั้นกรองอุดตัน ต้อง <b>ล้างย้อน (Backwash)</b></p>${wqTable('filtered')}`);
       if (quests.isActive('q07')) bus.emit('interact', { tag: 'filter_info', id: 'filter_info' });
     },
   });
@@ -404,11 +351,10 @@ export function buildZoneC(ctx: ZoneContext) {
 
   /* ---------- ป้าย ทางเดิน ไฟ ต้นไม้ ---------- */
   signs.push(createSign(sb, 'โรงงานผลิตน้ำ (แบบจำลอง)', 'Zone C • Water Treatment Plant', 126.5, h(126.5, 38), 38, 0.3, { w: 4, h: 1.6, bg: '#7e57c2' }));
-  signs.push(createSign(sb, 'เส้นทางของน้ำ ➜', 'รับน้ำ ➜ กวน ➜ ตกตะกอน ➜ กรอง ➜ ฆ่าเชื้อ', 152, 0, 37.6, 0, { w: 4.4, h: 1.5, bg: '#0277bd' }));
+  signs.push(createSign(sb, 'เส้นทางของน้ำ ➜', 'รับน้ำ ➜ ถังตกตะกอนกลม ➜ กรอง ➜ ฆ่าเชื้อ', 152, 0, 37.6, 0, { w: 4.4, h: 1.5, bg: '#0277bd' }));
   for (const [x, z] of [[160, 37], [190, 37], [222, 37], [150, 28.6], [212, 28.6]]) lampPost(sb, col, x, h(x, z), z);
-  water.addFlowArrows([[IN.x0 + 1, 15], [FL.x1 - 0.6, 15]], WATER_Y + 0.05, 4, 1.4, 0.6);
-  water.addFlowArrows([[SD.x0 + 0.8, 15], [SD.x1 - 0.8, 15]], SED_WATER_Y + 0.05, 5, 0.6, 0.7);
-  water.addFlowArrows([[SD.x1 + 0.2, 15], [FT.x1 - 0.4, 15]], WATER_Y + 0.05, 4, 1.4, 0.5);
+  water.addFlowArrows([[IN.x0 + 1, 15], [SPLIT_X - 1, 15]], WATER_Y + 0.05, 4, 1.4, 0.6);
+  water.addFlowArrows([[OUT_X + 0.8, 15], [FT.x1 - 0.4, 15]], WATER_Y + 0.05, 4, 1.4, 0.5);
 
   /* ---------- Quest 10: รอบถังเก็บน้ำใส ---------- */
   // ทางเดินจากลานถังกรองไปถังเก็บน้ำใส (ฝั่งตะวันออกสุด ข้างท่อสีฟ้า)
@@ -516,6 +462,8 @@ export function buildZoneC(ctx: ZoneContext) {
   env.name = 'zoneC_glb';
   scene.add(env);
   buildProcessGallery(ctx, sb, env);
+  // ถังตกตะกอนกลมของแถวถังหลัก (แทนถังกวนเร็ว/กวนช้า/ตกตะกอนแบบสี่เหลี่ยมเดิม) สะพานหันไปทางเหนือ ไม่ขวางทางเดินริมถัง
+  for (const x of TK.xs) buildClarifier(ctx, env, x, clrZ, (m) => ctx.animators.push((dt) => m.mixer.update(dt)), { scale: clrR / CLARIFIER_BASE_RADIUS, bridgeNorth: true, exhibit: false });
 
   const d = preset.treeDensity;
   // หอถังเก็บน้ำของโรงงาน (วางเมื่อพื้นที่ว่างเท่านั้น)
@@ -533,22 +481,7 @@ export function buildZoneC(ctx: ZoneContext) {
   scene.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: g.r < 0.2 }))));
 
   /* ---------- Animation ---------- */
-  ctx.animators.push((dt, t) => {
-    rmShaft.rotation.y += dt * 9;
-    paddles.forEach((p, i) => { p.rotation.z -= dt * (1.1 - i * 0.3); });
-    for (let i = 0; i < flocN; i++) {
-      const f = flocs[i];
-      f.x += dt * 0.55;
-      f.y -= dt * f.v;
-      f.s = Math.min(0.2, f.s + dt * 0.004);
-      if (f.y < 0.45 || f.x > SD.x1 - 0.6) { f.x = SD.x0 + 0.5 + Math.random() * 3; f.y = 0.6 + Math.random() * (SED_WATER_Y - 0.8); f.s = 0.04 + Math.random() * 0.05; }
-      dummy.position.set(f.x, f.y + Math.sin(t * 1.3 + f.ph) * 0.03, f.z);
-      dummy.rotation.set(f.ph + t * 0.3, f.ph, 0);
-      dummy.scale.setScalar(f.s);
-      dummy.updateMatrix();
-      flocMesh.setMatrixAt(i, dummy.matrix);
-    }
-    flocMesh.instanceMatrix.needsUpdate = true;
+  ctx.animators.push((_dt, t) => {
     const built = state.flag('filter_built');
     if (layers[0].visible !== built) { layers.forEach((l) => (l.visible = built)); repairWater.visible = built; cones.forEach((c) => (c.visible = !built)); }
     clLamp.color.set(state.flag('chlorine_ok') ? '#00e676' : (Math.sin(t * 2.5) > 0 ? '#ffb300' : '#ff6f00'));

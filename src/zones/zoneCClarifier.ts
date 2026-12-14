@@ -7,7 +7,11 @@ import { wqTable } from './ZoneA';
 import type { ZoneContext } from './ZoneContext';
 
 /**
- * ถังตกตะกอนกลม (Circular Clarifier) ของลานจำลองกระบวนการ Zone C
+ * ถังตกตะกอนกลม (Circular Clarifier) แบบ กปน. ใน Zone C
+ *
+ * ถังแบบนี้ (Solids Contact Clarifier) ทำ 3 ขั้นในถังเดียว จึงใช้แทนถังกวนเร็ว/กวนช้า/ตกตะกอนแบบสี่เหลี่ยมเดิม
+ *   กวนเร็ว: ใบพัดกลางถังผสมสารสร้างตะกอนกับน้ำ → กวนช้า: ฟล็อกโตขึ้นในกรวยกลาง → ตกตะกอน: ฟล็อกจมในวงรอบนอก
+ * ใช้ 2 ที่: แถวถังหลักของโรงงาน (exhibit: false) และลานจำลองกระบวนการ (exhibit: true มีจุดตรวจสอบ/ภาพตัดขวาง)
  *
  * - ตัวถังใช้โมเดล Meshy ของผู้ใช้ (Meshy_AI_ClarifierTank) 3 ระดับ LOD ในไฟล์ assets/treatment/clarifier_meshy_lod*.glb
  *   LOD0 = PBR (baseColor + normal + metallicRoughness, 42k สามเหลี่ยม) / LOD1, LOD2 = สีต่อ vertex 11k / 3.4k สามเหลี่ยม
@@ -91,7 +95,16 @@ void main() {
   #include <fog_fragment>
 }`;
 
-interface Inspect { id: string; title: string; html: string; at: [number, number]; badge: THREE.Sprite }
+interface Inspect { id: string; title: string; html: string; at: [number, number] }
+
+export interface ClarifierOptions {
+  /** ขยายทั้งถัง (1 = รัศมีขอบ CLARIFIER_BASE_RADIUS) */
+  scale?: number;
+  /** หันสะพานทางเดินของโมเดลไปทางเหนือ (-z) แทนทางใต้ (+z) */
+  bridgeNorth?: boolean;
+  /** จุดตรวจสอบ แผงควบคุมภาพตัดขวาง และปรับความเร็ว (เฉพาะลานจำลองกระบวนการ) */
+  exhibit?: boolean;
+}
 
 export interface ClarifierHandle {
   /** เปิด/ปิดภาพตัดขวาง */
@@ -103,15 +116,18 @@ export interface ClarifierHandle {
   readonly rotor: THREE.Group;
 }
 
-export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, cz: number, onFallback: (m: AnimatedModel) => void): ClarifierHandle {
+export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, cz: number, onFallback: (m: AnimatedModel) => void, opts: ClarifierOptions = {}): ClarifierHandle {
   const { col, inter } = ctx;
+  const k = opts.scale ?? 1;
+  const exhibit = opts.exhibit ?? true;
   const gy = terrainHeight(cx, cz);
   const low = ctx.quality === 'low';
   const root = new THREE.Group();
   root.name = 'clarifier_meshy';
   root.position.set(cx, gy, cz);
-  // สะพานทางเดินของโมเดลอยู่ด้าน +Z ของไฟล์ → หันไปทางเหนือ (หลังถัง) ไม่ขวางทางเดินชมด้านใต้
-  root.rotation.y = 0;
+  // สะพานทางเดินของโมเดลอยู่ด้าน +Z ของไฟล์ (ด้านหลังถังเมื่อมองจากทางเดินชมของลาน) / bridgeNorth หมุนกลับด้าน
+  root.rotation.y = opts.bridgeNorth ? Math.PI : 0;
+  root.scale.setScalar(k);
   env.add(root);
 
   const clipMats: THREE.Material[] = [];
@@ -150,12 +166,14 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
     if (res.every((r) => r.status === 'rejected')) {
       console.warn('[clarifier] โหลดโมเดล Meshy ไม่สำเร็จ ใช้ circular_clarifier เดิม');
       root.visible = false;
-      void placeAnimated(env, 'assets/treatment/circular_clarifier.glb', { x: cx, y: gy, z: cz, ry: Math.PI, s: 1.25 }, 'Scrape').then((m) => { if (m) onFallback(m); });
+      void placeAnimated(env, 'assets/treatment/circular_clarifier.glb', { x: cx, y: gy, z: cz, ry: Math.PI, s: 1.25 * k }, 'Scrape').then((m) => { if (m) onFallback(m); });
     }
   });
-  // collider: ถังทรงกระบอก + บันไดทางขึ้นสะพาน (ด้านเหนือ)
-  col.addCyl(cx, cz, R_TANK + 0.08, gy - 1, gy + RIM_Y + 0.2);
-  col.addBox(cx - 0.9, gy - 1, cz + R_TANK - 0.2, cx + 0.9, gy + 3.6, cz + 0.96 * SCALE);
+  // collider: ถังทรงกระบอก + บันไดทางขึ้นสะพาน (ด้านสะพาน)
+  col.addCyl(cx, cz, (R_TANK + 0.08) * k, gy - 1, gy + (RIM_Y + 0.2) * k);
+  const bz0 = (R_TANK - 0.2) * k, bz1 = 0.96 * SCALE * k;
+  if (opts.bridgeNorth) col.addBox(cx - 0.9 * k, gy - 1, cz - bz1, cx + 0.9 * k, gy + 3.6 * k, cz - bz0);
+  else col.addBox(cx - 0.9 * k, gy - 1, cz + bz0, cx + 0.9 * k, gy + 3.6 * k, cz + bz1);
 
   /* ---------- ผิวน้ำ (shader) ---------- */
   const waterU = {
@@ -176,6 +194,13 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
   water.renderOrder = 2;
   water.name = 'clarifier_water';
   root.add(water);
+  // ผิวน้ำในบ่อกลาง (โซนกวนเร็ว/กวนช้า): ขุ่นกว่าวงนอก เพราะยังมีฟล็อกปนอยู่มาก
+  const coreGeo = new THREE.CircleGeometry(R_IN - 0.02, 40);
+  coreGeo.rotateX(-Math.PI / 2);
+  const core = new THREE.Mesh(coreGeo, waterMat);
+  core.position.y = WATER_Y - 0.05;
+  core.renderOrder = 2;
+  root.add(core);
 
   /* ---------- ชุดที่หมุน (จุดหมุน = ศูนย์กลางถัง) ---------- */
   const steel = clipOf(new THREE.MeshStandardMaterial({ color: '#2f6fb3', roughness: 0.45, metalness: 0.55 }));
@@ -211,6 +236,25 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
     }
   }
 
+  /* ---------- ใบพัดกวนกลางถัง (หมุนเร็วกว่าชุดกวาดมาก) ---------- */
+  // ใบพัดหลักอยู่ลึกในกรวยกลาง (เห็นในภาพตัดขวาง) ส่วนบนผิวน้ำเห็นใบกวนเล็ก ๆ หมุนให้รู้ว่ากำลังกวนอยู่
+  const mixer = new THREE.Group();
+  mixer.name = 'clarifier_mixer';
+  root.add(mixer);
+  const mixMat = clipOf(new THREE.MeshStandardMaterial({ color: '#ffb300', roughness: 0.5, metalness: 0.3 }));
+  const mixShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, WATER_Y - 0.9, 10), steel);
+  mixShaft.position.y = 0.9 + (WATER_Y - 0.9) / 2; mixer.add(mixShaft);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const turb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.05), mixMat);
+    turb.position.set(Math.cos(a) * 0.42, 1.05, Math.sin(a) * 0.42); turb.rotation.y = -a; mixer.add(turb);
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(R_IN * 0.75, 0.16, 0.06), mixMat);
+    top.position.set(Math.cos(a) * R_IN * 0.42, WATER_Y + 0.02, Math.sin(a) * R_IN * 0.42); top.rotation.y = -a; mixer.add(top);
+  }
+
   /* ---------- ภายในถัง (แสดงเฉพาะภาพตัดขวาง) ---------- */
   const interior = new THREE.Group();
   interior.name = 'clarifier_interior';
@@ -225,8 +269,10 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
   interior.add(new THREE.Mesh(new THREE.LatheGeometry(sl, 48), sludgeMat));
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT + 0.12, R_OUT + 0.12, RIM_Y - 0.55, 56, 1, true), concrete);
   wall.position.y = 0.55 + (RIM_Y - 0.55) / 2; interior.add(wall);
-  const well = new THREE.Mesh(new THREE.CylinderGeometry(R_IN, R_IN, RIM_Y - 1.3, 32, 1, true), clipOf(new THREE.MeshStandardMaterial({ color: '#90a4ae', roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
-  well.position.y = 1.3 + (RIM_Y - 1.3) / 2; interior.add(well);
+  // กรวยกลาง (Hood): ด้านในเป็นโซนกวนเร็ว (ใบพัดล่าง) และกวนช้า (ฟล็อกโตขึ้น) น้ำลอดใต้ขอบกรวยออกสู่โซนตกตะกอนรอบนอก
+  const hoodPts = [new THREE.Vector2(R_IN * 2.35, 0.75), new THREE.Vector2(R_IN * 1.6, 1.25), new THREE.Vector2(R_IN, 1.9), new THREE.Vector2(R_IN, RIM_Y)];
+  const hood = new THREE.Mesh(new THREE.LatheGeometry(hoodPts, 40), clipOf(new THREE.MeshStandardMaterial({ color: '#90a4ae', roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide })));
+  interior.add(hood);
   // หน้าตัดน้ำ (ไล่สี: บนใส ล่างขุ่น) วางตรงระนาบตัด
   const shape = new THREE.Shape();
   shape.moveTo(-R_OUT, floorY(R_OUT));
@@ -241,11 +287,11 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
   face.position.z = 0.01; face.renderOrder = 3; interior.add(face);
   const label = (text: string, x: number, y: number, bg = '#235477') => { const s = createTextSprite(text, { bg, size: 40, scale: 0.75 }); s.position.set(x, y, -0.4); interior.add(s); };
   // กล้องมองจากทางเดิน (ทิศ +z) แกน +x อยู่ทางซ้ายของภาพ
-  label('① น้ำ + ฟล็อก เข้าทางบ่อกลาง', 0, RIM_Y + 1.0);
-  label('③ น้ำใสล้นเข้าราง', 3.7, RIM_Y + 0.45, '#0277bd');
-  label('ฟล็อกค่อย ๆ จมตัว', -3.0, 1.75, '#455a64');
-  label('④ ชั้นตะกอน → ระบายออก', 2.6, 0.95, '#6b5236');
-  label('② ใบกวาดก้นถัง', -2.3, 0.85, '#2f6fb3');
+  label('กวนเร็ว: ใบพัดผสมสารกับน้ำ', 0, 1.35, '#ef6c00');
+  label('กวนช้า: ฟล็อกโตขึ้นในกรวยกลาง', 0, RIM_Y + 1.0, '#7b1fa2');
+  label('ตกตะกอน: ฟล็อกจมรอบนอก', -3.0, 1.85, '#455a64');
+  label('น้ำใสล้นเข้าราง → ถังกรอง', 3.6, RIM_Y + 0.45, '#0277bd');
+  label('ชั้นตะกอน → ระบายออก', 3.3, 0.7, '#6b5236');
 
   /* ---------- ฟล็อก (อนุภาคตะกอน) ---------- */
   const N = CFG.flocCount[ctx.quality];
@@ -263,30 +309,27 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
   for (let i = 0; i < N; i++) spawn(i, true);
   const dummy = new THREE.Object3D();
 
-  /* ---------- จุดตรวจสอบ + ป้ายหมายเลขบนถัง ---------- */
-  const badge = (text: string, parent: THREE.Object3D, x: number, y: number, z: number) => { const s = createTextSprite(text, { bg: '#ffc62e', color: '#1b2a3a', size: 56, scale: 0.7 }); s.position.set(x, y, z); parent.add(s); return s; };
-  const inspects: Inspect[] = [
-    { id: 'clar_feed', at: [188.2, 46.9], badge: badge('1', root, 0, RIM_Y + 1.5, 0),
-      title: '1. บ่อกระจายน้ำเข้ากลางถัง (Feed Well)',
-      html: `<p>น้ำที่ผ่านการกวนช้ามาแล้วมีฟล็อกปนอยู่ ไหลเข้าทางท่อใต้ถังขึ้นมาที่ <b>บ่อกระจายน้ำกลางถัง</b> ผนังบ่อช่วยลดแรงกระแทกของน้ำและกระจายน้ำให้ไหลออกด้านข้างอย่างช้า ๆ</p><p>ถ้าน้ำไหลเร็วเกินไป ฟล็อกจะแตกหรือถูกพัดออกไปก่อนจะจมได้</p>${SIM}` },
-    { id: 'clar_rotor', at: [190.4, 46.9], badge: badge('2', rotor, R_IN + armLen * 0.6, WATER_Y + 1.1, 0),
-      title: '2. ชุดกวาดตะกอน (Scraper & Skimmer)',
-      html: `<p>ชุดนี้ <b>หมุนรอบแกนกลางถังช้ามาก</b> (ในเกมเร่งให้มองเห็นได้) ส่วนผนังถัง รางรวบรวมน้ำ และสะพานทางเดินอยู่กับที่</p><ul><li><b>ใบกวาดก้นถัง</b> ดันตะกอนที่จมแล้วไปรวมที่หลุมกลางถัง</li><li><b>แขนกวาดผิวน้ำ</b> กวาดฝ้าหรือฟองที่ลอยบนผิวน้ำไปทิ้ง</li></ul><p>ปรับความเร็วการจำลองได้ที่แผงควบคุมข้างถัง</p>${SIM}` },
-    { id: 'clar_launder', at: [192.6, 46.9], badge: badge('3', root, -0.62 * R_OUT, WATER_Y + 1.2, -0.62 * R_OUT),
-      title: '3. รางรวบรวมน้ำใส (Launder & Weir)',
-      html: `<p>น้ำชั้นบนที่ฟล็อกจมไปแล้วจะ <b>ไหลล้นขอบฝาย</b> เข้ารางรวบรวมน้ำที่เรียงเป็นรัศมีรอบถัง แล้วไหลต่อไปยังถังกรอง</p><p>สีน้ำในเกมจะใสขึ้นจากกลางถังไปทางขอบเพื่อให้เห็นภาพ แต่ <b>ดูความใสด้วยตาอย่างเดียวไม่ได้บอกว่าน้ำปลอดภัย</b> ยังต้องกรอง ฆ่าเชื้อ และตรวจในห้องปฏิบัติการ</p>${wqTable('settled')}${SIM}` },
-    { id: 'clar_sludge', at: [194.8, 46.9], badge: badge('4', root, 0.55 * R_OUT, WATER_Y + 1.2, -0.7 * R_OUT),
-      title: '4. ชั้นตะกอนและการระบายตะกอน (Sludge)',
-      html: `<p>ฟล็อกที่จมสะสมเป็น <b>ชั้นตะกอน</b> ที่ก้นถังซึ่งลาดเอียงลงสู่หลุมกลางถัง ใบกวาดดันตะกอนลงหลุม แล้วสูบออกไปจัดการอย่างถูกวิธี</p><p>ถ้าปล่อยตะกอนสะสมมากเกินไป ตะกอนอาจลอยกลับขึ้นมาทำให้น้ำขุ่น เปิด <b>ภาพตัดขวาง</b> ที่แผงควบคุมเพื่อดูภายในถัง</p>${SIM}` },
+  /* ---------- จุดตรวจสอบริมทางเดินชม (ไม่มีป้ายตัวเลขบนถัง) ---------- */
+  const ix = (dx: number): [number, number] => [cx + dx, cz - 6.5];
+  const inspects: Inspect[] = !exhibit ? [] : [
+    { id: 'clar_feed', at: ix(-2.8),
+      title: 'โซนกวนเร็ว (Rapid Mix) กลางถัง',
+      html: `<p>ถังตกตะกอนแบบกลมของ กปน. ทำ <b>กวนเร็ว กวนช้า และตกตะกอนในถังเดียว</b> ไม่ต้องมีถังแยก 3 ใบ</p><p>น้ำดิบที่เติมสารสร้างตะกอนแล้วไหลเข้าทางท่อใต้ถังขึ้นมาที่กลางถัง <b>ใบพัดกลางถังหมุนเร็ว</b> ให้สารกระจายทั่วน้ำ อนุภาคเล็ก ๆ จึงเริ่มจับตัวกัน</p>${wqTable('coag')}${SIM}` },
+    { id: 'clar_rotor', at: ix(-0.6),
+      title: 'โซนกวนช้า (Flocculation) ในกรวยกลาง',
+      html: `<p>น้ำไหลขึ้นไปใน <b>กรวยกลางถัง</b> ซึ่งกวนช้ากว่า ฟล็อกเล็ก ๆ ชนกันจนโตและหนักขึ้น ถ้ากวนแรงเกินไปฟล็อกจะแตก</p><p>ตะกอนเก่าที่วนกลับมาในกรวยช่วยให้ฟล็อกใหม่เกาะตัวได้เร็วขึ้น (จึงเรียกว่าถังแบบ Solids Contact)</p><p>รอบนอกมี <b>ใบกวาดก้นถัง</b> หมุนช้ามาก ดันตะกอนที่จมแล้วไปยังหลุมระบาย ปรับความเร็วการจำลองได้ที่แผงควบคุมข้างถัง</p>${SIM}` },
+    { id: 'clar_launder', at: ix(1.6),
+      title: 'โซนตกตะกอนและรางรวบรวมน้ำใส',
+      html: `<p>น้ำลอดใต้ขอบกรวยออกมาที่วงรอบนอกซึ่งน้ำไหลช้ามาก <b>ฟล็อกที่หนักจมลงก้นถัง</b> ส่วนน้ำใสชั้นบนไหลล้นขอบฝายเข้ารางรวบรวมน้ำที่เรียงเป็นรัศมีรอบถัง แล้ว <b>ไหลต่อไปยังถังกรองทันที</b></p><p>สีน้ำในเกมจะใสขึ้นจากกลางถังไปทางขอบเพื่อให้เห็นภาพ แต่ <b>ดูความใสด้วยตาอย่างเดียวไม่ได้บอกว่าน้ำปลอดภัย</b> ยังต้องกรอง ฆ่าเชื้อ และตรวจในห้องปฏิบัติการ</p>${wqTable('settled')}${SIM}` },
+    { id: 'clar_sludge', at: ix(3.8),
+      title: 'ชั้นตะกอนและการระบายตะกอน (Sludge)',
+      html: `<p>ฟล็อกที่จมสะสมเป็น <b>ชั้นตะกอน</b> ที่ก้นถังซึ่งลาดเอียงลงสู่หลุมตะกอน ใบกวาดดันตะกอนลงหลุม แล้วสูบออกไปจัดการอย่างถูกวิธี</p><p>ถ้าปล่อยตะกอนสะสมมากเกินไป ตะกอนอาจลอยกลับขึ้นมาทำให้น้ำขุ่น เปิด <b>ภาพตัดขวาง</b> ที่แผงควบคุมเพื่อดูภายในถัง</p>${SIM}` },
   ];
-  let pulse: { s: THREE.Sprite; t: number } | null = null;
-  const baseScale = new Map<THREE.Sprite, THREE.Vector3>();
   for (const i of inspects) {
-    baseScale.set(i.badge, i.badge.scale.clone());
     inter.add({
       id: i.id, tag: 'gallery', pos: new THREE.Vector3(i.at[0], terrainHeight(i.at[0], i.at[1]), i.at[1]), radius: 1.1,
       label: () => `ตรวจสอบ: ${i.title}`,
-      onInteract: () => { pulse = { s: i.badge, t: 3 }; ctx.ui.info(i.title, i.html); },
+      onInteract: () => ctx.ui.info(i.title, i.html),
     });
   }
 
@@ -297,42 +340,42 @@ export function buildClarifier(ctx: ZoneContext, env: THREE.Group, cx: number, c
   const setCutaway = (on: boolean) => {
     cut = on;
     interior.visible = on;
+    // ระนาบตัดเป็นพิกัดโลก: โซนถูกเลื่อนไปวางบนเกาะ (V3) จึงต้องใช้ตำแหน่งโลกจริงของถัง ไม่ใช่ cz ของผังเดิม
+    plane.constant = -root.getWorldPosition(new THREE.Vector3()).z;
     for (const m of clipMats) { m.clippingPlanes = on ? [plane] : null; m.needsUpdate = true; }
   };
+  // แผงควบคุมอยู่ทางซ้ายหน้าถัง (ฝั่งตะวันตก)
+  const kx = cx - 6.6, kz = cz - 2.2;
+  if (exhibit) {
   void loadGLB('assets/treatment/control_console.glb').then((g) => {
-    const o = g.scene.clone(true); o.position.set(184.4, terrainHeight(184.4, 51.2), 51.2); o.rotation.y = Math.PI; o.scale.setScalar(1.1);
+    const o = g.scene.clone(true); o.position.set(kx, terrainHeight(kx, kz), kz); o.rotation.y = Math.PI; o.scale.setScalar(1.1);
     o.traverse((c) => { if ((c as THREE.Mesh).isMesh) { c.castShadow = true; c.receiveShadow = true; } });
     env.add(o);
   }).catch(() => undefined);
-  col.addBox(184.4 - 0.85, gy - 1, 51.2 - 0.55, 184.4 + 0.85, gy + 1.4, 51.2 + 0.55);
+  col.addBox(kx - 0.85, gy - 1, kz - 0.55, kx + 0.85, gy + 1.4, kz + 0.55);
   inter.add({
-    id: 'clar_cutaway', tag: 'gallery', pos: new THREE.Vector3(184.4, terrainHeight(184.4, 50), 50), radius: 1.0, priority: 0.2,
+    id: 'clar_cutaway', tag: 'gallery', pos: new THREE.Vector3(kx, terrainHeight(kx, kz - 1.2), kz - 1.2), radius: 1.0, priority: 0.2,
     label: () => (cut ? 'ปิดภาพตัดขวางถังตกตะกอน' : 'เปิดภาพตัดขวางถังตกตะกอน (ดูภายในถัง)'),
     onInteract: () => { setCutaway(!cut); ctx.ui.toast(cut ? 'ภาพตัดขวาง (จำลอง): เห็นฟล็อกจมตัว ชั้นตะกอน และใบกวาดก้นถัง' : 'ปิดภาพตัดขวางแล้ว', 'info'); },
   });
   inter.add({
-    id: 'clar_speed', tag: 'gallery', pos: new THREE.Vector3(183.1, terrainHeight(183.1, 50), 50), radius: 1.0,
+    id: 'clar_speed', tag: 'gallery', pos: new THREE.Vector3(kx - 1.3, terrainHeight(kx - 1.3, kz - 1.2), kz - 1.2), radius: 1.0,
     label: () => `ปรับความเร็วการจำลอง (ตอนนี้ ×${speed()})`,
     onInteract: () => { step = (step + 1) % CFG.speedSteps.length; ctx.ui.toast(`ความเร็วการจำลองถังตกตะกอน ×${speed()}`, 'info'); },
   });
+  }
 
   /* ---------- อัปเดตทุกเฟรม (เฉพาะเมื่อผู้เล่นอยู่ใกล้) ---------- */
   ctx.animators.push((dt) => {
     const p = ctx.playerPos?.();
     const d = p ? Math.hypot(p.x - cx, p.z - cz) : 0;
-    const nearBy = d < 70;
-    floc.visible = d < 45;
-    for (const i of inspects) i.badge.visible = d < 35 && !cut;
+    const nearBy = d < 70 * k;
+    floc.visible = d < 45 * k;
     if (!nearBy) return;
     const sp = speed();
     rotor.rotation.y += ((Math.PI * 2 * CFG.rotorRPM) / 60) * sp * dt;
+    mixer.rotation.y -= ((Math.PI * 2 * CFG.mixerRPM) / 60) * Math.min(sp, 2) * dt;
     waterU.uT.value += dt * CFG.waterSpeed * Math.min(sp, 2);
-    if (pulse) {
-      pulse.t -= dt;
-      const b = baseScale.get(pulse.s)!;
-      pulse.s.scale.copy(b).multiplyScalar(pulse.t > 0 ? 1 + Math.abs(Math.sin(pulse.t * 5)) * 0.5 : 1);
-      if (pulse.t <= 0) pulse = null;
-    }
     if (!floc.visible) return;
     for (let i = 0; i < N; i++) {
       // ไหลออกจากกลางถังไปทางขอบช้า ๆ และจมลง (ภาพจำลอง)
