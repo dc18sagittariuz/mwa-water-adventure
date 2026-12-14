@@ -15,6 +15,7 @@ import type { ZoneContext, AskDef } from './ZoneContext';
 import { zoneGate } from './gate';
 import { placeInstances } from '../assets/GLBAssets';
 import { glbSign } from './zoneAEnv';
+import { installWaterQualityZoneF } from '../features/water-quality/WaterQualityQuest';
 
 /**
  * Zone F: ชุมชนผู้ใช้น้ำ (แบบจำลองเพื่อการศึกษา)
@@ -327,6 +328,9 @@ export function buildZoneF(ctx: ZoneContext) {
       },
     });
   }
+
+  /* ---------- Water Quality Explorer: บอร์ดแผนที่คุณภาพน้ำกลางลาน + ก๊อกเก็บตัวอย่าง 3 บ้าน ---------- */
+  installWaterQualityZoneF(ctx);
 
   /* ---------- NPC ---------- */
   for (const id of ['somsri', 'kru_dao', 'nurse_jan', 'nong_mew', 'lung_sak', 'pa_noi']) ctx.npcs.spawn(id);

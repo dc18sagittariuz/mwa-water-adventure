@@ -24,5 +24,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'water_saver', name: 'นักใช้น้ำอย่างรู้คุณค่า', icon: '🌱', description: 'ช่วยชาวบ้านใช้น้ำอย่างประหยัดครบ 3 คน' },
   { id: 'island_explorer', name: 'นักสำรวจเกาะ', icon: '🗺️', description: 'ค้นพบสถานที่สำคัญบนเกาะครบทุกแห่ง' },
   { id: 'secret_keeper', name: 'ผู้ไขความลับแห่งสายน้ำ', icon: '✨', description: 'อ่านบัตรความรู้ในพื้นที่ลับครบทุกแห่ง' },
+  { id: 'community_water_guardian', name: 'Community Water Guardian', icon: '🗺️', description: 'สำเร็จภารกิจนักสำรวจคุณภาพน้ำชุมชน ตรวจน้ำ 3 บ้านและรายงานผลให้ชุมชน' },
   { id: 'smart_scientist', name: 'นักวิทย์ช่างสังเกต', icon: '🔭', description: 'ค้นพบเครื่องมือวิทยาศาสตร์ที่ซ่อนอยู่ครบ 5 ชิ้น' },
 ];

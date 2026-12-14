@@ -1,4 +1,5 @@
 import { meshyForest } from '../world/MeshyForest';
+import { installWaterQualityZoneD, wqLabLabel, wqLabRoom } from '../features/water-quality/WaterQualityQuest';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAB, ZONE_D_FENCE_X, ZONE_D_GATE, ZONE_E_FENCE_X, ZONE_E_GATE, type Rect } from '../config/worldLayout';
@@ -249,11 +250,14 @@ export function buildZoneD(ctx: ZoneContext) {
 
   ctx.npcs.spawn('pim');
   ctx.npcs.spawn('ton');
+  installWaterQualityZoneD(ctx);
   ctx.npcs.spawn('mali');
 
   /* ---------- จุดโต้ตอบในห้อง ---------- */
   const roomAction = (id: MinigameId, objective: string, title: string, html: () => string) => () => {
     if (quests.isActive('q09') && !quests.isObjectiveDone('q09', objective)) { ctx.ui.minigame(id); return; }
+    // ภารกิจย่อย Water Quality Explorer: ใช้มินิเกมห้องเดิมกับตัวอย่างน้ำชุมชน F1–F3
+    if (wqLabRoom(ctx, objective as 'physical' | 'chemical' | 'micro')) return;
     ctx.ui.info(title, html());
   };
   const idleRoom = (what: string) => () => (quests.isActive('q09') || state.flag('lab_report_done')
@@ -261,17 +265,17 @@ export function buildZoneD(ctx: ZoneContext) {
     : `<p>ห้องนี้ใช้ตรวจ${what} ภารกิจ Water Quality Scientist รับได้จาก ดร.พิมพ์ ที่ลานหน้าอาคาร</p>`);
   inter.add({
     id: 'lab_physical', tag: 'lab_physical', pos: new THREE.Vector3(PX, 0, 14.4), radius: 2.6, priority: 1,
-    label: () => (quests.isActive('q09') && !quests.isObjectiveDone('q09', 'physical') ? 'ตรวจความขุ่นและสี' : 'ดูโต๊ะห้องกายภาพ'),
+    label: () => (quests.isActive('q09') && !quests.isObjectiveDone('q09', 'physical') ? 'ตรวจความขุ่นและสี' : wqLabLabel(ctx, 'physical') ?? 'ดูโต๊ะห้องกายภาพ'),
     onInteract: roomAction('lab_physical', 'physical', '🔦 ห้องตรวจวิเคราะห์ทางกายภาพ', idleRoom('ความขุ่นและสี')),
   });
   inter.add({
     id: 'lab_chemical', tag: 'lab_chemical', pos: new THREE.Vector3(CX, 0, 14.4), radius: 2.6, priority: 1,
-    label: () => (quests.isActive('q09') && !quests.isObjectiveDone('q09', 'chemical') ? 'ตรวจ pH การนำไฟฟ้า TDS และคลอรีน' : 'ดูโต๊ะห้องเคมี'),
+    label: () => (quests.isActive('q09') && !quests.isObjectiveDone('q09', 'chemical') ? 'ตรวจ pH การนำไฟฟ้า TDS และคลอรีน' : wqLabLabel(ctx, 'chemical') ?? 'ดูโต๊ะห้องเคมี'),
     onInteract: roomAction('lab_chemical', 'chemical', '⚗️ ห้องตรวจวิเคราะห์ทางเคมี', idleRoom('pH การนำไฟฟ้า TDS และคลอรีนอิสระคงเหลือ')),
   });
   inter.add({
     id: 'lab_micro', tag: 'lab_micro', pos: new THREE.Vector3(MX, 0, 14.4), radius: 2.6, priority: 1,
-    label: () => (quests.isActive('q09') && !quests.isObjectiveDone('q09', 'micro') ? 'ตรวจเชื้อแบคทีเรีย' : 'ดูโต๊ะห้องจุลชีววิทยา'),
+    label: () => (quests.isActive('q09') && !quests.isObjectiveDone('q09', 'micro') ? 'ตรวจเชื้อแบคทีเรีย' : wqLabLabel(ctx, 'micro') ?? 'ดูโต๊ะห้องจุลชีววิทยา'),
     onInteract: roomAction('lab_micro', 'micro', '🧫 ห้องตรวจวิเคราะห์ทางจุลชีววิทยา', idleRoom('เชื้อโคลิฟอร์มและ E. coli')),
   });
 

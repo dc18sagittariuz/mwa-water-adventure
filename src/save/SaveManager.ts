@@ -1,3 +1,4 @@
+import type { WaterQualitySave } from '../features/water-quality/WaterQualityScenario';
 import type { GameSettings } from '../config/settings';
 import { defaultSettings } from '../config/settings';
 import { WORLD_LAYOUT_VERSION } from '../world/config/worldLayout';
@@ -29,6 +30,8 @@ export interface SaveData {
   explored?: string;
   /** จุดหมายที่เลือกจากแผนที่ (ถ้ามี) */
   waypoint?: { x: number; z: number; label: string; kind: string } | null;
+  /** Water Quality Explorer: ตัวอย่างน้ำและผลตรวจจำลองของผู้เล่น (ไม่มีข้อมูลจริงหรือข้อมูลส่วนบุคคล) */
+  waterQuality?: WaterQualitySave;
 }
 
 /**

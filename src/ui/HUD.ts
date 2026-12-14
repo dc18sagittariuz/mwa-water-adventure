@@ -159,7 +159,7 @@ export class HUD {
       const items = d.objectives
         .filter((o) => !o.isReturn || d.questReady)
         .map((o) => `<li class="${o.done ? 'done' : ''}">${o.done ? ICON.check : ICON.todo}<span>${escapeHtml(o.text)}${o.max > 1 ? ` <b class="qt-count">${o.cur}/${o.max}</b>` : ''}</span></li>`).join('');
-      this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>Quest ${String(d.quest.number).padStart(2, '0')}: ${escapeHtml(d.quest.title)}</span></div><div class="qt-sub">${escapeHtml(d.quest.titleTh)}</div><ul>${items}</ul>`;
+      this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>${d.quest.kind === 'main' ? `Quest ${String(d.quest.number).padStart(2, '0')}: ` : 'Side Quest: '}${escapeHtml(d.quest.title)}</span></div><div class="qt-sub">${escapeHtml(d.quest.titleTh)}</div><ul>${items}</ul>`;
     });
     this.set('wq', d.wq.id, () => {
       const v = d.wq.values;

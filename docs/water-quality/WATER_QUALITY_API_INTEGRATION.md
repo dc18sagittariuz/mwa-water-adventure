@@ -1,0 +1,59 @@
+# Real Data Mode: integration guide
+
+Real Data Mode is **off by default**. No official MWA endpoint is configured, and none is invented here. Turn it on only when an authorised agency gives you a public HTTPS data source that is approved for publication.
+
+## Configuration (build-time, `VITE_*`)
+
+Set these in `.env.production` or as GitHub Actions variables at build time. They end up in public JavaScript, so **never put an API key, token, password or spreadsheet access token in them**.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_REAL_DATA_ENABLED` | `false` | Must be exactly `true` to enable the real tab |
+| `VITE_WATER_QUALITY_PROVIDER` | `static-json` | `static-json` (a published JSON file) or `api` |
+| `VITE_WATER_QUALITY_DATA_URL` | none | HTTPS URL (or a same-origin path) of the published dataset |
+| `VITE_WATER_QUALITY_MAP_URL` | none | Reserved for a station-point GeoJSON layer. Not drawn yet: station markers come from the dataset latitude/longitude |
+| `VITE_SERVICE_AREA_URL` | none | GeoJSON of the service area (optional) |
+| `VITE_DISTRICTS_URL` | none | GeoJSON of district boundaries (optional) |
+| `VITE_WATER_QUALITY_REFRESH_INTERVAL` | `30` | Minutes before cached real data is refreshed |
+| `VITE_OFFICIAL_INFO_URL` | none | Link to an official information page |
+
+Example:
+
+```
+VITE_REAL_DATA_ENABLED=true
+VITE_WATER_QUALITY_PROVIDER=static-json
+VITE_WATER_QUALITY_DATA_URL=https://<approved-host>/water-quality-public.json
+```
+
+## Behaviour
+
+- Requests use HTTPS only (or same origin), `credentials: 'omit'`, a 10 s timeout, and up to 3 retries with exponential backoff (0.5 s base, 8 s cap) on network errors, 408, 429 and 5xx.
+- `api` provider pagination: each page may return `{ …, "stations": [...], "nextPage": "https://…" | null }`. At most 50 pages are followed.
+- Every response is validated (`WATER_QUALITY_DATA_SCHEMA.md`). Rejected data is not shown.
+- Successful real data is cached in `localStorage` (`mwa_wq_real_cache_v1:`). Cached data older than the refresh interval is refetched.
+- When a fetch fails and a cache exists, the cache is shown, marked stale, with its fetch time.
+- When a fetch fails and there is no cache, the tab shows "ยังไม่สามารถเรียกดูข้อมูลคุณภาพน้ำจริงได้ในขณะนี้". **Simulation data is never shown in its place.**
+- The UI shows publish date, data-as-of date and fetch time. It never calls the data "real-time".
+
+## When an API needs a secret
+
+Do not call it from the game. Put an authorised backend proxy in front of it that:
+
+1. holds the secret server-side;
+2. returns only published records in schemaVersion 1;
+3. serves HTTPS with CORS limited to the game's origin (e.g. `https://<user>.github.io`);
+4. rate-limits and caches.
+
+Then point `VITE_WATER_QUALITY_DATA_URL` at the proxy. Admin tools must use real server-side authentication, never a frontend-only check or a hardcoded password.
+
+## Testing CORS and data
+
+```
+curl -sI -H "Origin: https://<user>.github.io" https://<approved-host>/water-quality-public.json | grep -i access-control
+npm run dev   # with VITE_* set in .env.local, open the board and the real tab
+npm test      # validator, criteria, provider and cache tests
+```
+
+## Criteria for real data
+
+Add verified criteria to `src/features/water-quality/data/real-criteria.json` (the Apps Script exporter produces this file). Entries without `verified: true`, a `reference` and a `criteriaVersion` are ignored. Without verified criteria, real results are displayed as "not assessed".
