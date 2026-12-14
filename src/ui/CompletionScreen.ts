@@ -44,12 +44,14 @@ const PHASE_TEXT: Record<number, { title: string; intro: string; cert: string; l
 /** หน้าสรุปเมื่อจบภารกิจของแต่ละ Phase พร้อมใบรับรองที่พิมพ์ได้ */
 export function openCompletionScreen(phase: number, qm: QuestManager, prog: Progression, playTime: number, onContinue: () => void) {
   const T = PHASE_TEXT[phase] ?? PHASE_TEXT[1];
-  const m = openModal(T.title, { wide: true, onClose: onContinue });
+  // ใบประกาศให้เฉพาะเมื่อจบภารกิจหลักครบทุกภารกิจจนถึงภารกิจสุดท้าย (ภารกิจย่อยไม่มีผล)
+  const final = phase === 4 && qm.allMainDone();
+  const title = phase === 4 && !final ? '🎉 จบภารกิจสุดท้ายแล้ว! แต่ยังมีภารกิจหลักที่ยังไม่สำเร็จ' : T.title;
+  const m = openModal(title, { wide: true, onClose: onContinue });
   const done = QUESTS.filter((q) => qm.rt(q.id).state === 'completed');
   const mainTotal = QUESTS.filter((q) => q.kind === 'main' && q.phase <= Math.min(phase, CURRENT_PHASE)).length;
   const mainDone = done.filter((q) => q.kind === 'main').length;
   const badges = ACHIEVEMENTS.filter((a) => prog.hasAchievement(a.id));
-  const final = phase === 4;
   // หน้าสุดท้าย: สรุปความรู้หลัก 1 ข้อต่อภารกิจ เพื่อไม่ให้ยาวเกินไป
   const knowledge = final
     ? done.filter((q) => q.kind === 'main').map((q) => q.knowledge?.[0]).filter((k): k is string => !!k)
@@ -70,7 +72,12 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     <ul>${knowledge.map((k) => `<li>${escapeHtml(k)}</li>`).join('')}</ul>
     <p class="sim-tag">คะแนนเกมแยกจากค่าคุณภาพน้ำ ค่าคุณภาพน้ำทั้งหมดในเกมเป็นข้อมูลจำลอง</p>
     <p>${T.next}</p>`;
-  const cert = el('div', final ? 'certificate final' : 'certificate');
+  if (!final) {
+    m.body.appendChild(el('p', 'cert-later', '🏆 ใบประกาศ <b>Water Guardian</b> จะได้รับเมื่อทำภารกิจหลักครบทุกภารกิจจนถึงภารกิจสุดท้าย'));
+    m.foot.append(button('▶ เล่นต่อ', 'green', () => m.close()));
+    return;
+  }
+  const cert = el('div', 'certificate final');
   cert.innerHTML = `<div style="font-size:42px">${final ? '🏆' : '💧'}</div><div>MWA Water Adventure • ภารกิจพิทักษ์สายน้ำ</div><h3>${T.cert}</h3><div>มอบให้แก่</div>`;
   const name = el('input') as HTMLInputElement;
   name.placeholder = 'พิมพ์ชื่อเล่นของเธอ (ไม่บันทึก)';
