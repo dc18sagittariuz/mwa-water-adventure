@@ -1,6 +1,6 @@
 import { openModal } from '../ui/Modal';
 import { el, button } from '../ui/dom';
-import { LAB_SAMPLES, COLOR_STANDARDS, criterion, fmtValue, type LabParamId } from '../config/labCriteria';
+import { LAB_SAMPLES, COLOR_STANDARDS, criterion, fmtValue, type LabParamId, type LabSample } from '../config/labCriteria';
 import { feedbackBox, stepOrder, sampleTabs, lerpColor, turbidColor, type Sfx } from './common';
 
 /**
@@ -10,6 +10,16 @@ import { feedbackBox, stepOrder, sampleTabs, lerpColor, turbidColor, type Sfx } 
  * - ห้องจุลชีววิทยา: ขั้นตอนปลอดเชื้อ, บ่มเชื้อ, นับโคโลนี
  */
 
+/**
+ * ชุดตัวอย่างที่กำลังตรวจ: ค่าเริ่มต้นคือขวด A–C ของ Quest 09
+ * ภารกิจอื่น (เช่น นักสำรวจคุณภาพน้ำชุมชน) ส่งชุดตัวอย่างของตัวเองมาได้ผ่าน LabOptions โดยใช้มินิเกมเดิม
+ */
+export interface LabOptions { samples?: LabSample[]; /** ข้อความปิดท้ายเมื่อตรวจครบ */ doneNote?: string }
+let S: LabSample[] = LAB_SAMPLES;
+let DONE_NOTE = '';
+const useSamples = (o?: LabOptions) => { S = o?.samples?.length ? o.samples : LAB_SAMPLES; DONE_NOTE = o?.doneNote ?? ''; };
+const isDefaultSet = () => S === LAB_SAMPLES;
+
 const SIM_NOTE = '<span class="sim-tag">⚠️ ค่าที่อ่านได้และเกณฑ์เป็นข้อมูลจำลองเพื่อการเรียนรู้</span>';
 const colorOf = (ptco: number) => lerpColor('#f4fbff', '#c98a1e', ptco / 30);
 const dpdColor = (cl: number) => lerpColor('#fbf7f9', '#b0125b', cl / 1.6);
@@ -17,21 +27,22 @@ const dpdColor = (cl: number) => lerpColor('#fbf7f9', '#b0125b', cl / 1.6);
 function readingTable(ids: LabParamId[], filled: Set<string>) {
   const rows = ids.map((id) => {
     const c = criterion(id);
-    const cells = LAB_SAMPLES.map((s) => {
+    const cells = S.map((s) => {
       const k = `${id}:${s.id}`;
       return `<td data-cell="${k}">${filled.has(k) ? `<b>${fmtValue(id, s.values[id])}</b>` : '—'}</td>`;
     }).join('');
     return `<tr><th>${c.name}${c.unit ? ` <small>(${c.unit})</small>` : ''}</th>${cells}<td class="crit">${c.label}</td></tr>`;
   }).join('');
-  return `<table class="lab-table"><thead><tr><th>ค่าที่ตรวจ</th>${LAB_SAMPLES.map((s) => `<th>ขวด ${s.code}</th>`).join('')}<th>เกณฑ์ตัวอย่าง</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="lab-table"><thead><tr><th>ค่าที่ตรวจ</th>${S.map((s) => `<th>ขวด ${s.code}</th>`).join('')}<th>เกณฑ์ตัวอย่าง</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function samplesLegend() {
-  return `<div class="sample-legend">${LAB_SAMPLES.map((s) => `<span><i style="background:${s.tint}"></i><b>ขวด ${s.code}</b> ${s.name}</span>`).join('')}</div>`;
+  return `<div class="sample-legend">${S.map((s) => `<span><i style="background:${s.tint}"></i><b>ขวด ${s.code}</b> ${s.name}</span>`).join('')}</div>`;
 }
 
 /* ===================== ห้องกายภาพ ===================== */
-export function openLabPhysical(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
+export function openLabPhysical(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx, opts?: LabOptions) {
+  useSamples(opts);
   const m = openModal('🔦 ห้องตรวจวิเคราะห์ทางกายภาพ: ความขุ่นและสี', { wide: true });
   m.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> วัด <b>ความขุ่น</b> ด้วยเครื่องวัดความขุ่น และ <b>เทียบสี</b> ของน้ำกับหลอดสีมาตรฐาน ให้ครบทั้ง 3 ขวด<br>${SIM_NOTE}`));
   m.body.insertAdjacentHTML('beforeend', samplesLegend());
@@ -55,7 +66,7 @@ export function openLabPhysical(onComplete: () => void, onHint: (t: string) => v
   function measureTurbidity() {
     const box = el('div', 'meter-row');
     area.appendChild(box);
-    LAB_SAMPLES.forEach((s, i) => {
+    S.forEach((s, i) => {
       const v = s.values.turbidity;
       const card = el('div', 'meter-card', `<div class="vial" style="background:${turbidColor(v * 4)}"></div><div class="meter-lcd" data-lcd="${s.id}">---</div><small>ขวด ${s.code}</small>`);
       box.appendChild(card);
@@ -70,8 +81,8 @@ export function openLabPhysical(onComplete: () => void, onHint: (t: string) => v
             filled.add(`turbidity:${s.id}`);
             redraw();
             sfx('pickup');
-            if (i === LAB_SAMPLES.length - 1) {
-              say('📋 บันทึกความขุ่นครบแล้ว ขวด C ขุ่นกว่าขวดอื่นชัดเจน ต่อไปเทียบสีของน้ำ');
+            if (i === S.length - 1) {
+              say(isDefaultSet() ? '📋 บันทึกความขุ่นครบแล้ว ขวด C ขุ่นกว่าขวดอื่นชัดเจน ต่อไปเทียบสีของน้ำ' : '📋 บันทึกความขุ่นครบแล้ว ต่อไปเทียบสีของน้ำ');
               stage = 'color';
               startColor();
             }
@@ -86,13 +97,13 @@ export function openLabPhysical(onComplete: () => void, onHint: (t: string) => v
     wrap.appendChild(el('div', 'steps-title', '② เทียบสี: เลือกหลอดมาตรฐานที่สีใกล้เคียงกับตัวอย่างที่สุด'));
     const done = new Set<number>();
     let cur = 0;
-    const tabs = sampleTabs(wrap, LAB_SAMPLES.map((s) => `ขวด ${s.code}`), (i) => { cur = i; render(); sfx('click'); });
+    const tabs = sampleTabs(wrap, S.map((s) => `ขวด ${s.code}`), (i) => { cur = i; render(); sfx('click'); });
     const view = el('div', 'color-view');
     wrap.appendChild(view);
     area.appendChild(wrap);
     function render() {
       tabs.set(cur, done);
-      const s = LAB_SAMPLES[cur];
+      const s = S[cur];
       view.innerHTML = '';
       view.appendChild(el('div', 'color-sample', `<div class="tube big" style="background:${colorOf(s.values.color)}"></div><small>ขวด ${s.code}</small>`));
       const stds = el('div', 'color-stds');
@@ -105,7 +116,7 @@ export function openLabPhysical(onComplete: () => void, onHint: (t: string) => v
       view.appendChild(stds);
     }
     function pick(v: number) {
-      const s = LAB_SAMPLES[cur];
+      const s = S[cur];
       if (done.has(cur)) { say(`ขวด ${s.code} บันทึกแล้ว เลือกขวดอื่นได้เลย`); return; }
       const best = COLOR_STANDARDS.reduce((a, b) => (Math.abs(b - s.values.color) < Math.abs(a - s.values.color) ? b : a));
       if (v !== best) {
@@ -117,9 +128,9 @@ export function openLabPhysical(onComplete: () => void, onHint: (t: string) => v
       done.add(cur);
       filled.add(`color:${s.id}`);
       redraw();
-      if (done.size === LAB_SAMPLES.length) {
+      if (done.size === S.length) {
         stage = 'done';
-        say('🎉 ตรวจทางกายภาพครบทั้ง 3 ขวดแล้ว! ผลจะถูกส่งไปที่จอแสดงผลหน้าอาคาร');
+        say(`🎉 ตรวจทางกายภาพครบทั้ง ${S.length} ขวดแล้ว! ${DONE_NOTE || 'ผลจะถูกส่งไปที่จอแสดงผลหน้าอาคาร'}`);
         hintBtn.classList.add('hidden');
         finishBtn.classList.remove('hidden');
       } else {
@@ -143,7 +154,8 @@ export function openLabPhysical(onComplete: () => void, onHint: (t: string) => v
 }
 
 /* ===================== ห้องเคมี ===================== */
-export function openLabChemical(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
+export function openLabChemical(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx, opts?: LabOptions) {
+  useSamples(opts);
   const m = openModal('⚗️ ห้องตรวจวิเคราะห์ทางเคมี: pH การนำไฟฟ้า TDS และคลอรีน', { wide: true });
   m.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> ① สอบเทียบเครื่องวัด pH แล้ววัด ② วัดการนำไฟฟ้าและ TDS ③ วัดคลอรีนอิสระคงเหลือด้วยการเทียบสี ให้ครบทั้ง 3 ขวด<br>${SIM_NOTE}`));
   m.body.insertAdjacentHTML('beforeend', samplesLegend());
@@ -163,7 +175,7 @@ export function openLabChemical(onComplete: () => void, onHint: (t: string) => v
     { icon: '🔴', text: 'ล้างหัววัด แล้วสอบเทียบกับ pH 4.00', why: 'จุดที่สองช่วยให้เครื่องอ่านค่าช่วงกรดได้แม่นยำ' },
     { icon: '📟', text: 'ล้างหัววัด จุ่มตัวอย่าง รอค่านิ่งแล้วอ่าน', why: 'ต้องรอให้ตัวเลขนิ่งก่อนอ่าน ไม่งั้นค่าจะคลาดเคลื่อน' },
   ], sfx, say, () => {
-    LAB_SAMPLES.forEach((s, i) => setTimeout(() => { filled.add(`ph:${s.id}`); redraw(); sfx('pickup'); if (i === 2) { say('📋 บันทึกค่า pH ครบแล้ว ต่อไปวัดการนำไฟฟ้าและ TDS'); stage = 'ec'; startEC(); } }, 300 + i * 500));
+    S.forEach((s, i) => setTimeout(() => { filled.add(`ph:${s.id}`); redraw(); sfx('pickup'); if (i === 2) { say('📋 บันทึกค่า pH ครบแล้ว ต่อไปวัดการนำไฟฟ้าและ TDS'); stage = 'ec'; startEC(); } }, 300 + i * 500));
   });
 
   function startEC() {
@@ -171,7 +183,7 @@ export function openLabChemical(onComplete: () => void, onHint: (t: string) => v
     wrap.appendChild(el('div', 'steps-title', '② แตะบีกเกอร์แต่ละใบเพื่อจุ่มหัววัดการนำไฟฟ้า (เครื่องคำนวณ TDS ให้ด้วย)'));
     const row = el('div', 'meter-row');
     const done = new Set<string>();
-    for (const s of LAB_SAMPLES) {
+    for (const s of S) {
       const b = el('button', 'beaker-btn', `<div class="beaker" style="background:${s.tint}"></div><div class="meter-lcd">แตะเพื่อวัด</div><small>ขวด ${s.code}</small>`);
       b.dataset.beaker = s.id;
       b.addEventListener('click', (e) => {
@@ -186,7 +198,7 @@ export function openLabChemical(onComplete: () => void, onHint: (t: string) => v
           filled.add(`conductivity:${s.id}`); filled.add(`tds:${s.id}`);
           redraw();
           sfx('pickup');
-          if (done.size === LAB_SAMPLES.length && stage === 'ec') {
+          if (done.size === S.length && stage === 'ec') {
             say('📋 สังเกตไหม? TDS ของทั้ง 3 ขวดใกล้กันมาก เพราะการตกตะกอนและกรองไม่ได้ลดสารที่ละลายน้ำ ต่อไปวัดคลอรีนอิสระคงเหลือ');
             stage = 'cl';
             startCl();
@@ -205,13 +217,13 @@ export function openLabChemical(onComplete: () => void, onHint: (t: string) => v
     const done = new Set<number>();
     let cur = 0;
     let reagent = false;
-    const tabs = sampleTabs(wrap, LAB_SAMPLES.map((s) => `ขวด ${s.code}`), (i) => { cur = i; reagent = done.has(i); render(); sfx('click'); });
+    const tabs = sampleTabs(wrap, S.map((s) => `ขวด ${s.code}`), (i) => { cur = i; reagent = done.has(i); render(); sfx('click'); });
     const view = el('div', 'dpd-view');
     wrap.appendChild(view);
     area.appendChild(wrap);
     function render() {
       tabs.set(cur, done);
-      const s = LAB_SAMPLES[cur];
+      const s = S[cur];
       const v = s.values.chlorine;
       view.innerHTML = `
         <div class="dpd-cells">
@@ -240,7 +252,7 @@ export function openLabChemical(onComplete: () => void, onHint: (t: string) => v
         done.add(cur);
         filled.add(`chlorine:${s.id}`);
         redraw();
-        if (done.size === LAB_SAMPLES.length) {
+        if (done.size === S.length) {
           stage = 'done';
           say('🎉 ตรวจทางเคมีครบทั้ง 3 ขวดแล้ว! ลองดูตารางว่าขวดไหนมีคลอรีนอิสระคงเหลือน้อยเกินไป');
           hintBtn.classList.add('hidden');
@@ -281,7 +293,7 @@ interface Colony { x: number; y: number; r: number; kind: ColonyKind }
 
 /** สร้างโคโลนีบนจานเพาะเชื้อจากค่าใน config (ตำแหน่งคงที่) */
 function colonies(sampleIndex: number): Colony[] {
-  const s = LAB_SAMPLES[sampleIndex];
+  const s = S[sampleIndex];
   const ec = Math.round(s.values.ecoli), tc = Math.round(s.values.coliform);
   const kinds: ColonyKind[] = [...Array(ec).fill('ecoli'), ...Array(Math.max(0, tc - ec)).fill('coli'), ...Array(sampleIndex).fill('other')];
   const out: Colony[] = [];
@@ -297,7 +309,8 @@ function colonies(sampleIndex: number): Colony[] {
   return out;
 }
 
-export function openLabMicro(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
+export function openLabMicro(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx, opts?: LabOptions) {
+  useSamples(opts);
   const m = openModal('🧫 ห้องตรวจวิเคราะห์ทางจุลชีววิทยา: โคลิฟอร์มและ E. coli', { wide: true });
   m.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> ทำงานแบบปลอดเชื้อ กรองตัวอย่าง บ่มเชื้อ แล้ว <b>นับโคโลนี</b> บนจานเพาะเชื้อของทั้ง 3 ขวด<br>${SIM_NOTE}`));
   m.body.insertAdjacentHTML('beforeend', samplesLegend());
@@ -345,7 +358,7 @@ export function openLabMicro(onComplete: () => void, onHint: (t: string) => void
     const done = new Set<number>();
     let cur = 0;
     const marked = new Map<number, Set<number>>();
-    const tabs = sampleTabs(wrap, LAB_SAMPLES.map((s) => `จาน ${s.code}`), (i) => { cur = i; render(); sfx('click'); });
+    const tabs = sampleTabs(wrap, S.map((s) => `จาน ${s.code}`), (i) => { cur = i; render(); sfx('click'); });
     const view = el('div', 'plate-view');
     wrap.appendChild(view);
     area.appendChild(wrap);
@@ -376,7 +389,7 @@ export function openLabMicro(onComplete: () => void, onHint: (t: string) => void
       const counter = el('div', 'meter-lcd', done.has(cur) ? 'บันทึกแล้ว ✔' : `แตะแล้ว ${mk.size} โคโลนี`);
       const save = button(cols.some((c) => c.kind !== 'other') ? '📝 บันทึกผลจานนี้' : '📝 บันทึกผลจานนี้ (ไม่พบโคโลนีเป้าหมาย = แตะ 0)', 'small', () => check());
       save.dataset.save = '1';
-      side.append(el('div', '', `<b>จาน ${LAB_SAMPLES[cur].code}</b>`), counter, save);
+      side.append(el('div', '', `<b>จาน ${S[cur].code}</b>`), counter, save);
       view.append(plate, side);
     }
     function check() {
@@ -387,14 +400,14 @@ export function openLabMicro(onComplete: () => void, onHint: (t: string) => void
       const missed = cols.some((c, i) => c.kind !== 'other' && !mk.has(i));
       if (wrongOther) { sfx('error'); say('⚠️ โคโลนีสีขาวไม่ใช่กลุ่มโคลิฟอร์มบนอาหารชนิดนี้ ไม่ต้องนับ แตะซ้ำเพื่อยกเลิก', true); return; }
       if (missed) { sfx('error'); say('🤔 ยังนับไม่ครบ ลองมองให้ทั่วจาน รวมถึงขอบจานด้วย', true); return; }
-      const s = LAB_SAMPLES[cur];
+      const s = S[cur];
       done.add(cur);
       filled.add(`coliform:${s.id}`); filled.add(`ecoli:${s.id}`);
       redraw();
       sfx('pickup');
-      if (done.size === LAB_SAMPLES.length) {
+      if (done.size === S.length) {
         stage = 'done';
-        say('🎉 นับโคโลนีครบทั้ง 3 จาน! ขวดไหนพบเชื้อ? ลองดูตารางด้านล่าง แล้วไปแปลผลที่จอหน้าอาคาร');
+        say(`🎉 นับโคโลนีครบทั้ง ${S.length} จาน! ขวดไหนพบเชื้อ? ลองดูตารางด้านล่าง ${DONE_NOTE || 'แล้วไปแปลผลที่จอหน้าอาคาร'}`);
         hintBtn.classList.add('hidden');
         finishBtn.classList.remove('hidden');
       } else {

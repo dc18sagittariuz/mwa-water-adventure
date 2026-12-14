@@ -1,0 +1,3 @@
+sampleId,stationId,sampledAt,analyzedAt,sampleType,parameterId,value,unit,qualifier,testStatus,criteriaId,method,publishStatus,approvalRef
+DEMO-S-001,DEMO-001,,,tap_water,free_residual_chlorine,,mg/L,,pending,,laboratory,Draft,
+DEMO-S-001,DEMO-001,,,tap_water,total_coliform,,CFU/100 mL,,pending,,laboratory,Draft,

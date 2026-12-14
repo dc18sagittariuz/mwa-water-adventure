@@ -93,6 +93,7 @@ export class QuestManager {
     this.state.data.activeQuest = id;
     const q = this.def(id);
     if (id === 'q01' && !this.inv.has('trash_bag')) this.inv.add('trash_bag', 1);
+    q.startItems?.forEach((it) => this.inv.add(it.id, it.count));
     bus.emit('quest:accepted', { quest: id });
     bus.emit('toast', { text: `รับภารกิจ: ${q.title} — ${q.titleTh}`, kind: 'info' });
     this.checkReady(q);

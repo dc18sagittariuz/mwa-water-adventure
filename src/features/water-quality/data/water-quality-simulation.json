@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "dataMode": "simulation",
+  "source": "ชุดข้อมูลจำลองเพื่อการเรียนรู้ในเกม MWA Water Adventure (ไม่ใช่ผลตรวจจริง)",
+  "datasetVersion": "sim-1",
+  "publishedAt": null,
+  "dataAsOf": null,
+  "criteriaVersion": "game-example-1",
+  "stations": [
+    {
+      "stationId": "SIM_F_HOSPITAL",
+      "stationName": "ก๊อกในโรงพยาบาลชุมชน (จำลอง)",
+      "province": null,
+      "district": "Zone F ชุมชนผู้ใช้น้ำ",
+      "latitude": null,
+      "longitude": null,
+      "game": { "zone": "F", "x": 430.5, "z": 43.2 },
+      "sampleType": "tap_water",
+      "samples": [
+        {
+          "sampleId": "SIM-HOSP-01",
+          "sampledAt": null,
+          "results": [
+            { "parameterId": "turbidity", "value": 0.4, "unit": "NTU", "qualifier": null, "testStatus": "completed", "criteriaId": null, "method": "laboratory" },
+            { "parameterId": "ph", "value": 7.2, "unit": "", "qualifier": null, "testStatus": "completed", "criteriaId": null, "method": "laboratory" },
+            { "parameterId": "tds", "value": 173, "unit": "mg/L", "qualifier": null, "testStatus": "completed", "criteriaId": null, "method": "laboratory" },
+            { "parameterId": "conductivity", "value": 269, "unit": "µS/cm", "qualifier": null, "testStatus": "completed", "criteriaId": null, "method": "laboratory" },
+            { "parameterId": "free_residual_chlorine", "value": 0.4, "unit": "mg/L", "qualifier": null, "testStatus": "completed", "criteriaId": null, "method": "laboratory" },
+            { "parameterId": "total_coliform", "value": null, "unit": "CFU/100 mL", "qualifier": "not_detected", "testStatus": "completed", "criteriaId": null, "method": "laboratory" }
+          ]
+        }
+      ]
+    },
+    {
+      "stationId": "SIM_F_HOME_SOMSRI",
+      "stationName": "ก๊อกหน้าบ้านป้าสมศรี",
+      "province": null,
+      "district": "Zone F ชุมชนผู้ใช้น้ำ",
+      "latitude": null,
+      "longitude": null,
+      "game": { "zone": "F", "x": 397.6, "z": 17.6 },
+      "sampleType": "tap_water",
+      "samples": []
+    },
+    {
+      "stationId": "SIM_F_HOME_FON",
+      "stationName": "ก๊อกหน้าบ้านป้าฝน",
+      "province": null,
+      "district": "Zone F ชุมชนผู้ใช้น้ำ",
+      "latitude": null,
+      "longitude": null,
+      "game": { "zone": "F", "x": 408.6, "z": 44.4 },
+      "sampleType": "tap_water",
+      "samples": []
+    },
+    {
+      "stationId": "SIM_F_HOME_NOI",
+      "stationName": "ก๊อกหน้าบ้านป้าน้อย",
+      "province": null,
+      "district": "Zone F ชุมชนผู้ใช้น้ำ",
+      "latitude": null,
+      "longitude": null,
+      "game": { "zone": "F", "x": 450.2, "z": 14.4 },
+      "sampleType": "tap_water",
+      "samples": []
+    }
+  ]
+}

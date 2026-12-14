@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { knowledgeCardHtml } from '../features/water-quality/WaterQualityQuest';
+import { openWaterPassport } from '../features/water-quality/WaterQualityPassport';
 import { World } from '../world/World';
 import { CollisionWorld } from '../physics/Collision';
 import { worldHeight } from '../world/Terrain';
@@ -156,6 +158,17 @@ export class Game {
           if (WILD_SITES.every((w) => this.state.flag(`wild_${w.id}`))) this.prog.unlock('secret_keeper');
           void source;
           this.saveGame('secret');
+        },
+        anim: (a) => this.player.play(a),
+        lab: (room, samples, doneNote, onDone) => {
+          this.input.releasePointer();
+          const hint = (txt: string) => this.hud.toast(`💡 ${txt}`);
+          const sfx = (n: string) => this.audio.play(n as 'click');
+          const fin = () => { this.audio.play('success'); onDone(); };
+          const opts = { samples, doneNote };
+          if (room === 'physical') openLabPhysical(fin, hint, sfx, opts);
+          else if (room === 'chemical') openLabChemical(fin, hint, sfx, opts);
+          else openLabMicro(fin, hint, sfx, opts);
         },
         ask: (title, html, q, onCorrect) => { this.input.releasePointer(); openAsk(title, html, q, (n) => this.audio.play(n as 'click'), onCorrect); },
       },
@@ -397,6 +410,7 @@ export class Game {
     });
     bus.on('quest:ready', () => this.audio.play('success'));
     bus.on('quest:updated', () => this.saveGame('progress'));
+    bus.on('save', (e) => this.saveGame(e.reason));
     bus.on('level:up', (e) => {
       const lv = LEVELS.find((l) => l.level === e.level)!;
       this.audio.play('levelup');
@@ -619,6 +633,8 @@ export class Game {
     switch (id) {
       case 'trash_bag': this.hud.toast(`🛍️ ในถุงมีขยะ ${this.inv.count('trash')} ชิ้น${this.quests.isActive('q01') ? ' (เป้าหมาย 5 ชิ้น)' : ''}`); break;
       case 'sample_bottle': {
+        // Water Quality Explorer: ใช้ขวดที่ก๊อกเก็บตัวอย่างของบ้านในชุมชน
+        if (this.inter.current?.tag === 'wq_house_sample') { this.inter.trigger(); break; }
         const sp = this.inter.get('sampling_point');
         if (sp && sp.pos.distanceTo(p) < 4.5) collectSample(this.ctx);
         else this.hud.toast('🧪 ขวดนี้ใช้ได้ที่ "จุดเก็บตัวอย่างน้ำ" ริมแม่น้ำ (ดูบนแผนที่)', 'warn');
@@ -630,6 +646,8 @@ export class Game {
         this.info('📘 คู่มือนักสำรวจ', `<h4>ความรู้ที่เก็บได้</h4>${known.length ? `<ul>${known.map((k) => `<li>${k}</li>`).join('')}</ul>` : '<p>ยังไม่มี ลองทำภารกิจเพื่อเก็บความรู้นะ</p>'}<h4>เส้นทางของน้ำประปา</h4><p>แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ (เติมสารสร้างตะกอน ➜ กวนเร็ว ➜ กวนช้า ➜ ตกตะกอน ➜ กรอง ➜ ฆ่าเชื้อ) ➜ ถังเก็บน้ำใส ➜ ห้องปฏิบัติการตรวจคุณภาพ ➜ สถานีสูบจ่าย ➜ ท่อประปา ➜ บ้านของเรา</p>`);
         break;
       }
+      case 'wq_knowledge_card': this.info('🃏 บัตรความรู้คุณภาพน้ำชุมชน', knowledgeCardHtml()); break;
+      case 'water_passport': openWaterPassport(this.state); this.audio.play('ui'); break;
       case 'wq_report': this.info('📑 รายงานผลตรวจคุณภาพน้ำ (ข้อมูลจำลอง)', reportHtml()); break;
       case 'raw_report': this.info('📋 รายงานผลน้ำดิบเข้าโรงงาน (ข้อมูลจำลอง)', `${wqTable('inlet')}<p>ความเค็ม (Salinity): 0.12 ppt (จำลอง)</p><p>สรุป: น้ำดิบขุ่นปานกลาง ต้องเติมสารสร้างตะกอน แล้วผ่านการตกตะกอน กรอง และฆ่าเชื้อ</p>`); break;
       case 'jar_card': {
@@ -725,7 +743,7 @@ export class Game {
       fog: () => this.fogLayer(),
       data: () => this.mapData(),
       zoneName: () => this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh,
-      objective: () => { const q = this.quests.tracked(); const o = q ? this.quests.currentObjective(q) : null; return q && o ? { quest: `Quest ${String(q.number).padStart(2, '0')}: ${q.titleTh}`, text: o.text } : null; },
+      objective: () => { const q = this.quests.tracked(); const o = q ? this.quests.currentObjective(q) : null; return q && o ? { quest: q.kind === 'main' ? `Quest ${String(q.number).padStart(2, '0')}: ${q.titleTh}` : `ภารกิจเสริม: ${q.titleTh}`, text: o.text } : null; },
       questState: (id) => this.quests.rt(id).state,
       landmarkInfo: (id) => landmarkInfo(id),
       canFastTravel: (id) => this.canFastTravel(id),

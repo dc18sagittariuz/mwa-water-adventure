@@ -1,3 +1,4 @@
+import type { LabSample } from '../config/labCriteria';
 import type * as THREE from 'three';
 import type { CollisionWorld } from '../physics/Collision';
 import type { WaterSystem } from '../world/Water';
@@ -44,5 +45,9 @@ export interface ZoneContext {
     ask: (title: string, html: string, q: AskDef, onCorrect: () => void) => void;
     /** V3: รางวัลจากพื้นที่ลับ (XP + เหรียญ) */
     reward?: (xp: number, coins: number, source: string) => void;
+    /** ให้ผู้เล่นเล่นท่าครั้งเดียว (เช่น inspect ตอนเก็บตัวอย่างน้ำ) */
+    anim?: (a: 'inspect' | 'interact' | 'pickup' | 'celebrate') => void;
+    /** เปิดมินิเกมห้องปฏิบัติการเดิมกับชุดตัวอย่างอื่น (ไม่ตั้ง flag ของ Quest 09) แล้วเรียก onDone เมื่อตรวจครบ */
+    lab?: (room: 'physical' | 'chemical' | 'micro', samples: LabSample[], doneNote: string, onDone: () => void) => void;
   };
 }

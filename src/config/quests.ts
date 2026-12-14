@@ -1,7 +1,8 @@
 /**
  * ข้อมูลภารกิจ (แยกจาก Game Logic)
- * เล่นได้ครบทุกภารกิจ: Quest 01–12 และภารกิจย่อย 6 ภารกิจ
+ * เล่นได้ครบทุกภารกิจ: Quest 01–12 และภารกิจย่อย 7 ภารกิจ
  */
+import { COMMUNITY_WQ_QUEST } from '../features/water-quality/WaterQualityQuestDef';
 export type ObjectiveType = 'collect' | 'interact' | 'minigame' | 'return';
 
 export interface ObjectiveDef {
@@ -25,6 +26,8 @@ export interface QuestRewards {
 }
 
 export interface QuestDef {
+  /** ไอเท็มที่ได้รับตอนรับภารกิจ (เช่น ขวดเก็บตัวอย่าง) */
+  startItems?: { id: string; count: number }[];
   id: string;
   number: number;
   title: string;
@@ -488,6 +491,8 @@ export const QUESTS: QuestDef[] = [
     rewards: { xp: 70, coins: 25, achievement: 'water_saver' },
     knowledge: ['ใช้ถังน้ำล้างรถแทนสายยาง รดน้ำต้นไม้ตอนเช้าหรือเย็น และซ่อมลูกลอยถังน้ำที่เสีย ช่วยประหยัดน้ำได้มาก'],
   },
+  // Water Quality Explorer (ข้อมูลภารกิจอยู่ใน src/features/water-quality/WaterQualityQuestDef.ts)
+  COMMUNITY_WQ_QUEST,
 ];
 
 export const CURRENT_PHASE = 5;

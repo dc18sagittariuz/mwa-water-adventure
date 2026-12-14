@@ -19,5 +19,7 @@ export const ITEMS: Record<string, ItemDef> = {
   filter_key: { id: 'filter_key', name: 'กุญแจห้องควบคุมถังกรอง', icon: '🔑', description: 'ได้จากช่างแก้ว เป็นของที่ระลึกว่าเธอประกอบถังกรองสำเร็จ', stackable: false },
   wq_report: { id: 'wq_report', name: 'รายงานผลตรวจคุณภาพน้ำ', icon: '📑', description: 'ผลตรวจตัวอย่างน้ำ 3 ขวดจากห้องปฏิบัติการ (ข้อมูลจำลอง) กด F เพื่อเปิดดู', stackable: false, usable: true },
   lab_tool: { id: 'lab_tool', name: 'เครื่องมือวิทยาศาสตร์', icon: '🔭', description: 'เครื่องมือที่วางลืมไว้รอบศูนย์ห้องปฏิบัติการ', stackable: true },
+  wq_knowledge_card: { id: 'wq_knowledge_card', name: 'บัตรความรู้คุณภาพน้ำชุมชน', icon: '🃏', description: 'Community Water Quality Knowledge Card: สรุปความรู้การตรวจคุณภาพน้ำ กด F เพื่อเปิดดู', stackable: false, usable: true },
+  water_passport: { id: 'water_passport', name: 'Water Passport', icon: '📗', description: 'สมุดบันทึกการเดินทางของน้ำและผลตรวจจำลองของเธอ กด F เพื่อเปิดดู', stackable: false, usable: true },
   pump_pass: { id: 'pump_pass', name: 'บัตรผ่านสถานีสูบน้ำ', icon: '🪪', description: 'บัตรที่ได้จากช่างซ่อมบำรุง ใช้แสดงตัวที่สถานีสูบน้ำดิบ', stackable: false, usable: true },
 };

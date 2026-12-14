@@ -1,0 +1,2 @@
+stationId,stationName,province,district,latitude,longitude,sampleType,publishStatus,approvalRef,notes
+DEMO-001,"ตัวอย่างรูปแบบเท่านั้น (DEMO) ห้ามเผยแพร่",,,,,tap_water,Draft,,"แถวตัวอย่าง: ลบก่อนใช้งานจริง ห้ามใส่ที่อยู่บ้านเรือนส่วนบุคคล พิกัดต้องมาจากหน่วยงานใน EPSG:4326 เท่านั้น"

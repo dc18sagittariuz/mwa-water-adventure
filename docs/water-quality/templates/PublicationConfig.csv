@@ -1,0 +1,6 @@
+key,value,description
+source,,ชื่อหน่วยงานและชุดข้อมูลที่ได้รับอนุญาตให้เผยแพร่ (บังคับ)
+datasetVersion,,เวอร์ชันของชุดข้อมูล เช่น 2027-01
+criteriaVersion,,เวอร์ชันเกณฑ์ที่ใช้ (ต้องตรงกับ ParameterCriteria)
+dataAsOf,,ข้อมูล ณ วันที่ (ISO 8601 เช่น 2027-01-31T00:00:00+07:00)
+webAppEnabled,FALSE,TRUE เพื่อเปิด doGet() ให้ดึง JSON ที่เผยแพร่แล้ว (ค่าเริ่มต้นปิด)

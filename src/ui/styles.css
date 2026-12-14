@@ -895,3 +895,7 @@ body.touch .icon-btn .key { display: none; }
   .atlas-modal .modal-head h2 { font-size: 17px; }
   .atlas-actions .atlas-btn { min-height: 36px; min-width: 36px; padding: 2px 8px; }
 }
+/* แนวตั้งบนมือถือ: ข้อความโต้ตอบ (แตะ: ...) อยู่เหนือจอยและปุ่ม ไม่ถูกบีบจนเหลือแค่ไอคอน */
+@media (orientation: portrait) and (max-width: 760px) {
+  body.touch .hud .prompt { bottom: calc(190px + var(--safe-b)); max-width: calc(100vw - 24px); }
+}

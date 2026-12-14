@@ -1,0 +1,2 @@
+criteriaId,parameterId,sampleTypes,treatmentStage,ruleKind,min,max,unit,label,reference,criteriaVersion,effectiveDate,verified,appliesTo
+DEMO-CRITERIA,free_residual_chlorine,tap_water;distribution,after_treatment,range,,,mg/L,"ตัวอย่างรูปแบบเท่านั้น (DEMO) ห้ามใช้","ต้องระบุเอกสารอ้างอิงทางการและเลขที่/ฉบับ",DEMO,,FALSE,real

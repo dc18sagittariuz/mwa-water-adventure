@@ -1,0 +1,5 @@
+{
+  "type": "FeatureCollection",
+  "name": "service-area (TEMPLATE: empty until an authorised EPSG:4326 layer is supplied)",
+  "features": []
+}

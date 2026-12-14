@@ -1,0 +1,40 @@
+{
+  "scenarioId": "community_water_quality_explorer",
+  "note": "ค่าทั้งหมดเป็นข้อมูลจำลองเพื่อการเรียนรู้ กำหนดคงที่ (ไม่สุ่ม) ผลจึงเหมือนเดิมทุกครั้งและหลังโหลดเซฟ",
+  "sampleType": "tap_water",
+  "locations": [
+    {
+      "locationId": "home_somsri",
+      "stationId": "SIM_F_HOME_SOMSRI",
+      "name": "บ้านป้าสมศรี",
+      "owner": "ป้าสมศรี",
+      "code": "F1",
+      "tint": "#eef8ff",
+      "tap": { "x": 397.6, "z": 17.6 },
+      "results": { "turbidity": 0.4, "color": 5, "ph": 7.2, "conductivity": 270, "tds": 174, "free_residual_chlorine": 0.5, "total_coliform": 0, "e_coli": 0 },
+      "lesson": "ทุกพารามิเตอร์ที่ตรวจอยู่ในเกณฑ์ตัวอย่างของเกม"
+    },
+    {
+      "locationId": "home_fon",
+      "stationId": "SIM_F_HOME_FON",
+      "name": "บ้านป้าฝน",
+      "owner": "ป้าฝน",
+      "code": "F2",
+      "tint": "#eaf6fd",
+      "tap": { "x": 408.6, "z": 44.4 },
+      "results": { "turbidity": 0.5, "color": 5, "ph": 7.3, "conductivity": 268, "tds": 172, "free_residual_chlorine": 0.4, "total_coliform": 0, "e_coli": 0 },
+      "lesson": "ทุกพารามิเตอร์ที่ตรวจอยู่ในเกณฑ์ตัวอย่างของเกม"
+    },
+    {
+      "locationId": "home_noi",
+      "stationId": "SIM_F_HOME_NOI",
+      "name": "บ้านป้าน้อย",
+      "owner": "ป้าน้อย",
+      "code": "F3",
+      "tint": "#f3f6f0",
+      "tap": { "x": 450.2, "z": 14.4 },
+      "results": { "turbidity": 0.6, "color": 5, "ph": 7.2, "conductivity": 272, "tds": 175, "free_residual_chlorine": 0.1, "total_coliform": 0, "e_coli": 0 },
+      "lesson": "คลอรีนอิสระคงเหลือต่ำกว่าเกณฑ์ตัวอย่าง (ก๊อกปลายสายที่ไม่ค่อยได้ใช้ น้ำค้างท่อนาน) ต้องแจ้งเจ้าหน้าที่ ตรวจหาสาเหตุ และเก็บตัวอย่างซ้ำ"
+    }
+  ]
+}

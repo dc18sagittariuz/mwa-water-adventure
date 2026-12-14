@@ -1,0 +1,108 @@
+/* ===== Water Quality Explorer: หน้าดูแผนที่ (โทนไม้ ทอง น้ำเงิน กปน.) ===== */
+.wq-modal { padding: 0; background: rgba(20, 14, 6, 0.6); }
+.wq-modal .modal { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh; border-radius: 0; background: #f6ecd2; box-shadow: none; }
+@media (min-width: 900px) and (min-height: 560px) {
+  .wq-modal { padding: 14px; }
+  .wq-modal .modal { width: min(1440px, 98vw); height: 94vh; border-radius: 20px; border: 4px solid #7a5230; box-shadow: 0 0 0 3px #e8c15a, 0 0 0 7px #0d47a1, 0 18px 44px rgba(0,0,0,.5); }
+}
+.wq-modal .modal-head { background: linear-gradient(180deg, #8b5e38, #6b4527); color: #fff8e6; border-bottom: 3px solid #e8c15a; padding: 6px 10px; gap: 8px; flex-wrap: wrap; }
+.wq-modal .modal-head h2 { font-size: 20px; white-space: nowrap; text-shadow: 0 1px 0 #3e2716; }
+.wq-modal .modal-close { background: #0d47a1; border: 2px solid #e8c15a; width: 42px; height: 42px; flex: none; }
+.wq-modal .modal-body { padding: 0; flex: 1; min-height: 0; overflow: hidden; }
+.wq-tabs { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.wq-tab, .wq-headbtn { border: 2px solid #e8c15a; background: #5a3920; color: #fbeed0; border-radius: 12px; padding: 5px 12px; font-size: 15px; font-weight: 600; min-height: 40px; }
+.wq-tab.on { background: #0d47a1; color: #fff; box-shadow: inset 0 -3px 0 #e8c15a; }
+.wq-headbtn { background: #2e7d32; }
+.wq-wrap { display: flex; flex-direction: column; height: 100%; }
+.wq-tools { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 8px; background: #efe0bb; border-bottom: 2px solid #c9a86b; }
+.wq-select, .wq-search { font-family: var(--font); font-size: 14.5px; border: 2px solid #b08a55; border-radius: 10px; background: #fffaf0; color: #3e2a17; padding: 4px 8px; min-height: 38px; max-width: 100%; }
+.wq-search { flex: 1; min-width: 140px; }
+.wq-select:disabled { opacity: .55; }
+.wq-main { position: relative; flex: 1; min-height: 0; display: flex; }
+.wq-map { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #e8dcbc; }
+.wq-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.wq-canvas.dragging { cursor: grabbing; }
+.wq-msg { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: rgba(255,250,235,.97); border: 2px solid #b08a55; border-radius: 14px; padding: 14px 18px; text-align: center; max-width: min(420px, 86%); font-size: 15.5px; color: #3e2a17; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.wq-msg button { margin-top: 10px; }
+.wq-zoom { right: 10px; bottom: 12px; }
+.wq-legend { position: absolute; left: 8px; bottom: 10px; background: rgba(255,250,235,.96); border: 2px solid #b08a55; border-radius: 12px; font-size: 13px; color: #3e2a17; max-width: 300px; }
+.wq-legend-btn { background: transparent; border: 0; font-weight: 700; padding: 6px 10px; color: #3e2a17; font-size: 13.5px; }
+.wq-legend.collapsed .wq-legend-body { display: none; }
+.wq-legend-body { padding: 0 10px 8px; line-height: 1.9; }
+.wq-legend i { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-style: normal; font-size: 10px; margin-right: 6px; vertical-align: middle; }
+.wq-legend i.cl { background: #1565c0; }
+.wq-panel { width: min(400px, 38%); flex: none; overflow-y: auto; background: #fffaf0; border-left: 3px solid #c9a86b; padding: 10px 12px 16px; font-size: 14.5px; color: #2b2116; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.wq-grip { display: none; }
+.wq-status { background: #f3ead4; border: 1.5px solid #d8c08f; border-radius: 12px; padding: 8px 10px; line-height: 1.6; font-size: 13.5px; }
+.wq-badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-weight: 700; font-size: 13px; color: #fff; margin-bottom: 4px; }
+.wq-badge.sim { background: #ef6c00; } .wq-badge.real { background: #2e7d32; } .wq-badge.stale { background: #f9a825; color: #3e2a17; } .wq-badge.off { background: #78909c; }
+.wq-warn { color: #8d4b00; font-weight: 600; }
+.wq-official { display: inline-block; margin-top: 6px; color: #0d47a1; font-weight: 600; }
+.wq-detail h4, .wq-learn h4 { margin: 12px 0 6px; color: #0d47a1; font-size: 17px; }
+.wq-kv { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed #e2d3b0; }
+.wq-kv span { color: #6d5a43; flex: none; max-width: 42%; }
+.wq-kv b { text-align: right; font-weight: 600; }
+.wq-kv.big b { font-size: 20px; color: #0d47a1; font-variant-numeric: tabular-nums; }
+.wq-chip { display: inline-block; border: 1.5px solid var(--c); color: var(--c); background: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12.5px; font-weight: 700; }
+.wq-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13.5px; }
+.wq-table caption { text-align: left; font-weight: 700; color: #6d5a43; padding: 4px 0; }
+.wq-table th, .wq-table td { padding: 4px 6px; border-bottom: 1px solid #eee2c6; text-align: left; font-variant-numeric: tabular-nums; }
+.wq-table th { font-weight: 500; }
+.wq-note, .wq-hint { font-size: 13px; color: #6d5a43; }
+.wq-explain { background: #e9f3fd; border: 1.5px solid #90c2ef; border-radius: 12px; padding: 6px 10px; margin-top: 10px; }
+.wq-explain h5, .wq-topic h5 { margin: 4px 0; color: #0d47a1; font-size: 14.5px; }
+.wq-explain p, .wq-topic p { margin: 4px 0; }
+.wq-explain small { color: #607d8b; }
+.wq-quest { background: #fff3c4; border: 1.5px solid #e0a800; border-radius: 10px; padding: 4px 8px; margin: 4px 0 6px; font-weight: 600; }
+.wq-topic { border: 1.5px solid #d8c08f; border-radius: 10px; margin: 6px 0; background: #fff; }
+.wq-topic summary { cursor: pointer; padding: 8px 10px; font-weight: 600; min-height: 22px; }
+.wq-topic.read { border-color: #81c784; }
+.wq-topic > div { padding: 0 10px 8px; }
+.wq-refresh.hidden { display: none; }
+.wq-modal.real .wq-map { background: #e8eef1; }
+/* มือถือแนวตั้ง: แผงรายละเอียดเป็น Bottom Sheet */
+@media (max-width: 760px) {
+  .wq-modal .modal-head h2 { font-size: 16px; }
+  .wq-tab { font-size: 13px; padding: 4px 8px; white-space: nowrap; min-height: 34px; flex: 1; }
+  .wq-modal .modal-head { flex-wrap: wrap; row-gap: 6px; }
+  .wq-modal .modal-head .wq-tabs { order: 3; flex-basis: 100%; }
+  .wq-headbtn span, .wq-refresh span { display: none; }
+  .wq-tools .wq-select { flex: 1 1 45%; font-size: 13px; }
+  .wq-main { flex-direction: column; }
+  .wq-panel { position: absolute; left: 0; right: 0; bottom: 0; width: auto; max-height: 58%; border-left: 0; border-top: 3px solid #c9a86b; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.25); padding-bottom: calc(14px + var(--safe-b)); transition: max-height .2s; }
+  .wq-panel.collapsed { max-height: 52px; overflow: hidden; }
+  .wq-grip { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; background: transparent; border: 0; color: #6d5a43; font-weight: 700; font-size: 13px; padding: 0 0 6px; }
+  .wq-grip span { width: 46px; height: 5px; border-radius: 3px; background: #c9a86b; }
+  .wq-legend { bottom: 62px; }
+  .wq-zoom { bottom: 62px; }
+}
+/* มือถือแนวนอน (จอเตี้ย): แผงด้านขวาแบบพับได้ */
+@media (max-height: 520px) and (min-width: 761px) {
+  .wq-modal .modal-head { padding: 3px 8px; }
+  .wq-modal .modal-head h2 { font-size: 16px; }
+  .wq-tab, .wq-headbtn { min-height: 34px; font-size: 13px; padding: 3px 8px; }
+  .wq-tools { padding: 4px 6px; }
+  .wq-panel { width: min(340px, 42%); }
+  .wq-panel.collapsed { width: 44px; padding: 6px 4px; overflow: hidden; }
+  .wq-panel.collapsed > :not(.wq-grip) { display: none; }
+  .wq-grip { display: block; writing-mode: horizontal-tb; background: #efe0bb; border: 1.5px solid #c9a86b; border-radius: 10px; font-size: 12px; padding: 4px; margin-bottom: 6px; width: 100%; }
+  .wq-grip span { display: none; }
+}
+
+/* ===== Water Passport ===== */
+.wqp-modal .modal { background: #f6ecd2; }
+.wqp-modal .modal-head { background: linear-gradient(90deg, #1b5e20, #2e7d32); }
+.wqp-card { background: #fffaf0; border: 2px solid #c9a86b; border-radius: 14px; padding: 8px 12px; margin: 8px 0; }
+.wqp-card h4 { margin: 2px 0 6px; color: #1b5e20; }
+.wqp-stamp { display: inline-block; border: 3px double #2e7d32; color: #2e7d32; border-radius: 10px; padding: 2px 10px; font-weight: 800; transform: rotate(-4deg); margin: 4px 0 10px; }
+.wqp-chart { width: 100%; height: auto; display: block; }
+.wqp-params { display: flex; gap: 6px; flex-wrap: wrap; }
+.wqp-params button { border: 2px solid #2e7d32; background: #fff; color: #1b5e20; border-radius: 10px; padding: 3px 10px; font-family: var(--font); font-size: 14px; min-height: 36px; }
+.wqp-params button.on { background: #2e7d32; color: #fff; }
+
+/* ===== Field test (Water Scanner) ===== */
+.wq-field { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.wq-field .cell { background: #0d2b45; color: #b9f6ca; border-radius: 12px; padding: 8px 10px; font-variant-numeric: tabular-nums; }
+.wq-field .cell small { color: #90caf9; display: block; }
+.wq-field .cell b { font-size: 22px; display: block; min-height: 30px; }
+.wq-field .cell button { margin-top: 4px; }

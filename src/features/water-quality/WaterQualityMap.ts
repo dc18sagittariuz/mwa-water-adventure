@@ -1,0 +1,237 @@
+import { VILLAGE } from '../../config/worldLayout';
+import { ASSESSMENT_UI } from './WaterQualityCriteria';
+import { fmtResult, unitOf, viewStation, type StationView } from './WaterQualityFormat';
+import type { DataMode, ParameterId, WaterQualityDataset } from './WaterQualityTypes';
+
+/**
+ * ตัววาดแผนที่คุณภาพน้ำบน Canvas 2D (ใช้ทั้งหน้าจอเต็มและ texture บนบอร์ดในฉาก)
+ * - โหมดจำลอง: ผังชุมชน Zone F จากพิกัดโลกเกม (ไม่ใช่ภูมิศาสตร์จริง)
+ * - โหมดข้อมูลจริง: พิกัด WGS84 (lon/lat) แบบ equirectangular + ชั้น GeoJSON ที่ได้รับอนุญาต (ถ้ามี)
+ *   ไม่วาดขอบเขตหรือตำแหน่งใดขึ้นเอง ถ้าไม่มีไฟล์ขอบเขต จะแสดงเฉพาะจุดตรวจตามพิกัดต้นฉบับ
+ * - วาดใหม่เฉพาะเมื่อข้อมูล/มุมมองเปลี่ยน (ไม่วาดทุกเฟรม)
+ */
+export interface GeoLayer { name: string; kind: 'boundary' | 'service_area'; features: { type: string; coordinates: unknown }[] }
+type Pt = { x: number; y: number };
+interface Projected { v: StationView; wx: number; wy: number }
+export interface Cluster { x: number; y: number; items: Projected[] }
+
+const SIM_BOUNDS = { x0: 377, x1: 453, y0: -2, y1: 62 };
+const STYLE = { paper: '#f3e7c9', ink: '#4a3423' };
+
+export class WaterQualityMap {
+  /** มุมมอง: พิกัดแผนที่ → px (CSS) */
+  k = 1; tx = 0; ty = 0; minK = 1;
+  private views: Projected[] = [];
+  private clusters: Cluster[] = [];
+  private bounds = { ...SIM_BOUNDS };
+  private mode: DataMode = 'simulation';
+  private pid: ParameterId = 'free_residual_chlorine';
+  private layers: GeoLayer[] = [];
+  selected: string | null = null;
+  w = 0; h = 0;
+  constructor(readonly canvas: HTMLCanvasElement, private opts: { board?: boolean; cluster?: boolean } = {}) {}
+
+  setLayers(l: GeoLayer[]) { this.layers = l; }
+
+  setData(ds: WaterQualityDataset | null, mode: DataMode, pid: ParameterId, day: string | 'latest', filter: (sv: StationView) => boolean = () => true) {
+    this.mode = mode; this.pid = pid;
+    const list: Projected[] = [];
+    for (const st of ds?.stations ?? []) {
+      const v = viewStation(st, mode, pid, day);
+      if (!filter(v)) continue;
+      const p = this.project(st);
+      if (p) list.push({ v, wx: p.x, wy: p.y });
+    }
+    this.views = list;
+    if (mode === 'real') {
+      const xs = list.map((p) => p.wx), ys = list.map((p) => p.wy);
+      for (const l of this.layers) for (const f of l.features) eachCoord(f.coordinates, (lon, lat) => { xs.push(lon); ys.push(-lat); });
+      this.bounds = xs.length ? pad({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, 0.08) : { x0: 100, x1: 101, y0: -14, y1: -13 };
+    } else this.bounds = { ...SIM_BOUNDS };
+  }
+
+  /** พิกัดของจุดในระนาบแผนที่ (จำลอง = x/z ของโลกเกม, จริง = lon/-lat) */
+  private project(st: StationView['station']): Pt | null {
+    if (this.mode === 'simulation') return st.game ? { x: st.game.x, y: st.game.z } : null;
+    if (st.latitude === null || st.longitude === null) return null;
+    return { x: st.longitude, y: -st.latitude };
+  }
+
+  resize(w: number, h: number, dpr = 1) {
+    this.w = w; this.h = h;
+    this.canvas.width = Math.max(1, Math.round(w * dpr)); this.canvas.height = Math.max(1, Math.round(h * dpr));
+    this.dpr = dpr;
+  }
+  private dpr = 1;
+
+  fit() {
+    const b = this.bounds, sx = this.sx();
+    const bw = Math.max(1e-6, (b.x1 - b.x0) * sx), bh = Math.max(1e-6, b.y1 - b.y0);
+    const k = Math.min(this.w / bw, this.h / bh) * 0.96;
+    this.minK = k; this.k = k;
+    this.tx = this.w / 2 - ((b.x0 + b.x1) / 2) * k; this.ty = this.h / 2 - ((b.y0 + b.y1) / 2) * k;
+  }
+  /** สเกลแกน x ของข้อมูลจริง (ลองจิจูดหดตามละติจูด) */
+  private sx() { return this.mode === 'real' ? Math.cos(((-(this.bounds.y0 + this.bounds.y1) / 2) * Math.PI) / 180) : 1; }
+  toScreen(x: number, y: number): Pt {
+    const cx = (this.bounds.x0 + this.bounds.x1) / 2;
+    return { x: (cx + (x - cx) * this.sx()) * this.k + this.tx, y: y * this.k + this.ty };
+  }
+  zoomAt(f: number, px: number, py: number) {
+    const nk = Math.min(Math.max(this.k * f, this.minK * 0.8), this.minK * 12);
+    this.tx = px - (px - this.tx) * (nk / this.k); this.ty = py - (py - this.ty) * (nk / this.k); this.k = nk;
+  }
+  pan(dx: number, dy: number) { this.tx += dx; this.ty += dy; }
+
+  hit(px: number, py: number): Cluster | null {
+    let best: Cluster | null = null, bd = 26;
+    for (const c of this.clusters) { const d = Math.hypot(c.x - px, c.y - py + 14); if (d < bd) { bd = d; best = c; } }
+    return best;
+  }
+  /** จุดที่แสดงอยู่ (หลังกรอง) */
+  get stations() { return this.views.map((p) => p.v); }
+  focus(stationId: string) {
+    const p = this.views.find((q) => q.v.station.stationId === stationId);
+    if (!p) return;
+    if (this.k < this.minK * 2.5) { const s0 = this.toScreen(p.wx, p.wy); this.zoomAt((this.minK * 2.5) / this.k, s0.x, s0.y); }
+    const s = this.toScreen(p.wx, p.wy);
+    this.pan(this.w / 2 - s.x, this.h / 2 - s.y);
+  }
+
+  draw() {
+    const g = this.canvas.getContext('2d')!;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.clearRect(0, 0, this.w, this.h);
+    if (this.mode === 'simulation') this.drawVillage(g); else this.drawGeo(g);
+    this.drawMarkers(g);
+  }
+
+  /* -------------------- ฐานแผนที่ -------------------- */
+  private rect(g: CanvasRenderingContext2D, x: number, z: number, w: number, d: number, fill: string, stroke = '#00000022', r = 3) {
+    const a = this.toScreen(x - w / 2, z - d / 2), b = this.toScreen(x + w / 2, z + d / 2);
+    g.fillStyle = fill; g.strokeStyle = stroke; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(a.x, a.y, b.x - a.x, b.y - a.y, Math.min(r * this.k * 0.2, 10)); g.fill(); g.stroke();
+  }
+  private label(g: CanvasRenderingContext2D, text: string, x: number, z: number, size = 13, color = STYLE.ink) {
+    const p = this.toScreen(x, z);
+    g.font = `600 ${size}px "Kanit", "Noto Sans Thai", sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 3.5; g.strokeStyle = color === '#ffffff' ? 'rgba(40,50,60,.85)' : 'rgba(255,250,235,.9)'; g.strokeText(text, p.x, p.y);
+    g.fillStyle = color; g.fillText(text, p.x, p.y);
+  }
+  private drawVillage(g: CanvasRenderingContext2D) {
+    g.fillStyle = this.opts.board ? '#eadbb4' : STYLE.paper;
+    g.fillRect(0, 0, this.w, this.h);
+    const b = SIM_BOUNDS;
+    this.rect(g, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0, b.y1 - b.y0, '#cfe3a5', '#9fb879', 6);
+    // ถนนสายหลักและทางเท้า
+    this.rect(g, 415, 32.2, 76, 8.4, '#8f9aa3', '#6f7a83', 0);
+    g.setLineDash([6, 6]); g.strokeStyle = '#f5f5f5'; g.lineWidth = 2;
+    const l0 = this.toScreen(378, 32.2), l1 = this.toScreen(452, 32.2);
+    g.beginPath(); g.moveTo(l0.x, l0.y); g.lineTo(l1.x, l1.y); g.stroke(); g.setLineDash([]);
+    this.rect(g, 414, 26.8, 68, 2.4, '#e0e4e6'); this.rect(g, 414, 37.6, 68, 2.4, '#e0e4e6');
+    const sq = VILLAGE.square;
+    this.rect(g, sq.x, 22.6, 22, 11, '#efe2cf', '#c9b79f');
+    this.rect(g, VILLAGE.park.x, 49, 13, 15, '#a5d38a', '#7cb35e');
+    this.rect(g, VILLAGE.school.x, VILLAGE.school.z, 14, 9, '#ffe0b2', '#e0a060');
+    this.rect(g, VILLAGE.hospital.x, VILLAGE.hospital.z, 14, 10, '#e3f2fd', '#64b5f6');
+    for (const [x, z] of VILLAGE.homes) this.rect(g, x, z, 8, 7, '#f7e9d7', '#c49a6c');
+    // บอร์ดแผนที่กลางลาน
+    this.rect(g, 414.6, 21.4, 4.0, 0.8, '#8d5a34', '#5d3a1f', 1);
+    const fs = Math.max(10, Math.min(15, this.k * 0.9));
+    this.label(g, 'ลานชุมชน', sq.x, 25.4, fs);
+    this.label(g, 'โรงเรียน', VILLAGE.school.x, VILLAGE.school.z, fs);
+    this.label(g, 'โรงพยาบาล', VILLAGE.hospital.x, VILLAGE.hospital.z - 2, fs);
+    this.label(g, 'สวนสาธารณะ', VILLAGE.park.x, 51, fs);
+    this.label(g, 'บ้านป้าสมศรี', 396, 10, fs * 0.9);
+    this.label(g, 'บ้านป้าฝน', 405, 50, fs * 0.9);
+    this.label(g, 'บ้านป้าน้อย', 446, 10, fs * 0.9);
+    this.label(g, 'ถนนสายหลัก', 386, 32.2, fs * 0.8, '#ffffff');
+  }
+  private drawGeo(g: CanvasRenderingContext2D) {
+    g.fillStyle = '#e8eef1'; g.fillRect(0, 0, this.w, this.h);
+    for (const l of this.layers) {
+      g.strokeStyle = l.kind === 'service_area' ? '#1565c0' : '#78909c';
+      g.fillStyle = l.kind === 'service_area' ? 'rgba(21,101,192,.08)' : 'rgba(255,255,255,.4)';
+      g.lineWidth = l.kind === 'service_area' ? 2 : 1;
+      for (const f of l.features) {
+        g.beginPath();
+        eachRing(f, (ring) => ring.forEach(([lon, lat], i) => { const p = this.toScreen(lon, -lat); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }));
+        g.fill('evenodd'); g.stroke();
+      }
+    }
+  }
+
+  /* -------------------- จุดตรวจ (รูปหยดน้ำ) + จัดกลุ่ม -------------------- */
+  private drawMarkers(g: CanvasRenderingContext2D) {
+    const cell = this.opts.cluster === false ? 0 : 46;
+    const clusters: Cluster[] = [];
+    for (const p of this.views) {
+      const s = this.toScreen(p.wx, p.wy);
+      const c = cell ? clusters.find((q) => Math.abs(q.x - s.x) < cell && Math.abs(q.y - s.y) < cell) : undefined;
+      if (c) { c.items.push(p); c.x = (c.x * (c.items.length - 1) + s.x) / c.items.length; c.y = (c.y * (c.items.length - 1) + s.y) / c.items.length; }
+      else clusters.push({ x: s.x, y: s.y, items: [p] });
+    }
+    this.clusters = clusters;
+    const scale = this.opts.board ? 1.25 : 1;
+    for (const c of clusters) {
+      if (c.items.length > 1) { this.drawCluster(g, c, scale); continue; }
+      const v = c.items[0].v;
+      const ui = ASSESSMENT_UI[v.assessment];
+      drop(g, c.x, c.y, 15 * scale, ui.color, this.selected === v.station.stationId);
+      g.fillStyle = '#fff'; g.font = `700 ${12 * scale}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(ui.icon, c.x, c.y - 14 * scale);
+      // ค่าของพารามิเตอร์ที่เลือก (ตามข้อมูล ไม่ปัดเอง)
+      const txt = `${fmtResult(v.result)}${v.result?.testStatus === 'completed' && v.result.value !== null && unitOf(v.result, this.pid) ? ` ${unitOf(v.result, this.pid)}` : ''}`;
+      g.font = `600 ${12.5 * scale}px "Kanit", "Noto Sans Thai", sans-serif`;
+      const w = g.measureText(txt).width + 12;
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = ui.color; g.lineWidth = 1.5;
+      g.beginPath(); g.roundRect(c.x - w / 2, c.y + 4, w, 19 * scale, 9); g.fill(); g.stroke();
+      g.fillStyle = '#1b2a36'; g.fillText(txt, c.x, c.y + 4 + 9.5 * scale);
+    }
+  }
+  private drawCluster(g: CanvasRenderingContext2D, c: Cluster, scale: number) {
+    const r = 17 * scale;
+    g.fillStyle = '#1565c0'; g.strokeStyle = '#fff'; g.lineWidth = 3;
+    g.beginPath(); g.arc(c.x, c.y - 10, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = `700 ${13 * scale}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(c.items.length), c.x, c.y - 10);
+  }
+}
+
+function drop(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, sel: boolean) {
+  g.save();
+  g.translate(x, y - r * 0.9);
+  g.beginPath();
+  g.moveTo(0, r * 0.95);
+  g.bezierCurveTo(r * 0.9, 0, r * 0.75, -r * 0.85, 0, -r * 0.95);
+  g.bezierCurveTo(-r * 0.75, -r * 0.85, -r * 0.9, 0, 0, r * 0.95);
+  g.closePath();
+  g.fillStyle = color; g.fill();
+  g.lineWidth = sel ? 4 : 2; g.strokeStyle = sel ? '#ffd54f' : '#ffffff'; g.stroke();
+  g.restore();
+}
+
+function pad(b: { x0: number; x1: number; y0: number; y1: number }, f: number) {
+  const dx = Math.max(0.01, (b.x1 - b.x0) * f), dy = Math.max(0.01, (b.y1 - b.y0) * f);
+  return { x0: b.x0 - dx, x1: b.x1 + dx, y0: b.y0 - dy, y1: b.y1 + dy };
+}
+function eachCoord(c: unknown, f: (lon: number, lat: number) => void) {
+  if (Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'number') { f(c[0], c[1]); return; }
+  if (Array.isArray(c)) for (const x of c) eachCoord(x, f);
+}
+function eachRing(feat: { type: string; coordinates: unknown }, f: (ring: [number, number][]) => void) {
+  const c = feat.coordinates as unknown;
+  if (feat.type === 'Polygon') (c as [number, number][][]).forEach(f);
+  else if (feat.type === 'MultiPolygon') (c as [number, number][][][]).forEach((p) => p.forEach(f));
+  else if (feat.type === 'LineString') f(c as [number, number][]);
+  else if (feat.type === 'MultiLineString') (c as [number, number][][]).forEach(f);
+}
+
+/** แปลง GeoJSON FeatureCollection (EPSG:4326) เป็นชั้นแผนที่ — ไม่แก้ไขพิกัด */
+export function geoLayerFrom(name: string, kind: GeoLayer['kind'], json: unknown): GeoLayer | null {
+  const j = json as { type?: string; features?: { geometry?: { type?: string; coordinates?: unknown } }[] };
+  if (!j || j.type !== 'FeatureCollection' || !Array.isArray(j.features)) return null;
+  const features = j.features.map((f) => f.geometry).filter((g): g is { type: string; coordinates: unknown } => !!g && typeof g.type === 'string' && Array.isArray(g.coordinates));
+  return features.length ? { name, kind, features } : null;
+}
