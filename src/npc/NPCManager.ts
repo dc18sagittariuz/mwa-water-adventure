@@ -52,14 +52,15 @@ export class NPCManager {
     // มือถือ: ป้ายชื่อเล็กลงและไม่แสดงบรรทัดตำแหน่ง (ดูได้ในกล่องสนทนา) เพื่อไม่ให้บังฉาก
     const compact = isCompactTouch();
     const name = createTextSprite(def.name, { bg: 'rgba(13,71,161,0.78)', size: 34, scale: compact ? 0.6 : 0.9 });
-    name.position.set(0, h + (compact ? 0.4 : 0.62), 0);
-    character.root.add(name);
     const role = createTextSprite(def.role, { bg: 'rgba(255,255,255,0.85)', color: '#0d47a1', size: 26, scale: 0.8, bold: false });
-    role.position.set(0, h + 0.27, 0);
+    // วางป้ายตามความสูงจริงของป้าย: ตำแหน่ง (บรรทัดล่าง) อยู่เหนือหัว แล้วชื่อต่อด้านบนโดยเว้นช่องไม่ให้ซ้อนกัน
+    role.position.set(0, h + 0.08 + role.scale.y / 2, 0);
+    const nameBottom = compact ? h + 0.4 - name.scale.y / 2 : role.position.y + role.scale.y / 2 + 0.05;
+    name.position.set(0, nameBottom + name.scale.y / 2, 0);
     role.userData.hideOnPhone = compact;
-    character.root.add(role);
+    character.root.add(name, role);
 
-    const markerY = h + 1.4;
+    const markerY = Math.max(h + 1.4, nameBottom + name.scale.y + 0.75);
     const markerEx = createTextSprite('!', { color: '#ffd600', size: 96, scale: 1.6 });
     markerEx.position.set(0, markerY, 0);
     const markerQ = createTextSprite('?', { color: '#ffd600', size: 96, scale: 1.6 });
