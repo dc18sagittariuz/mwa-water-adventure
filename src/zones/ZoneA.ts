@@ -230,10 +230,11 @@ export function buildZoneA(ctx: ZoneContext) {
     });
   }
   // ขวดเก็บตัวอย่างวางบนท่า (ของตกแต่ง)
-  void placeInstances(env, 'assets/environment/sample_bottle.glb', [{ x: jx - 1.2, y: jt.deck, z: jz + 1.6, s: 1.4 }, { x: jx - 1.0, y: jt.deck, z: jz + 1.75, s: 1.4, ry: 0.6 }], { castShadow: false });
+  void placeInstances(env, 'assets/environment/sample_bottle.glb', [{ x: jx - 0.55, y: jt.deck, z: jz + 0.35, s: 1.4 }, { x: jx - 0.35, y: jt.deck, z: jz + 0.55, s: 1.4, ry: 0.6 }], { castShadow: false });
   col.addBox(jt.x0, jt.deck, jt.z0 - 0.2, jt.x1, jt.deck + 1.3, jt.z0 + 0.25);
   // V2: กล่องเก็บตัวอย่างน้ำ (sample cooler) ข้างขวดตัวอย่าง: เก็บตัวอย่างให้เย็นระหว่างนำส่งห้องปฏิบัติการ
-  void placeInstances(env, 'assets/items/sample_cooler.glb', [{ x: jx - 1.75, y: jt.deck, z: jz + 1.55, ry: 0.3, s: 1.6 }]);
+  void placeInstances(env, 'assets/items/sample_cooler.glb', [{ x: jx - 1.1, y: jt.deck, z: jz + 0.45, ry: 0, s: 1.6 }]);
+  col.addBox(jx - 1.5, jt.deck, jz + 0.1, jx - 0.7, jt.deck + 0.6, jz + 0.8);
   col.addBox(jt.x0, -4, jt.z0, jt.x1, jt.deck, jt.z1);
   // ทางลาดจากตลิ่งขึ้นท่า: ตลิ่งตรงหัวท่าต่ำกว่าพื้นท่า ~0.9 m (เกินขั้นบันไดที่เดินขึ้นได้) จึงเพิ่มทางลาดเต็มความกว้าง
   {
