@@ -5,6 +5,7 @@ import { buildProceduralBody, type ProceduralBody } from './ProceduralBody';
 import { ProceduralAnimator } from './ProceduralAnimator';
 import { GLBCharacter, loadGLTF } from './GLBCharacter';
 import { assetUrl } from '../assets/GLBAssets';
+import { hdCharacters } from '../world/detail';
 
 /**
  * ตัวละคร 1 ตัว = root (Controller ขยับ/หมุน) + visual (GLB หรือ procedural) + state machine
@@ -13,6 +14,8 @@ import { assetUrl } from '../assets/GLBAssets';
 
 /** รายชื่อไฟล์ GLB ที่มีจริง (อ่านจาก public/assets/characters/manifest.json) */
 let manifest: Record<string, string> = {};
+/** ไฟล์ความละเอียดสูง (ใช้เฉพาะโหมดกราฟิก "สูง" บนคอม ดู world/detail.ts) */
+let hdManifest: Record<string, string> = {};
 let manifestLoaded = false;
 
 /** โหลด manifest ครั้งเดียวตอนเริ่มเกม ไม่มีไฟล์ก็ไม่เป็นไร (ใช้ตัวละครสำรอง) */
@@ -22,8 +25,9 @@ export async function loadCharacterManifest() {
   try {
     const res = await fetch(assetUrl('assets/characters/manifest.json'), { cache: 'no-cache' });
     if (res.ok) {
-      const j = await res.json() as { models?: Record<string, string> };
+      const j = await res.json() as { models?: Record<string, string>; hd?: Record<string, string> };
       manifest = j.models ?? {};
+      hdManifest = j.hd ?? {};
     }
   } catch { manifest = {}; }
   return manifest;
@@ -83,11 +87,13 @@ export class Character {
     this.root.add(this.contact);
 
     const file = manifest[this.config.modelKey ?? this.config.id] ?? manifest[this.config.id];
-    if (file) void this.loadGLB(file);
+    const hdFile = hdCharacters() && file ? hdManifest[file] : undefined;
+    if (hdFile) void this.loadGLB(hdFile).then((ok) => { if (!ok) void this.loadGLB(file!); });
+    else if (file) void this.loadGLB(file);
   }
 
   /** โหลดโมเดล GLB (ถ้ามีใน manifest) แล้วสลับแทนตัวละครสำรอง */
-  async loadGLB(file: string) {
+  async loadGLB(file: string): Promise<boolean> {
     try {
       const gltf = await loadGLTF(`assets/characters/${file}`);
       const g = new GLBCharacter(gltf, this.config);
@@ -99,9 +105,11 @@ export class Character {
       this.kind = 'glb';
       this.asm.setBackend(g);
       this.onVisualChange?.('glb', `clips: ${g.availableClips.join(', ') || '(ไม่มีคลิป)'}`);
+      return true;
     } catch (e) {
       console.warn(`[character] โหลด ${file} ไม่สำเร็จ ใช้ตัวละครสำรองแทน`, e);
       this.onVisualChange?.('procedural', `โหลด ${file} ไม่สำเร็จ`);
+      return false;
     }
   }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadGLB } from '../assets/GLBAssets';
+import { hdCharacters } from '../world/detail';
 import { bus } from '../core/EventBus';
 
 type AquaClip = 'Idle' | 'Walk' | 'Run' | 'Jump' | 'Wave' | 'Celebrate' | 'Talk';
@@ -137,7 +138,8 @@ export class Aqua {
     try {
       // aqua_meshy.glb = โมเดล Meshy ของผู้ใช้ (ไม่มี rig) ถ้าโหลดไม่ได้ใช้ aqua.glb เดิม แล้วจึงใช้ตัว procedural
       let gltf;
-      try { gltf = await loadGLB('assets/characters/aqua_meshy.glb'); }
+      // โหมดกราฟิก "สูง" บนคอมใช้ aqua_meshy_hd.glb (โมเดลเต็ม texture 2048)
+      try { gltf = hdCharacters() ? await loadGLB('assets/characters/aqua_meshy_hd.glb').catch(() => loadGLB('assets/characters/aqua_meshy.glb')) : await loadGLB('assets/characters/aqua_meshy.glb'); }
       catch (e) { console.warn('[aqua] โหลด aqua_meshy.glb ไม่สำเร็จ ลอง aqua.glb', e); gltf = await loadGLB('assets/characters/aqua.glb'); }
       const model = SkeletonUtils.clone(gltf.scene);
       model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; } });

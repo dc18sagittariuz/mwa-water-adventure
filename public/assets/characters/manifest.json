@@ -24,5 +24,26 @@
     "farmer": "farmer_meshy.glb",
     "citizen_jug": "citizen_jug_meshy.glb",
     "student_female": "student_female_rigged.glb"
-  }
+  },
+  "hd": {
+    "citizen_jug_meshy.glb": "citizen_jug_meshy_hd.glb",
+    "citizen_meshy.glb": "citizen_meshy_hd.glb",
+    "civil_servant_female_meshy.glb": "civil_servant_female_meshy_hd.glb",
+    "distribution_officer_meshy.glb": "distribution_officer_meshy_hd.glb",
+    "engineer_senior_rigged.glb": "engineer_senior_rigged_hd.glb",
+    "farmer_meshy.glb": "farmer_meshy_hd.glb",
+    "nurse_meshy.glb": "nurse_meshy_hd.glb",
+    "operator_meshy.glb": "operator_meshy_hd.glb",
+    "player_engineer.glb": "player_engineer_hd.glb",
+    "scientist_male_meshy.glb": "scientist_male_meshy_hd.glb",
+    "scientist_meshy.glb": "scientist_meshy_hd.glb",
+    "source_officer_meshy.glb": "source_officer_meshy_hd.glb",
+    "student_female_rigged.glb": "student_female_rigged_hd.glb",
+    "student_meshy.glb": "student_meshy_hd.glb",
+    "technician_female_meshy.glb": "technician_female_meshy_hd.glb",
+    "technician_meshy.glb": "technician_meshy_hd.glb",
+    "technician_young_rigged.glb": "technician_young_rigged_hd.glb",
+    "villager_meshy.glb": "villager_meshy_hd.glb"
+  },
+  "_comment_hd": "hd: ไฟล์ความละเอียดสูง (~50k สามเหลี่ยม texture 2048 WebP) ใช้แทนไฟล์ใน models เฉพาะโหมดกราฟิก \"สูง\" บนคอม (src/world/detail.ts) Aqua ใช้ aqua_meshy_hd.glb ใน Aqua.ts"
 }

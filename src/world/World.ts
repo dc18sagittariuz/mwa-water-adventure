@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRAPHICS_PRESETS, type GraphicsQuality } from '../config/settings';
+import { setDetailQuality, applyAnisotropy } from './detail';
 
 /** Renderer, Scene, แสง, ท้องฟ้า และหมอก */
 export class World {
@@ -123,6 +124,8 @@ export class World {
     const mobile = document.body.classList.contains('touch');
     // จำกัดความละเอียดบนมือถือ
     const maxPR = mobile ? Math.min(p.pixelRatio, 1.25) : p.pixelRatio;
+    setDetailQuality(q, this.renderer, mobile);
+    applyAnisotropy(this.scene);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPR));
     this.renderer.shadowMap.enabled = p.shadows;
     this.renderer.shadowMap.type = q === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;

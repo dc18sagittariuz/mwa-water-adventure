@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { anisoLevel } from '../world/detail';
 import { RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, ROAD_PATH, TRAIL_PATHS, CHECKPOINTS, type V2 } from '../config/worldLayout';
 import { NPCS } from '../config/npcs';
 import { QUESTS, HIDDEN_DROPS } from '../config/quests';
@@ -180,7 +181,7 @@ export function glbSign(group: THREE.Group, col: CollisionWorld, title: string, 
     c.fillStyle = '#4a6a85'; c.font = '500 34px Kanit, sans-serif'; c.fillText(sub, 256, 150, 480);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = anisoLevel();
     const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.34 * S, 0.5 * S), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
     plane.position.set(x + Math.sin(ry) * 0.1 * S, y + 1.12 * S, z + Math.cos(ry) * 0.1 * S);
     plane.rotation.y = ry;

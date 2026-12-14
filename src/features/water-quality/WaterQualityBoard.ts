@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { anisoLevel } from '../../world/detail';
 import { assetUrl, loadGLB } from '../../assets/GLBAssets';
 import { THAI_FONT } from '../../world/Props';
 import { terrainHeight } from '../../world/Terrain';
@@ -145,7 +146,7 @@ export function buildWaterQualityBoard(ctx: ZoneContext, service: WaterQualitySe
   const plCanvas = document.createElement('canvas');
   plCanvas.width = 1024; plCanvas.height = Math.round(1024 * plH / plW);
   const plTex = new THREE.CanvasTexture(plCanvas);
-  plTex.colorSpace = THREE.SRGBColorSpace; plTex.anisotropy = 4;
+  plTex.colorSpace = THREE.SRGBColorSpace; plTex.anisotropy = anisoLevel();
   const drawPlaque = () => { plaqueCanvas(plCanvas, P.title); plTex.needsUpdate = true; };
   drawPlaque();
   document.fonts?.load(`700 64px ${THAI_FONT}`, P.title).then(drawPlaque).catch(() => undefined);

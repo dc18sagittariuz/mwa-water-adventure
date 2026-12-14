@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { anisoLevel } from './detail';
 import { RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, WORLD_BOUNDS as LEGACY_BOUNDS, ROAD_PATH, TRAIL_PATHS, type V2 } from '../config/worldLayout';
 import { ZONE_DEFS, ZONE_WORLD_RECTS, ISLAND, MOUNTAINS, ZONE_BLEND, TERRAIN_BOUNDS, SEA_LEVEL, type ZoneDef, type ZoneFrame } from './config/worldLayout';
 import { WORLD_RIVERS, WATERFALLS } from './config/waterNetwork';
@@ -190,7 +191,7 @@ function applyGrassTexture(m: THREE.MeshStandardMaterial) {
   new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/environment/meshy_decor/grass_top.jpg`, (t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.NoColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = anisoLevel();
     uni.grassMap.value = t; uni.grassOn.value = 1;
   });
   m.onBeforeCompile = (sh) => {

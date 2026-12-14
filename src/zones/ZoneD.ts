@@ -1,6 +1,7 @@
 import { meshyForest } from '../world/MeshyForest';
 import { installWaterQualityZoneD, wqLabLabel, wqLabRoom } from '../features/water-quality/WaterQualityQuest';
 import * as THREE from 'three';
+import { anisoLevel } from '../world/detail';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAB, ZONE_D_FENCE_X, ZONE_D_GATE, ZONE_E_FENCE_X, ZONE_E_GATE, type Rect } from '../config/worldLayout';
 import { HIDDEN_TOOLS } from '../config/quests';
@@ -308,7 +309,7 @@ export function buildZoneD(ctx: ZoneContext) {
   cv.width = 768; cv.height = 384;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = anisoLevel();
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 3.0), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   screen.position.set(BD.x, 2.7, BD.z + 0.21);
   scene.add(screen);

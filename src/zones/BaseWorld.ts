@@ -1,5 +1,6 @@
 import { meshyForest, meshyForestLOD } from '../world/MeshyForest';
 import * as THREE from 'three';
+import { anisoLevel } from '../world/detail';
 import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, CANAL, SUMP, type V2 } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { buildTerrainMesh, terrainHeight, worldHeight, worldRiverDistance, worldReserved, zoneWeightAt, islandShape } from '../world/Terrain';
@@ -61,7 +62,7 @@ const cobble = () => {
   new THREE.TextureLoader().load(assetUrl('assets/environment/meshy_decor/cobble_top.jpg'), (t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = anisoLevel();
     m.map = t; m.needsUpdate = true;
   });
   cobbleMat = m;

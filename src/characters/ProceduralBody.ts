@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { anisoLevel } from '../world/detail';
 import type { CharacterLook } from './CharacterConfig';
 
 /**
@@ -173,7 +174,7 @@ function helmetLogoTexture() {
   c.fillText('MWA', 128, 124);
   logoTex = new THREE.CanvasTexture(cv);
   logoTex.colorSpace = THREE.SRGBColorSpace;
-  logoTex.anisotropy = 4;
+  logoTex.anisotropy = anisoLevel();
   return logoTex;
 }
 

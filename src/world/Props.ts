@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { anisoLevel } from './detail';
 import type { StaticBuilder } from './StaticBuilder';
 
 export const THAI_FONT = '"Kanit", "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", sans-serif';
@@ -30,7 +31,7 @@ function signTexture(title: string, sub: string | undefined, bg: string, fg: str
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = anisoLevel();
   return t;
 }
 
