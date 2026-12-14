@@ -18,8 +18,10 @@ export { loadGLB as loadGLTF } from '../assets/GLBAssets';
  * ชื่อคลิปทางเลือก: MWA 3D Asset Pack v1 ใช้ชื่อ Idle/Walk/Run/Jump/Land/Wave/Talk/Inspect/Collect/Celebrate
  * ถ้าไม่พบชื่อตาม config จะลองชื่อเหล่านี้ตามลำดับ
  */
+const _hq = new THREE.Quaternion(), _rq = new THREE.Quaternion(), _ax = new THREE.Vector3();
+
 const CLIP_ALIASES: Partial<Record<AnimName, string[]>> = {
-  idle: ['Idle', 'Standing', 'Breathing Idle', 'Idle 02'], walk: ['Walk', 'Walking'], run: ['Run', 'Running', 'Jogging'],
+  idle: ['Idle', 'Standing', 'Breathing Idle', 'Idle 02', 'Idle_9'], walk: ['Walk', 'Walking'], run: ['Run', 'Running', 'Jogging'],
   jumpStart: ['Jump', 'Jumping', 'Jump Start'], jumpLoop: ['Jump Loop', 'Falling', 'Jump', 'Jumping'], land: ['Land', 'Landing'],
   wave: ['Wave', 'Waving', 'Wave Hello'], talk: ['Talk', 'Talking'], pickup: ['Collect', 'PickUp', 'Pick Up', 'Picking Up'],
   inspect: ['Inspect', 'InspectSample', 'Looking Around', 'Kneeling Inspect'],
@@ -46,6 +48,7 @@ export class GLBCharacter implements AnimBackend {
   private current: THREE.AnimationAction | null = null;
   private currentName: AnimName = 'idle';
   private head: THREE.Object3D | null = null;
+  private headPre: THREE.Quaternion | null = null;
   private blinkMesh: THREE.Mesh | null = null;
   private blinkIndex = -1;
   private blinkT = 3; private blink = 0;
@@ -75,7 +78,10 @@ export class GLBCharacter implements AnimBackend {
     // ปรับขนาดอัตโนมัติให้สูงเท่าตัวละครในเกม (ถ้า config ไม่ได้กำหนด scale เอง)
     let scale = cfg.scale;
     if (cfg.fitHeight) {
-      const box = new THREE.Box3().setFromObject(model);
+      // SkinnedMesh: อัปเดตกระดูกก่อนวัด ไม่งั้นกล่องขอบเขตคำนวณจากกระดูกที่ยังไม่ได้อัปเดต
+      model.updateMatrixWorld(true);
+      model.traverse((o) => { const sm = o as THREE.SkinnedMesh; if (sm.isSkinnedMesh) { sm.skeleton.update(); sm.computeBoundingBox(); } });
+      const box = new THREE.Box3().setFromObject(model, true);
       const h = box.max.y - box.min.y;
       if (h > 0.1) scale = cfg.height / h;
     }
@@ -245,12 +251,22 @@ export class GLBCharacter implements AnimBackend {
     const walk = this.actions.get('walk'), run = this.actions.get('run');
     if (walk) walk.timeScale = this.currentName === 'walk' ? Math.max(0.5, speed / this.cfg.clipSpeeds.walk) : 1;
     if (run) run.timeScale = this.currentName === 'run' ? Math.max(0.6, speed / this.cfg.clipSpeeds.run) : 1;
+    // คืนค่าการหมุนศีรษะของเฟรมก่อน (กันการหมุนสะสมเมื่อ mixer ไม่เขียนค่าทับ เช่น ตอนเกมหยุด)
+    if (this.head && this.headPre) this.head.quaternion.copy(this.headPre);
     this.mixer.update(dt);
+    if (this.head) (this.headPre ??= new THREE.Quaternion()).copy(this.head.quaternion);
     // หันศีรษะมองเป้าหมาย (เพิ่มหลังจาก mixer)
     const k = 1 - Math.exp(-dt * 5);
     this.yaw += ((look ? Math.max(-1, Math.min(1, look.yaw)) : 0) - this.yaw) * k;
     this.pitch += ((look ? Math.max(-0.35, Math.min(0.4, look.pitch)) : 0) - this.pitch) * k;
-    if (this.head) { this.head.rotateY(this.yaw * 0.7); this.head.rotateX(this.pitch); }
+    if (this.head && (Math.abs(this.yaw) > 1e-4 || Math.abs(this.pitch) > 1e-4)) {
+      // แกนกระดูกศีรษะของแต่ละไฟล์ไม่เหมือนกัน (เช่น Meshy แกน Y ของกระดูกไม่ได้ชี้ขึ้น) จึงหมุนรอบแกนขึ้น/แกนขวาของตัวละคร
+      // แล้วแปลงแกนนั้นเป็นแกนในพื้นที่ของกระดูกก่อนหมุน
+      const root = this.object.getWorldQuaternion(_rq);
+      this.head.rotateOnAxis(_ax.set(0, 1, 0).applyQuaternion(root).applyQuaternion(this.head.getWorldQuaternion(_hq).invert()).normalize(), this.yaw * 0.7);
+      this.head.updateMatrixWorld();
+      this.head.rotateOnAxis(_ax.set(1, 0, 0).applyQuaternion(root).applyQuaternion(this.head.getWorldQuaternion(_hq).invert()).normalize(), this.pitch);
+    }
     // กะพริบตาด้วย morph target (ถ้ามี)
     if (this.blinkMesh && this.blinkMesh.morphTargetInfluences) {
       this.blinkT -= dt;

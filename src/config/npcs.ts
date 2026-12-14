@@ -23,7 +23,7 @@ export interface NPCDef {
 export const NPCS: NPCDef[] = [
   {
     id: 'chief', name: 'หัวหน้าวารี', role: 'หัวหน้าศูนย์ควบคุมการผลิตน้ำ', phase: 1, x: -86, z: 50, facing: -2.2,
-    character: { preset: 'engineer', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f3c9a0', outer: '#ffd21f', held: 'clipboard', eyes: '#4a2a14' } },
+    character: { preset: 'engineer', model: 'technician_female', look: { hairStyle: 'bob', hair: '#2a1810', skin: '#f3c9a0', outer: '#ffd21f', held: 'clipboard', eyes: '#4a2a14' } },
     portrait: '👩‍💼',
     firstTalkAchievement: 'first_day',
     idleLines: [
@@ -69,7 +69,7 @@ export const NPCS: NPCDef[] = [
   // ---------- ชาวชุมชน (คุยได้ ไม่มีภารกิจ) ----------
   {
     id: 'fon', name: 'ป้าฝน', role: 'ประชาชนผู้ใช้น้ำ', phase: 1, x: -76, z: 39, facing: 2.4,
-    character: { preset: 'citizen' },
+    character: { preset: 'citizen', model: 'citizen_jug' },
     portrait: '👩',
     idleLines: [
       'ป้าใช้ถุงผ้าไปตลาดทุกวัน ขยะพลาสติกจะได้ไม่ไหลลงแม่น้ำ',
@@ -123,7 +123,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'mali', name: 'น้องมะลิ', role: 'นักเรียนฝึกงานห้องเคมี', phase: 3, x: 284, z: 27, facing: 0.6,
-    character: { preset: 'student', model: 'student_classic', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a' } },
+    character: { preset: 'student', model: 'student_female', look: { hairStyle: 'ponytail', hair: '#2a1810', skin: '#f0c39a' } },
     portrait: '👧',
     idleLines: ['หนูเพิ่งรู้ว่าเครื่องวัด pH ต้องสอบเทียบกับน้ำยามาตรฐานก่อนใช้ทุกวันเลย', 'ทำไมน้ำบางขวดใสแต่ไม่ผ่านนะ? ต้องรอดูผลห้องจุลชีววิทยา'],
   },
@@ -154,7 +154,7 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'nurse_jan', name: 'พยาบาลจันทร์', role: 'พยาบาลโรงพยาบาลชุมชน', phase: 4, x: 438.5, z: 42, facing: -0.4,
-    character: { preset: 'scientist', model: 'scientist_classic', look: { hairStyle: 'bun', hair: '#1c120c', skin: '#ecbf94', outer: '#e3f2fd', glasses: false, held: 'clipboard' } },
+    character: { preset: 'scientist', model: 'nurse', look: { hairStyle: 'bun', hair: '#1c120c', skin: '#ecbf94', outer: '#e3f2fd', glasses: false, held: 'clipboard' } },
     portrait: '🧑‍⚕️',
     idleLines: ['โรงพยาบาลใช้น้ำสะอาดตลอด 24 ชั่วโมง ทั้งล้างมือ ทำความสะอาดเครื่องมือ และดูแลผู้ป่วย'],
   },
@@ -166,13 +166,13 @@ export const NPCS: NPCDef[] = [
   },
   {
     id: 'pa_noi', name: 'ป้าน้อย', role: 'ชาวบ้านผู้ดูแลสวน', phase: 4, x: 426.4, z: 57.6, facing: 0,
-    character: { preset: 'citizen', look: { hairStyle: 'bun', hair: '#3b2416', skin: '#e2ae80', outer: '#ffb74d' } },
+    character: { preset: 'citizen', model: 'farmer', look: { hairStyle: 'bun', hair: '#3b2416', skin: '#e2ae80', outer: '#ffb74d' } },
     portrait: '👩‍🌾',
     idleLines: ['ป้าชอบดูแลสวนสาธารณะของชุมชน ต้นไม้ช่วยให้อากาศเย็นสบาย'],
   },
   {
     id: 'nong_mew', name: 'น้องเหมียว', role: 'นักเรียน', phase: 4, x: 412.5, z: 44, facing: 2.6,
-    character: { preset: 'student', model: 'student_classic', look: { hairStyle: 'ponytail', hair: '#3b2416', skin: '#f6cfa5' } },
+    character: { preset: 'student', model: 'student_female', look: { hairStyle: 'ponytail', hair: '#3b2416', skin: '#f6cfa5' } },
     portrait: '🧒',
     idleLines: ['หนูปิดก๊อกตอนแปรงฟันแล้วนะ! แม่บอกว่าประหยัดน้ำได้เป็นถังเลย'],
   },

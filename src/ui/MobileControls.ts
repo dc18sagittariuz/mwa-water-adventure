@@ -36,10 +36,10 @@ export class MobileControls {
       btns.appendChild(b);
       return b;
     };
-    const run = mk('🏃 วิ่ง', '', () => { input.runToggle = !input.runToggle; run.classList.toggle('on', input.runToggle); });
-    mk('✋ E', 'big', () => input.press('KeyE'));
-    mk('🎒', '', () => input.press('KeyI'));
-    mk('⬆ กระโดด', 'big', () => input.press('Space'));
+    // มือถือ: เหลือ 3 ปุ่ม (กระเป๋าอยู่ในแถบปุ่มมุมขวาบนแล้ว)
+    const run = mk('🏃<span>วิ่ง</span>', 'run', () => { input.runToggle = !input.runToggle; run.classList.toggle('on', input.runToggle); });
+    mk('✋<span>คุย</span>', 'big act', () => input.press('KeyE'));
+    mk('⬆<span>กระโดด</span>', 'big jump', () => input.press('Space'));
     this.root.append(joy, btns);
     uiRoot().appendChild(this.root);
 

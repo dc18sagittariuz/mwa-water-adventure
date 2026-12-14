@@ -3,6 +3,7 @@ import { NPCS, type NPCDef } from '../config/npcs';
 import { legacyToWorld } from '../world/config/zoneDefinitions';
 import { Character } from '../characters/Character';
 import { createTextSprite } from '../world/Props';
+import { isCompactTouch } from '../ui/dom';
 import type { CollisionWorld } from '../physics/Collision';
 import type { InteractionSystem } from '../core/Interactions';
 import type { QuestManager } from '../quests/QuestManager';
@@ -48,11 +49,14 @@ export class NPCManager {
     this.scene.add(character.root);
     const h = character.config.height;
 
-    const name = createTextSprite(def.name, { bg: 'rgba(13,71,161,0.78)', size: 34, scale: 0.9 });
-    name.position.set(0, h + 0.62, 0);
+    // มือถือ: ป้ายชื่อเล็กลงและไม่แสดงบรรทัดตำแหน่ง (ดูได้ในกล่องสนทนา) เพื่อไม่ให้บังฉาก
+    const compact = isCompactTouch();
+    const name = createTextSprite(def.name, { bg: 'rgba(13,71,161,0.78)', size: 34, scale: compact ? 0.6 : 0.9 });
+    name.position.set(0, h + (compact ? 0.4 : 0.62), 0);
     character.root.add(name);
     const role = createTextSprite(def.role, { bg: 'rgba(255,255,255,0.85)', color: '#0d47a1', size: 26, scale: 0.8, bold: false });
     role.position.set(0, h + 0.27, 0);
+    role.userData.hideOnPhone = compact;
     character.root.add(role);
 
     const markerY = h + 1.4;
@@ -101,7 +105,7 @@ export class NPCManager {
       // V2: ป้ายชื่อแสดงเฉพาะเมื่อเข้าใกล้ (ลดความรกของจอ) และซ่อนเมื่อกล้องอยู่ชิด NPC มากจนป้ายบังจอ
       const camNear = camPos ? Math.hypot(camPos.x - root.position.x, camPos.z - root.position.z) < 4.5 : false;
       n.nameTag.visible = d < 18 && !camNear;
-      n.roleTag.visible = d < 9 && !camNear;
+      n.roleTag.visible = d < 9 && !camNear && !n.roleTag.userData.hideOnPhone;
       // ไกลมาก: ซ่อนโมเดลและไม่คำนวณท่าทาง (ป้ายชื่อและเครื่องหมาย ! ? ยังมองเห็น)
       n.character.setModelVisible(d < 85);
       // V2: เงาของ NPC เฉพาะที่อยู่ใกล้ (ไกลกว่านี้เงาเล็กมากจนมองไม่เห็น แต่ยังเสีย draw call ใน shadow pass)

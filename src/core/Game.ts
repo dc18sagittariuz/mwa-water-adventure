@@ -67,6 +67,7 @@ import { LEVELS } from '../config/levels';
 import { WQ_PARAMS, PHASE2_SIM } from '../config/waterQuality';
 import type { GameSettings } from '../config/settings';
 import { setLanguage } from '../localization/i18n';
+import { requestGameFullscreen, fullscreenHint } from '../ui/Fullscreen';
 
 type Mode = 'loading' | 'menu' | 'playing';
 /** ฉากหลังเมนู: กล้องหมุนรอบหุบเขาแม่น้ำของ Zone A (พิกัดเดิม -55, -5) */
@@ -274,6 +275,7 @@ export class Game {
   }
 
   private beginPlay() {
+    requestGameFullscreen();
     this.audio.init();
     this.applySettings(this.settings);
     this.menu.hide();
@@ -281,6 +283,8 @@ export class Game {
     this.hud.show(true);
     this.mobile?.show(true);
     this.clock.update();
+    const fsHint = fullscreenHint();
+    if (fsHint) setTimeout(() => this.hud.toast(fsHint, 'info'), 4000);
   }
 
   newGame() {

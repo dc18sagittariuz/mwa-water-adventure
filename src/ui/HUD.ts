@@ -92,6 +92,7 @@ export class HUD {
     const mk = (icon: string, key: string, id: 'quest' | 'map' | 'inv' | 'hint' | 'pause', title: string) => {
       const b = el('button', 'icon-btn', `${icon}<span class="key">${key}</span>`);
       b.title = title; b.setAttribute('aria-label', title);
+      b.dataset.btn = id;
       b.addEventListener('click', (e) => { e.stopPropagation(); this.onButton?.(id); });
       btns.appendChild(b);
     };
