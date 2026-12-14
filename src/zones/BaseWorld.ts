@@ -117,6 +117,47 @@ export function onWorldBridge(x: number, z: number, pad = 0) {
 /** ความสูงพื้นสะพาน: ไล่ระดับระหว่างตลิ่งสองฝั่ง + โค้งขึ้นตรงกลาง */
 const deckY = (b: WorldBridge, s: number) => { const t = Math.min(1, Math.max(0, s)); return b.deckA + (b.deckB - b.deckA) * t + Math.sin(Math.PI * t) * 0.8; };
 
+/**
+ * ความสูงผิวทางเดิน (ใช้วางแถบทางเดิน): บนสะพานอยู่เหนือพื้นสะพานเล็กน้อยไม่ให้แผ่นพื้นโผล่ทะลุ
+ * และที่ปลายสะพานมีทางลาดสั้น ๆ ลงไปหาพื้นดิน แทนขั้นสะดุดที่ทางเดินจมใต้แผ่นพื้นแผ่นแรก
+ */
+function pathSurfaceY(x: number, z: number) {
+  const g = worldHeight(x, z);
+  let y = g;
+  for (const b of WORLD_BRIDGES) {
+    const q = bridgeLocal(b, x, z);
+    if (q.c > b.halfWidth + 0.6) continue;
+    const over = q.s < 0 ? -q.s * q.L : q.s > 1 ? (q.s - 1) * q.L : 0;
+    if (over > 3) continue;
+    y = Math.max(y, deckY(b, q.s) + 0.04 - over * 0.12);
+  }
+  return y;
+}
+
+/**
+ * ทางเดินที่ข้ามสะพาน: ตัดจุดที่อยู่ในช่วงสะพานออกแล้ววางแนวตรงตามแกนสะพานแทน
+ * (สะพานยาวกว่าช่วงเส้นทางที่ตัดแม่น้ำ ปลายสะพานจึงเคยเลยไปยังช่วงที่ทางเดินเลี้ยว ทำให้ขอบทางเดินจมใต้พื้นสะพาน)
+ */
+function alignToBridges(pts: V2[], pathId: string): V2[] {
+  let out = pts.slice();
+  for (const b of WORLD_BRIDGES) {
+    if (!b.id.startsWith(`bridge_${pathId}_`)) continue;
+    const L = Math.hypot(b.bx - b.ax, b.bz - b.az);
+    const near = (p: V2) => { const q = bridgeLocal(b, p[0], p[1]); return q.s > -1.5 / L && q.s < 1 + 1.5 / L && q.c < 6; };
+    const first = out.findIndex(near);
+    if (first < 0) continue;
+    let last = first;
+    while (last + 1 < out.length && near(out[last + 1])) last++;
+    // เรียงปลายสะพานตามทิศของเส้นทาง
+    const sFirst = bridgeLocal(b, out[first][0], out[first][1]).s, sLast = bridgeLocal(b, out[last][0], out[last][1]).s;
+    const ends: V2[] = sFirst <= sLast ? [[b.ax, b.az], [b.bx, b.bz]] : [[b.bx, b.bz], [b.ax, b.az]];
+    // จุดพักทางลาดสั้น ๆ ต่อจากปลายสะพาน ให้แถบทางเดินเลี้ยวบนพื้นดินแทนบนสะพาน
+    const ux = (ends[1][0] - ends[0][0]) / L, uz = (ends[1][1] - ends[0][1]) / L;
+    out = [...out.slice(0, first), [ends[0][0] - ux * 1.5, ends[0][1] - uz * 1.5], ends[0], ends[1], [ends[1][0] + ux * 1.5, ends[1][1] + uz * 1.5], ...out.slice(last + 1)];
+  }
+  return out;
+}
+
 function buildBridgeMesh(sb: StaticBuilder, b: WorldBridge) {
   const L = Math.hypot(b.bx - b.ax, b.bz - b.az);
   const ry = Math.atan2(b.bx - b.ax, b.bz - b.az);
@@ -129,7 +170,7 @@ function buildBridgeMesh(sb: StaticBuilder, b: WorldBridge) {
     const x = b.ax + (b.bx - b.ax) * s, z = b.az + (b.bz - b.az) * s;
     const y = deckY(b, s);
     // แผ่นพื้นสะพาน (เอียงเล็กน้อยตามความโค้ง)
-    sb.add(new THREE.BoxGeometry(w, 0.32, L / n + 0.06), deckCol, x, y - 0.16, z, -Math.atan2(deckY(b, s + 0.5 / n) - deckY(b, s - 0.5 / n), L / n), ry, 0);
+    sb.addYXZ(new THREE.BoxGeometry(w, 0.32, L / n + 0.06), deckCol, x, y - 0.16, z, -Math.atan2(deckY(b, s + 0.5 / n) - deckY(b, s - 0.5 / n), L / n), ry, 0);
     for (const side of [-1, 1]) {
       const ox = Math.cos(ry) * side * (b.halfWidth + 0.05), oz = -Math.sin(ry) * side * (b.halfWidth + 0.05);
       if (i % 2 === 0) sb.box(0.22, 1.05, 0.22, railCol, x + ox, y, z + oz, ry);
@@ -190,7 +231,7 @@ export function buildBaseWorld(ctx: ZoneContext) {
   for (const p of NAV_POLYLINES) {
     // ทางหลักปูหิน (UV: u ข้ามความกว้าง, v = ระยะ/2.2 m) ทางเดินสำรวจเป็นทางดิน
     const main = p.def.kind === 'main';
-    const geo = buildRibbon(p.pts, p.def.width, (x, z) => { const b = onWorldBridge(x, z, 0.6); return b ? deckY(b, bridgeLocal(b, x, z).s) + 0.02 : worldHeight(x, z); }, 0.06, main ? 2.2 : 4, 1.5);
+    const geo = buildRibbon(alignToBridges(p.pts, p.def.id), p.def.width, pathSurfaceY, 0.06, main ? 2.2 : 4, 0.75);
     if (main) { const uv = geo.getAttribute('uv') as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * p.def.width / 2.2); }
     const m = new THREE.Mesh(geo, main ? cobble() : dirtMat);
     m.receiveShadow = true;
@@ -236,25 +277,40 @@ export function buildBaseWorld(ctx: ZoneContext) {
   });
 
   // ท่อประปาหลัก (ยกสูงบนเสา ผู้เล่นเดินลอดได้)
+  // ท่อเป็นเส้นต่อเนื่อง: ทุกช่วงวางจากจุดต่อหนึ่งไปอีกจุดต่อหนึ่ง (เอียงตามระดับพื้น) มีข้อต่อที่ทุกจุด และมีเสารับที่จุดต่อ
   const pipeMat = '#1e88e5';
+  const PIPE_CYL = new THREE.CylinderGeometry(0.42, 0.42, 1, 14);
+  const FLANGE = new THREE.CylinderGeometry(0.52, 0.52, 1, 14);
+  const pipeY = (x: number, z: number) => Math.max(worldHeight(x, z), 0.4) + 3.4;
   for (const pl of PIPELINES) {
     const pts = pl.path;
+    // จุดต่อตลอดแนว (แบ่งช่วงยาวไม่เกิน ~6 ม.)
+    const nodes: THREE.Vector3[] = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-      const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 6));
-      const ry = Math.atan2(bx - ax, bz - az);
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6));
       for (let k = 0; k < n; k++) {
-        const s0 = k / n, s1 = (k + 1) / n;
-        const x = ax + (bx - ax) * (s0 + s1) / 2, z = az + (bz - az) * (s0 + s1) / 2;
-        const y = Math.max(worldHeight(x, z), 0.4) + 3.4;
-        sb.add(new THREE.CylinderGeometry(0.42, 0.42, L / n + 0.05, 12), pipeMat, x, y, z, Math.PI / 2, ry, 0);
-        const px = ax + (bx - ax) * s0, pz = az + (bz - az) * s0;
-        if (k > 0 && !worldReserved(px, pz, 0.4) && worldRiverDistance(px, pz).d > 7) {
-          const gy = worldHeight(px, pz);
-          sb.box(0.3, y - gy, 0.3, '#b0bec5', px, gy, pz, ry);
-          sb.box(1.1, 0.18, 0.5, '#90a4ae', px, y - 0.55, pz, ry);
-          col.addCyl(px, pz, 0.25, gy - 1, y);
-        }
+        const x = ax + (bx - ax) * (k / n), z = az + (bz - az) * (k / n);
+        nodes.push(new THREE.Vector3(x, pipeY(x, z), z));
+      }
+    }
+    const [lx, lz] = pts[pts.length - 1];
+    nodes.push(new THREE.Vector3(lx, pipeY(lx, lz), lz));
+    for (let i = 0; i < nodes.length; i++) {
+      const p = nodes[i];
+      const prev = nodes[Math.max(0, i - 1)], next = nodes[Math.min(nodes.length - 1, i + 1)];
+      if (i < nodes.length - 1) sb.addBetween(PIPE_CYL, pipeMat, p, next, 1);
+      // ข้อต่อหน้าแปลนตามแนวท่อ (ปิดรอยต่อที่มุมเลี้ยว)
+      const dir = new THREE.Vector3().subVectors(next, prev).normalize();
+      sb.addBetween(FLANGE, '#1565c0', p.clone().addScaledVector(dir, -0.11), p.clone().addScaledVector(dir, 0.11), 1);
+      sb.sphere(0.43, pipeMat, p.x, p.y, p.z);
+      // เสารับท่อ: คานขวางตั้งฉากกับแนวท่อ
+      const ry = Math.atan2(next.x - prev.x, next.z - prev.z);
+      if (!worldReserved(p.x, p.z, 0.4) && worldRiverDistance(p.x, p.z).d > 7) {
+        const gy = worldHeight(p.x, p.z);
+        sb.box(0.3, p.y - 0.5 - gy, 0.3, '#b0bec5', p.x, gy, p.z, ry);
+        sb.box(1.1, 0.18, 0.5, '#90a4ae', p.x, p.y - 0.6, p.z, ry);
+        col.addCyl(p.x, p.z, 0.25, gy - 1, p.y);
       }
     }
   }

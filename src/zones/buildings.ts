@@ -128,10 +128,10 @@ export function building(sb: StaticBuilder, col: CollisionWorld, o: {
 export function bench(sb: StaticBuilder, col: CollisionWorld, x: number, y: number, z: number, ry = 0) {
   const c = Math.cos(ry), s = Math.sin(ry);
   for (let i = 0; i < 3; i++) sb.add(RBOXG(), '#b07a4f', x - s * (i - 1) * 0.15, y + 0.5, z - c * (i - 1) * 0.15, 0, ry, 0, 1.8, 0.07, 0.13);
-  for (let i = 0; i < 2; i++) sb.add(RBOXG(), '#b07a4f', x - s * 0.27, y + 0.75 + i * 0.18, z - c * 0.27, -0.15, ry, 0, 1.8, 0.12, 0.05);
+  for (let i = 0; i < 2; i++) sb.addYXZ(RBOXG(), '#b07a4f', x - s * 0.27, y + 0.75 + i * 0.18, z - c * 0.27, -0.15, ry, 0, 1.8, 0.12, 0.05);
   for (const k of [-0.7, 0.7]) {
     sb.add(BOXG, '#4b5a63', x + c * k, y + 0.25, z - s * k, 0, ry, 0, 0.07, 0.5, 0.45);
-    sb.add(BOXG, '#4b5a63', x + c * k - s * 0.27, y + 0.65, z - s * k - c * 0.27, -0.15, ry, 0, 0.07, 0.4, 0.06);
+    sb.addYXZ(BOXG, '#4b5a63', x + c * k - s * 0.27, y + 0.65, z - s * k - c * 0.27, -0.15, ry, 0, 0.07, 0.4, 0.06);
   }
   col.addCyl(x, z, 0.8, y - 0.5, y + 0.6);
 }

@@ -18,11 +18,28 @@ export const sharedStaticMaterial = new THREE.MeshStandardMaterial({ vertexColor
 export class StaticBuilder {
   private geoms: THREE.BufferGeometry[] = [];
 
-  add(geo: THREE.BufferGeometry, color: string | number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  /**
+   * เหมือน add แต่หมุนแบบ yaw ก่อน แล้วค่อยเอียง (ลำดับ YXZ): ry หันชิ้นไปตามแนวโลก rx เอียงขึ้น/ลงตามแนวนั้น
+   * ใช้กับชิ้นที่ทั้งหันและเอียงพร้อมกัน เช่น แผ่นพื้นสะพานโค้ง พนักพิงม้านั่ง
+   */
+  addYXZ(geo: THREE.BufferGeometry, color: string | number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+    return this.add(geo, color, x, y, z, rx, ry, rz, sx, sy, sz, 'YXZ');
+  }
+
+  /** ทรงกระบอกจากจุด a ไปจุด b (แกน Y ของ geometry วางตามเส้น a→b) */
+  addBetween(geo: THREE.BufferGeometry, color: string | number, a: THREE.Vector3, b: THREE.Vector3, r = 1) {
+    const d = new THREE.Vector3().subVectors(b, a);
+    const len = d.length();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    const e = new THREE.Euler().setFromQuaternion(q, 'XYZ');
+    return this.add(geo, color, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, e.x, e.y, e.z, r, len, r);
+  }
+
+  add(geo: THREE.BufferGeometry, color: string | number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, order: THREE.EulerOrder = 'XYZ') {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.deleteAttribute('uv');
     if (g.getAttribute('uv1')) g.deleteAttribute('uv1');
-    tmpEuler.set(rx, ry, rz);
+    tmpEuler.set(rx, ry, rz, order);
     tmpQuat.setFromEuler(tmpEuler);
     tmpScale.set(sx, sy, sz);
     tmpPos.set(x, y, z);

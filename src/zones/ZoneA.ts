@@ -309,7 +309,8 @@ export function buildZoneA(ctx: ZoneContext) {
     arm.rotation.x = armAngle;
     gateCol.enabled = !unlocked();
   });
-  signs.push(createSign(sb, 'Zone B: การส่งน้ำดิบ', 'เปิดเมื่อสำเร็จภารกิจ Save the River', fx - 3, h(fx - 3, 30), 30.5, -Math.PI / 2 + 0.3, { bg: '#1565c0', w: 3.8 }));
+  // ป้ายอยู่หน้าป้อมยาม (ฝั่งที่ผู้เล่นเดินมา) ห่างจากป้อมพอไม่ให้ทับกัน
+  signs.push(createSign(sb, 'Zone B: การส่งน้ำดิบ', 'เปิดเมื่อสำเร็จภารกิจ Save the River', fx - 6.5, h(fx - 6.5, 32.5), 32.5, -Math.PI / 2 + 0.3, { bg: '#1565c0', w: 3.8 }));
   inter.add({
     id: 'zone_gate', tag: 'gate', pos: new THREE.Vector3(fx - 1, 0, 22), radius: 4, enabled: () => !unlocked(),
     label: () => 'ประตูไป Zone B (ปิดอยู่)',
