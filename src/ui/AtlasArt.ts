@@ -252,11 +252,11 @@ export function buildAtlasArt(res = 1.5): HTMLCanvasElement {
   rect(105, 15.25, 20, 15.5, '#1f7fc2');
   { const [x0, z0] = L(124, 4), [x1, z1] = L(234, 28); c.fillStyle = 'rgba(214,222,224,0.85)'; c.fillRect(x0, z0, x1 - x0, z1 - z0); }
   pr(PLANT.inlet, '#8d9b6e'); rect(136, 15, 8, 2, '#7fa38f');
-  rect(160.5, 20.6, 41, 0.8, '#7fa38f'); rect(163, 21.5, 46, 0.8, '#2f86d6'); rect(188, 15, 4, 2, '#5ab4c9');
+  rect(155.2, 21.6, 31.6, 0.6, '#7fa38f'); rect(168.75, 22.4, 34.5, 0.6, '#2f86d6'); rect(188, 15, 4, 2, '#5ab4c9');
   for (const x of CLARIFIER_TANKS.xs) {
     const r = CLARIFIER_TANKS.r;
     circ({ x0: x - r, x1: x + r, z0: CLARIFIER_TANKS.z - r, z1: CLARIFIER_TANKS.z + r }, '#5ab4c9');
-    const [cx, cz] = L(x, CLARIFIER_TANKS.z); c.fillStyle = '#7d8f6a'; c.beginPath(); c.arc(cx, cz, 1.6 * S, 0, Math.PI * 2); c.fill();
+    const [cx, cz] = L(x, CLARIFIER_TANKS.z); c.fillStyle = '#7d8f6a'; c.beginPath(); c.arc(cx, cz, 2.4 * S, 0, Math.PI * 2); c.fill();
   }
   pr(PLANT.filters, '#45afd8'); pr(PLANT.contact, '#2f86d6'); pr(PLANT.clearTank, '#9fb3bd');
   pr(PLANT.chem, '#2e9a8b'); pr(PLANT.chlorine, '#f2b632'); pr(PLANT.lab, '#3fae9f');

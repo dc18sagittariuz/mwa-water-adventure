@@ -96,7 +96,7 @@ export const PLANT = {
    * พื้นที่ถังตกตะกอนแบบกลมของ กปน. (ล้อมทุกถังใน CLARIFIER_TANKS) แต่ละถังทำกวนเร็ว กวนช้า และตกตะกอนในถังเดียว
    * แทนถังกวนเร็ว (rapidMix) ถังกวนช้า (floc) และถังตกตะกอน (sed) แบบสี่เหลี่ยมเดิม
    */
-  clarifier: { x0: 141, x1: 180, z0: 7.5, z1: 19.5 },
+  clarifier: { x0: 142, x1: 180.5, z0: 2, z1: 21 },
   filters: { x0: 190, x1: 212, z0: 6, z1: 24 },
   contact: { x0: 216, x1: 232, z0: 8, z1: 22 },
   clearTank: { x0: 200, x1: 228, z0: -30, z1: -12 },
@@ -107,7 +107,7 @@ export const PLANT = {
 } satisfies Record<string, Rect | number>;
 
 /** ถังตกตะกอนกลมในแถวถังหลัก (ทำงานขนานกัน: บ่อแบ่งน้ำจ่ายน้ำเข้าทุกถัง แล้วรวมน้ำใสไปถังกรอง) */
-export const CLARIFIER_TANKS = { r: 6, z: 13.5, xs: [147, 160.5, 174] } as const;
+export const CLARIFIER_TANKS = { r: 9.5, z: 11.5, xs: [151.5, 171] } as const;
 
 /** แนวรั้วและประตูระหว่าง Zone C และ Zone D (เปิดเมื่อจบ Quest 08) */
 export const ZONE_D_FENCE_X = 237;
