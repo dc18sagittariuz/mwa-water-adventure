@@ -93,10 +93,10 @@ export interface Rect { x0: number; x1: number; z0: number; z1: number }
 export const PLANT = {
   inlet: { x0: 126, x1: 132, z0: 11, z1: 19 },
   /**
-   * ถังตกตะกอนแบบกลมของ กปน. (กรอบสี่เหลี่ยมที่ล้อมวงกลม) ทำกวนเร็ว กวนช้า และตกตะกอนในถังเดียว
+   * พื้นที่ถังตกตะกอนแบบกลมของ กปน. (ล้อมทุกถังใน CLARIFIER_TANKS) แต่ละถังทำกวนเร็ว กวนช้า และตกตะกอนในถังเดียว
    * แทนถังกวนเร็ว (rapidMix) ถังกวนช้า (floc) และถังตกตะกอน (sed) แบบสี่เหลี่ยมเดิม
    */
-  clarifier: { x0: 159.6, x1: 176.4, z0: 5.1, z1: 21.9 },
+  clarifier: { x0: 141, x1: 180, z0: 7.5, z1: 19.5 },
   filters: { x0: 190, x1: 212, z0: 6, z1: 24 },
   contact: { x0: 216, x1: 232, z0: 8, z1: 22 },
   clearTank: { x0: 200, x1: 228, z0: -30, z1: -12 },
@@ -105,6 +105,9 @@ export const PLANT = {
   lab: { x0: 128, x1: 146, z0: 43, z1: 52 },
   walkZ: 25.5,
 } satisfies Record<string, Rect | number>;
+
+/** ถังตกตะกอนกลมในแถวถังหลัก (ทำงานขนานกัน: บ่อแบ่งน้ำจ่ายน้ำเข้าทุกถัง แล้วรวมน้ำใสไปถังกรอง) */
+export const CLARIFIER_TANKS = { r: 6, z: 13.5, xs: [147, 160.5, 174] } as const;
 
 /** แนวรั้วและประตูระหว่าง Zone C และ Zone D (เปิดเมื่อจบ Quest 08) */
 export const ZONE_D_FENCE_X = 237;

@@ -6,7 +6,7 @@
  * พิกัดบนภาพ = worldToMapPx(x, z) เสมอ (ตรงกับโลก 3 มิติทุกจุด)
  * ภาพนี้ไม่มีเครื่องหมายผู้เล่น/ภารกิจ (วาดแยกในชั้น overlay) และหมอกวาดแยกอีกชั้นหนึ่ง
  */
-import { RIVER_PATH, RIVER_HALF_WIDTH, ROAD_PATH, TRAIL_PATHS, CANAL, SUMP, BRIDGES, PLANT, LAB, DIST, VILLAGE, DAM, type V2, type Rect } from '../config/worldLayout';
+import { RIVER_PATH, RIVER_HALF_WIDTH, ROAD_PATH, TRAIL_PATHS, CANAL, SUMP, BRIDGES, PLANT, CLARIFIER_TANKS, LAB, DIST, VILLAGE, DAM, type V2, type Rect } from '../config/worldLayout';
 import { THAI_FONT } from '../world/Props';
 import { worldHeight, islandShape, worldReserved } from '../world/Terrain';
 import { SEA_LEVEL, ZONE_DEFS, ZONE_WORLD_RECTS, legacyToWorld, legacyZoneOf, zoneDef, distToRect } from '../world/config/worldLayout';
@@ -251,9 +251,13 @@ export function buildAtlasArt(res = 1.5): HTMLCanvasElement {
   rect(20, 10, 10, 6, '#ef8a2c');
   rect(105, 15.25, 20, 15.5, '#1f7fc2');
   { const [x0, z0] = L(124, 4), [x1, z1] = L(234, 28); c.fillStyle = 'rgba(214,222,224,0.85)'; c.fillRect(x0, z0, x1 - x0, z1 - z0); }
-  pr(PLANT.inlet, '#8d9b6e'); rect(145.8, 15, 27.6, 2, '#7fa38f'); circ(PLANT.clarifier, '#5ab4c9');
-  { const [cx, cz] = L((PLANT.clarifier.x0 + PLANT.clarifier.x1) / 2, (PLANT.clarifier.z0 + PLANT.clarifier.z1) / 2); c.fillStyle = '#7d8f6a'; c.beginPath(); c.arc(cx, cz, 2.2 * S, 0, Math.PI * 2); c.fill(); }
-  rect(183.2, 15, 13.6, 2, '#5ab4c9');
+  pr(PLANT.inlet, '#8d9b6e'); rect(136, 15, 8, 2, '#7fa38f');
+  rect(160.5, 20.6, 41, 0.8, '#7fa38f'); rect(163, 21.5, 46, 0.8, '#2f86d6'); rect(188, 15, 4, 2, '#5ab4c9');
+  for (const x of CLARIFIER_TANKS.xs) {
+    const r = CLARIFIER_TANKS.r;
+    circ({ x0: x - r, x1: x + r, z0: CLARIFIER_TANKS.z - r, z1: CLARIFIER_TANKS.z + r }, '#5ab4c9');
+    const [cx, cz] = L(x, CLARIFIER_TANKS.z); c.fillStyle = '#7d8f6a'; c.beginPath(); c.arc(cx, cz, 1.6 * S, 0, Math.PI * 2); c.fill();
+  }
   pr(PLANT.filters, '#45afd8'); pr(PLANT.contact, '#2f86d6'); pr(PLANT.clearTank, '#9fb3bd');
   pr(PLANT.chem, '#2e9a8b'); pr(PLANT.chlorine, '#f2b632'); pr(PLANT.lab, '#3fae9f');
   pr(LAB.plaza, '#e6e9ee'); pr(LAB.physical, '#4cbbf0'); pr(LAB.chemical, '#f3a13a'); pr(LAB.micro, '#9b6fd6');

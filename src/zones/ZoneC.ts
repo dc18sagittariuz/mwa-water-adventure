@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLANT, ZONE_D_FENCE_X, ZONE_D_GATE, GATE_WING, type Rect } from '../config/worldLayout';
+import { PLANT, CLARIFIER_TANKS, ZONE_D_FENCE_X, ZONE_D_GATE, GATE_WING, type Rect } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
@@ -88,12 +88,31 @@ export function buildZoneC(ctx: ZoneContext) {
     },
   });
 
-  /* ---------- 2) รางน้ำดิบ + จุดเติมสารสร้างตะกอน → ถังตกตะกอนกลม ---------- */
-  // ถังกลมแบบ กปน. ทำกวนเร็ว กวนช้า และตกตะกอนในถังเดียว (ตัวถังสร้างในส่วน V2 ด้านล่าง เพราะใช้โมเดล GLB)
-  const CLR = PLANT.clarifier;
-  const clrX = (CLR.x0 + CLR.x1) / 2, clrZ = (CLR.z0 + CLR.z1) / 2, clrR = (CLR.x1 - CLR.x0) / 2;
+  /* ---------- 2) รางน้ำดิบ + จุดเติมสาร → บ่อแบ่งน้ำ → ถังตกตะกอนกลมหลายถัง (ทำงานขนานกัน) ---------- */
+  // ถังกลมแบบ กปน. แต่ละถังทำกวนเร็ว กวนช้า และตกตะกอนในถังเดียว (ตัวถังสร้างในส่วน V2 ด้านล่าง เพราะใช้โมเดล GLB)
+  const TK = CLARIFIER_TANKS;
+  const clrZ = TK.z, clrR = TK.r;
   const DOSE_X = 137;
-  channel(IN.x1, CLR.x0 + 1.2, 14, 16); // ปลายรางลอดผนังถังเข้าท่อใต้ถัง
+  const SPLIT_X = 139.4; // บ่อแบ่งน้ำ
+  const FEED_Z = 20.6, OUT_Z = 21.5, PIPE_Y = 0.55, OUT_X = 186;
+  const lastX = TK.xs[TK.xs.length - 1];
+  channel(IN.x1, SPLIT_X - 0.9, 14, 16);
+  // บ่อแบ่งน้ำ (Distribution Chamber): แบ่งน้ำที่เติมสารแล้วเข้าถังกลมทุกถังเท่า ๆ กัน
+  sb.box(1.8, WALL_H + 0.3, 3.2, '#cfd8dc', SPLIT_X, 0, 15);
+  sb.box(1.9, 0.12, 3.3, '#4fc3f7', SPLIT_X, WALL_H + 0.3, 15);
+  col.addBox(SPLIT_X - 0.9, -1, 13.4, SPLIT_X + 0.9, WALL_H + 0.4, 16.6);
+  // ท่อจ่ายน้ำเข้าถัง (สีเขียวเทา) เลียบด้านใต้ แยกเข้าถังละท่อ / ท่อรวมน้ำใส (สีฟ้า) ไปถังกรอง
+  sb.pipe(0.3, FEED_Z - 16.6, '#78909c', SPLIT_X, PIPE_Y, (16.6 + FEED_Z) / 2, 'z');
+  sb.pipe(0.3, lastX - SPLIT_X, '#78909c', (SPLIT_X + lastX) / 2, PIPE_Y, FEED_Z, 'x');
+  sb.pipe(0.3, OUT_X - TK.xs[0] + 0.3, '#1e88e5', (TK.xs[0] + OUT_X) / 2, PIPE_Y, OUT_Z, 'x');
+  sb.pipe(0.3, OUT_Z - 16 + 0.3, '#1e88e5', OUT_X, PIPE_Y, (16 + OUT_Z) / 2, 'z');
+  for (const x of TK.xs) {
+    const zEdge = clrZ + clrR - 0.3;
+    sb.pipe(0.22, FEED_Z - zEdge, '#78909c', x - 1.2, PIPE_Y, (zEdge + FEED_Z) / 2, 'z');
+    sb.pipe(0.22, OUT_Z - zEdge, '#1e88e5', x + 1.2, PIPE_Y + 0.25, (zEdge + OUT_Z) / 2, 'z');
+    sb.box(0.5, 0.5, 0.2, '#d32f2f', x - 1.2, PIPE_Y + 0.25, FEED_Z - 0.35); // วาล์วแยกถัง
+  }
+  col.addBox(SPLIT_X - 0.4, -1, 16.6, OUT_X + 0.4, PIPE_Y + 0.7, OUT_Z + 0.35);
   sb.box(1.6, 0.25, 2.8, '#78909c', DOSE_X, WALL_H, 15); // แท่นจ่ายสารเหนือราง
   sb.cyl(0.08, 0.5, '#26a69a', DOSE_X, WALL_H - 0.4, 15, 8); // หัวจ่ายสารลงราง
   signs.push(createSign(sb, 'จุดเติมสารสร้างตะกอน', 'Coagulant Dosing', 134.6, 0, 22.4, 0, { w: 2.8, h: 1.1, postH: 1.2, bg: '#546e7a' }));
@@ -115,11 +134,14 @@ export function buildZoneC(ctx: ZoneContext) {
   });
 
   /* ---------- 3) ถังตกตะกอนกลม → ถังกรอง ---------- */
-  signs.push(createSign(sb, 'ถังตกตะกอนแบบกลม', 'กวนเร็ว • กวนช้า • ตกตะกอน ในถังเดียว', clrX, 0, 23.3, 0, { w: 3.6, h: 1.2, postH: 1.1, bg: '#546e7a' }));
+  signs.push(createSign(sb, `ถังตกตะกอนแบบกลม ${TK.xs.length} ถัง`, 'แต่ละถัง: กวนเร็ว • กวนช้า • ตกตะกอน', (TK.xs[0] + TK.xs[1]) / 2, 0, 23.3, 0, { w: 3.8, h: 1.2, postH: 1.1, bg: '#546e7a' }));
+  signs.push(createSign(sb, 'บ่อแบ่งน้ำ', 'Distribution Chamber', 140.6, 0, 22.4, 0, { w: 2.4, h: 1.0, postH: 1.1, bg: '#546e7a' }));
 
   /* ---------- 4) ถังกรอง 4 ถัง (Filters) ---------- */
   const FT = PLANT.filters;
-  channel(CLR.x1 - 1.2, FT.x0, 14, 16); // น้ำใสจากรางรอบถังกลม ไหลตรงไปถังกรอง
+  channel(OUT_X - 0.4, FT.x0, 14, 16); // น้ำใสที่รวมจากถังกลมทุกถัง ไหลตรงไปถังกรอง
+  sb.box(1.4, WALL_H, 2.6, '#cfd8dc', OUT_X, 0, 15); // บ่อรวมน้ำใส
+  col.addBox(OUT_X - 0.7, -1, 13.7, OUT_X + 0.7, WALL_H, 16.3);
   // รางกลางระหว่างแถวถัง
   channel(FT.x0, FT.x1, 14, 16);
   const beds: Rect[] = [
@@ -270,9 +292,9 @@ export function buildZoneC(ctx: ZoneContext) {
   };
   // id เดิม (rapid/floc/sed) คงไว้เพื่อให้เซฟเก่าและธง q06_info_* ใช้ต่อได้ ตอนนี้ทั้ง 3 จุดอยู่รอบถังตกตะกอนกลมใบเดียว
   const sedInfos = [
-    { id: 'rapid', x: clrX - 6, z: 23.2, title: 'ถังตกตะกอนกลม: โซนกวนเร็ว', html: `<p>ถังตกตะกอนแบบกลมของ กปน. ทำ <b>กวนเร็ว กวนช้า และตกตะกอนในถังเดียว</b></p><p>น้ำดิบที่เติมสารสร้างตะกอนแล้วไหลเข้าทางท่อใต้ถังขึ้นมาที่กลางถัง <b>ใบพัดกลางถังหมุนเร็ว</b> ให้สารกระจายไปทั่วน้ำในเวลาสั้น ๆ</p><p>ถ้าสารกระจายไม่ทั่ว บางส่วนของน้ำจะได้สารมากไป บางส่วนน้อยไป</p>${wqTable('coag')}` },
-    { id: 'floc', x: clrX - 3, z: 23.4, title: 'ถังตกตะกอนกลม: โซนกวนช้า', html: '<p>น้ำไหลขึ้นไปใน <b>กรวยกลางถัง</b> ซึ่งกวนช้ากว่า ฟล็อกเล็ก ๆ ชนกันแล้วรวมเป็นก้อนใหญ่ขึ้น</p><p>ตะกอนเก่าที่วนกลับมาในกรวยช่วยให้ฟล็อกใหม่เกาะตัวได้เร็วขึ้น ถ้ากวนแรงเกินไปฟล็อกที่โตแล้วจะแตก</p>' },
-    { id: 'sed', x: clrX + 4, z: 23.4, title: 'ถังตกตะกอนกลม: โซนตกตะกอน', html: `<p>น้ำลอดใต้ขอบกรวยออกมาที่วงรอบนอกซึ่งไหล <b>ช้ามาก</b> ฟล็อกที่หนักกว่าน้ำจึงจมลงก้นถัง ใบกวาดที่หมุนช้า ๆ ดันตะกอนไปยังหลุมระบาย</p><p>น้ำใสชั้นบนล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b> ตะกอนที่ระบายออกต้องนำไปจัดการอย่างถูกวิธี</p>${wqTable('settled')}` },
+    { id: 'rapid', x: TK.xs[0], z: 23.2, title: 'ถังตกตะกอนกลม: โซนกวนเร็ว', html: `<p>ถังตกตะกอนแบบกลมของ กปน. ทำ <b>กวนเร็ว กวนช้า และตกตะกอนในถังเดียว</b></p><p>น้ำดิบที่เติมสารสร้างตะกอนแล้วไหลเข้าทางท่อใต้ถังขึ้นมาที่กลางถัง <b>ใบพัดกลางถังหมุนเร็ว</b> ให้สารกระจายไปทั่วน้ำในเวลาสั้น ๆ</p><p>ถ้าสารกระจายไม่ทั่ว บางส่วนของน้ำจะได้สารมากไป บางส่วนน้อยไป</p>${wqTable('coag')}` },
+    { id: 'floc', x: TK.xs[1] + 2.5, z: 23.4, title: 'ถังตกตะกอนกลม: โซนกวนช้า', html: '<p>น้ำไหลขึ้นไปใน <b>กรวยกลางถัง</b> ซึ่งกวนช้ากว่า ฟล็อกเล็ก ๆ ชนกันแล้วรวมเป็นก้อนใหญ่ขึ้น</p><p>ตะกอนเก่าที่วนกลับมาในกรวยช่วยให้ฟล็อกใหม่เกาะตัวได้เร็วขึ้น ถ้ากวนแรงเกินไปฟล็อกที่โตแล้วจะแตก</p>' },
+    { id: 'sed', x: TK.xs[2], z: 23.4, title: 'ถังตกตะกอนกลม: โซนตกตะกอน', html: `<p>น้ำลอดใต้ขอบกรวยออกมาที่วงรอบนอกซึ่งไหล <b>ช้ามาก</b> ฟล็อกที่หนักกว่าน้ำจึงจมลงก้นถัง ใบกวาดที่หมุนช้า ๆ ดันตะกอนไปยังหลุมระบาย</p><p>น้ำใสชั้นบนล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b> ตะกอนที่ระบายออกต้องนำไปจัดการอย่างถูกวิธี</p>${wqTable('settled')}` },
   ];
   for (const ip of sedInfos) {
     infoPost(ip.x, ip.z, '#ab47bc');
@@ -293,7 +315,7 @@ export function buildZoneC(ctx: ZoneContext) {
     sb.box(1.6, 0.06, 0.06, color, x, 1.1, z + 0.31);
     col.addBox(x - 0.9, -1, z - 0.3, x + 0.9, 1.4, z + 0.3);
   };
-  const SED_PANEL_X = clrX + 9;
+  const SED_PANEL_X = OUT_X - 3;
   panel(SED_PANEL_X, 23.6, '#ab47bc');
   inter.add({
     id: 'sed_panel', tag: 'sed_panel', pos: new THREE.Vector3(SED_PANEL_X, 0, 24.6), radius: 2.2, priority: 1,
@@ -330,8 +352,8 @@ export function buildZoneC(ctx: ZoneContext) {
   signs.push(createSign(sb, 'โรงงานผลิตน้ำ (แบบจำลอง)', 'Zone C • Water Treatment Plant', 126.5, h(126.5, 38), 38, 0.3, { w: 4, h: 1.6, bg: '#7e57c2' }));
   signs.push(createSign(sb, 'เส้นทางของน้ำ ➜', 'รับน้ำ ➜ ถังตกตะกอนกลม ➜ กรอง ➜ ฆ่าเชื้อ', 152, 0, 37.6, 0, { w: 4.4, h: 1.5, bg: '#0277bd' }));
   for (const [x, z] of [[160, 37], [190, 37], [222, 37], [150, 28.6], [212, 28.6]]) lampPost(sb, col, x, h(x, z), z);
-  water.addFlowArrows([[IN.x0 + 1, 15], [CLR.x0 - 0.6, 15]], WATER_Y + 0.05, 4, 1.4, 0.6);
-  water.addFlowArrows([[CLR.x1 + 0.4, 15], [FT.x1 - 0.4, 15]], WATER_Y + 0.05, 4, 1.4, 0.5);
+  water.addFlowArrows([[IN.x0 + 1, 15], [SPLIT_X - 1, 15]], WATER_Y + 0.05, 4, 1.4, 0.6);
+  water.addFlowArrows([[OUT_X + 0.8, 15], [FT.x1 - 0.4, 15]], WATER_Y + 0.05, 4, 1.4, 0.5);
 
   /* ---------- Quest 10: รอบถังเก็บน้ำใส ---------- */
   // ทางเดินจากลานถังกรองไปถังเก็บน้ำใส (ฝั่งตะวันออกสุด ข้างท่อสีฟ้า)
@@ -440,7 +462,7 @@ export function buildZoneC(ctx: ZoneContext) {
   scene.add(env);
   buildProcessGallery(ctx, sb, env);
   // ถังตกตะกอนกลมของแถวถังหลัก (แทนถังกวนเร็ว/กวนช้า/ตกตะกอนแบบสี่เหลี่ยมเดิม) สะพานหันไปทางเหนือ ไม่ขวางทางเดินริมถัง
-  buildClarifier(ctx, env, clrX, clrZ, (m) => ctx.animators.push((dt) => m.mixer.update(dt)), { scale: clrR / CLARIFIER_BASE_RADIUS, bridgeNorth: true, exhibit: false });
+  for (const x of TK.xs) buildClarifier(ctx, env, x, clrZ, (m) => ctx.animators.push((dt) => m.mixer.update(dt)), { scale: clrR / CLARIFIER_BASE_RADIUS, bridgeNorth: true, exhibit: false });
 
   const d = preset.treeDensity;
   // หอถังเก็บน้ำของโรงงาน (วางเมื่อพื้นที่ว่างเท่านั้น)
