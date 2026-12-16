@@ -5,6 +5,7 @@ import { el, escapeHtml, button } from '../../ui/dom';
 import { openModal } from '../../ui/Modal';
 import { terrainHeight } from '../../world/Terrain';
 import { createTextSprite } from '../../world/Props';
+import { placeModels } from '../../world/MeshyModels';
 import type { ZoneContext } from '../../zones/ZoneContext';
 import { buildWaterQualityBoard } from './WaterQualityBoard';
 import { ASSESSMENT_UI, assess, findCriteria } from './WaterQualityCriteria';
@@ -82,13 +83,20 @@ export function installWaterQualityZoneF(ctx: Ctx) {
     const y = terrainHeight(x, z);
     // บ้านป้าสมศรีใช้ก๊อกเดิมหน้าบ้าน บ้านอื่นวางก๊อกเก็บตัวอย่างใหม่ (ไม่ทับของเดิม)
     if (loc.locationId !== 'home_somsri') {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.28), new THREE.MeshStandardMaterial({ color: '#bcaaa4', roughness: 0.8 }));
-      post.position.set(x, y + 0.45, z); post.castShadow = true; post.receiveShadow = true;
-      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.3, 10), new THREE.MeshStandardMaterial({ color: '#cfd8dc', metalness: 0.6, roughness: 0.3 }));
-      spout.rotation.x = Math.PI / 2; spout.position.set(x, y + 0.8, z + 0.25);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), new THREE.MeshStandardMaterial({ color: '#1e88e5' }));
-      knob.position.set(x, y + 0.97, z + 0.12);
-      ctx.scene.add(post, spout, knob);
+      // เสาก๊อกหิน (โมเดล Meshy) ถ้าโหลดไม่ได้ใช้เสาและก๊อกแบบเดิม
+      const tapG = new THREE.Group();
+      tapG.name = `wq_tap_${loc.locationId}`;
+      ctx.scene.add(tapG);
+      void placeModels(tapG, 'stone_tap', [{ x, y: y + 0.02, z, s: 0.47 }]).then((m) => {
+        if (m) return;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.28), new THREE.MeshStandardMaterial({ color: '#bcaaa4', roughness: 0.8 }));
+        post.position.set(x, y + 0.45, z); post.castShadow = true; post.receiveShadow = true;
+        const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.3, 10), new THREE.MeshStandardMaterial({ color: '#cfd8dc', metalness: 0.6, roughness: 0.3 }));
+        spout.rotation.x = Math.PI / 2; spout.position.set(x, y + 0.8, z + 0.25);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), new THREE.MeshStandardMaterial({ color: '#1e88e5' }));
+        knob.position.set(x, y + 0.97, z + 0.12);
+        tapG.add(post, spout, knob);
+      });
       ctx.col.addBox(x - 0.25, -1, z - 0.2, x + 0.25, y + 1, z + 0.2);
       const label = createTextSprite(`ก๊อก${loc.name}`, { color: '#ffffff', bg: '#1565c0', size: 34, scale: 0.55 });
       label.position.set(x, y + 1.45, z);
