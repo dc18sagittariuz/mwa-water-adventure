@@ -1,0 +1,119 @@
+/* ---------------- หน้าหยุดเกมชั่วคราว (การ์ด Aqua) ---------------- */
+.pause-back { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); --pz-peek: clamp(70px, 17vh, 140px); }
+.modal.pause-card {
+  position: relative; overflow: visible; width: min(640px, 94vw); max-height: calc(100% - var(--pz-peek) - 4px);
+  margin-top: var(--pz-peek); border-radius: 40px;
+  background: linear-gradient(180deg, #ffffff 0%, #f6fbff 100%);
+  border: 6px solid #bfe6fb;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgba(41, 182, 246, .35), 0 22px 50px rgba(5, 30, 60, .45);
+  font-family: 'Noto Sans Thai', 'Nunito', var(--font); color: #0b3a6e;
+  animation: pz-pop .28s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+@keyframes pz-pop { from { transform: translateY(18px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal.pause-card > .modal-head, .modal.pause-card > .modal-foot { display: none; }
+.modal.pause-card > .modal-body {
+  position: relative; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: clamp(8px, 1.9vh, 16px);
+  padding: clamp(18px, 3.4vh, 32px) clamp(16px, 4.5vw, 40px) clamp(16px, 3vh, 28px); overflow: auto; line-height: 1.2; overscroll-behavior: contain;
+}
+
+/* ลายคลื่นมุมล่าง ตัดตามขอบมนของการ์ด */
+.pz-deco { position: absolute; inset: 0; border-radius: 34px; overflow: hidden; pointer-events: none; z-index: 1; }
+.pz-wave { position: absolute; bottom: 0; width: 34%; height: 64px; display: block; }
+.pz-wave svg { width: 100%; height: 100%; display: block; }
+.pz-wave.l { left: 0; }
+.pz-wave.r { right: 0; transform: scaleX(-1); }
+
+/* Aqua โผล่จากขอบบนและเอามือจับการ์ด */
+.pz-aqua { position: absolute; left: 50%; bottom: calc(100% + 6px); width: var(--pz-peek); height: var(--pz-peek); transform: translateX(-50%); z-index: 3; pointer-events: none; }
+.pz-aqua img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; filter: drop-shadow(0 -2px 6px rgba(5, 30, 60, .18)); animation: pz-bob 2.6s ease-in-out infinite; }
+@keyframes pz-bob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+.pz-spark { position: absolute; right: -26%; top: 4%; width: 30%; height: auto; }
+.pz-hand { position: absolute; bottom: -18px; width: 30%; aspect-ratio: 1.2; border-radius: 55% 55% 45% 45%; background: radial-gradient(circle at 38% 28%, #d9f3ff 0 18%, #7fd0fb 48%, #3ba7ec 100%); box-shadow: 0 3px 6px rgba(5, 30, 60, .28), inset 0 -3px 0 rgba(13, 71, 161, .25); }
+.pz-hand::before { content: ''; position: absolute; left: 34%; top: 46%; width: 2.5px; height: 40%; background: rgba(13, 71, 161, .35); border-radius: 2px; box-shadow: 7px 0 0 rgba(13, 71, 161, .35); }
+.pz-hand.l { left: -6%; }
+.pz-hand.r { right: -6%; }
+@media (prefers-reduced-motion: reduce) { .modal.pause-card, .pz-aqua img { animation: none; } }
+
+/* หัวการ์ด */
+.pz-top { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pz-brand { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: center; font-family: 'Nunito', 'Noto Sans Thai', var(--font); font-weight: 900; font-size: clamp(14px, 2.6vh, 22px); color: #0a74d1; }
+.pz-brand::before, .pz-brand::after { content: ''; height: 3px; width: min(64px, 12%); border-radius: 3px; background: #4fc3f7; }
+.pz-title { margin: 0; font-weight: 800; font-size: clamp(28px, 6.4vh, 52px); line-height: 1.25; color: #0a3d91; letter-spacing: -.5px; text-align: center; }
+.pz-esc { position: absolute; top: 0; right: -6px; border: 3px solid #29b6f6; background: #fff; color: #0a4fa8; font: 800 clamp(14px, 2.2vh, 19px) 'Nunito', var(--font); padding: 4px 14px; border-radius: 999px; box-shadow: 0 2px 0 #90caf9; min-height: 36px; }
+.pz-esc:hover { background: #e3f2fd; }
+
+/* ปุ่มเล่นต่อ */
+.pz-resume {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%; min-height: clamp(52px, 10vh, 86px);
+  border: 0; border-radius: 999px; overflow: hidden; color: #fff; font-weight: 800; font-size: clamp(24px, 5vh, 40px);
+  background: linear-gradient(180deg, #8be03a 0%, #5cc61e 45%, #3fa10f 100%);
+  box-shadow: 0 6px 0 #2e7d0c, 0 10px 18px rgba(46, 125, 12, .35), inset 0 -4px 0 rgba(0, 0, 0, .12);
+  text-shadow: 0 2px 0 rgba(30, 90, 10, .45); transition: transform .08s, filter .15s;
+}
+.pz-resume::before { content: ''; position: absolute; left: 4%; top: 12%; width: 34px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .85); transform: rotate(-24deg); }
+.pz-resume::after { content: ''; position: absolute; left: 10%; top: 12%; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .75); }
+.pz-resume .hi { width: 1.15em; height: 1.15em; filter: drop-shadow(0 2px 0 rgba(30, 90, 10, .4)); }
+.pz-resume:hover { filter: brightness(1.06); }
+.pz-resume:active { transform: translateY(4px); box-shadow: 0 2px 0 #2e7d0c; }
+.pz-resume:focus-visible, .pz-tile:focus-visible, .pz-home:focus-visible, .pz-esc:focus-visible { outline: 3px solid #ffca28; outline-offset: 3px; }
+
+/* ปุ่มย่อย 2x2 */
+.pz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, 1.8vh, 14px); }
+.pz-tile {
+  display: flex; align-items: center; justify-content: center; gap: clamp(10px, 2vw, 20px); min-height: clamp(50px, 10vh, 88px); padding: 8px 12px;
+  border: 3px solid #d6eefc; border-radius: 22px; background: linear-gradient(180deg, #ffffff 0%, #f1f8ff 100%);
+  box-shadow: 0 4px 0 #b9dcf3, 0 6px 12px rgba(10, 80, 160, .1); color: #0a3d91; font-weight: 800; font-size: clamp(15px, 3vh, 24px); line-height: 1.15; text-align: left;
+  transition: transform .08s, background .15s;
+}
+.pz-tile .hi { flex: none; width: clamp(28px, 5.6vh, 48px); height: clamp(28px, 5.6vh, 48px); color: #1576e0; }
+.pz-tile span { max-width: 9em; text-wrap: balance; }
+.pz-tile:hover { background: #e8f5ff; }
+.pz-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9dcf3; }
+
+/* ปุ่มกลับหน้าหลัก */
+.pz-home {
+  align-self: center; display: flex; align-items: center; justify-content: center; gap: 14px; width: min(72%, 420px); min-height: clamp(44px, 8vh, 64px);
+  border: 4px solid #ffb300; border-radius: 999px; background: linear-gradient(180deg, #fffdf6 0%, #fff6dc 100%);
+  box-shadow: 0 4px 0 #f59e0b, 0 6px 12px rgba(245, 158, 11, .2); color: #0a3d91; font-weight: 800; font-size: clamp(17px, 3.6vh, 30px);
+  transition: transform .08s;
+}
+.pz-home .hi { width: 1.25em; height: 1.25em; color: #fb8c00; }
+.pz-home:active { transform: translateY(3px); box-shadow: 0 1px 0 #f59e0b; }
+
+/* มือถือแนวตั้ง / จอแคบ */
+@media (max-width: 560px) {
+  .modal.pause-card { border-radius: 30px; border-width: 5px; }
+  .pz-deco { border-radius: 25px; }
+  .pz-wave { height: 48px; width: 36%; }
+  .modal.pause-card > .modal-body { padding-top: 22px; }
+  .pz-brand { font-size: 14px; gap: 8px; }
+  .pz-title { font-size: clamp(26px, 8.4vw, 36px); }
+  .pause-back { --pz-peek: clamp(70px, 13vh, 118px); }
+  .pz-brand::before, .pz-brand::after { width: 22px; }
+  .pz-brand { padding-right: 34px; padding-left: 34px; }
+  .pz-esc { top: -14px; right: -8px; padding: 2px 10px; font-size: 13px; min-height: 30px; }
+  .pz-resume { font-size: clamp(22px, 7vw, 30px); min-height: 58px; }
+  .pz-tile { flex-direction: column; gap: 6px; text-align: center; font-size: clamp(13.5px, 4vw, 17px); padding: 10px 6px; min-height: 92px; border-radius: 18px; }
+  .pz-tile .hi { width: 32px; height: 32px; }
+  .pz-home { width: 86%; font-size: 19px; min-height: 50px; }
+}
+
+/* มือถือแนวนอน / จอเตี้ย: ย่อทุกอย่างให้พอดีความสูง */
+@media (max-height: 520px) {
+  .pause-back { --pz-peek: 52px; padding-top: 6px; padding-bottom: 6px; }
+  .modal.pause-card { width: min(560px, 80vw); border-radius: 28px; border-width: 4px; }
+  .pz-deco { border-radius: 24px; }
+  .pz-wave { height: 40px; width: 26%; }
+  .modal.pause-card > .modal-body { gap: 7px; padding: 12px 22px 12px; }
+  .pz-brand { font-size: 12px; }
+  .pz-brand::before, .pz-brand::after { height: 2px; }
+  .pz-title { font-size: 25px; line-height: 1.2; }
+  .pz-esc { top: -4px; right: -10px; padding: 1px 10px; font-size: 12px; min-height: 28px; border-width: 2px; }
+  .pz-resume { min-height: 44px; font-size: 22px; box-shadow: 0 4px 0 #2e7d0c; }
+  .pz-resume::before { width: 24px; height: 9px; }
+  .pz-grid { gap: 7px; }
+  .pz-tile { min-height: 44px; padding: 4px 10px; font-size: 14px; border-width: 2px; border-radius: 16px; gap: 10px; box-shadow: 0 3px 0 #b9dcf3; }
+  .pz-tile .hi { width: 24px; height: 24px; }
+  .pz-tile span { max-width: none; }
+  .pz-home { min-height: 40px; font-size: 16px; border-width: 3px; box-shadow: 0 3px 0 #f59e0b; width: min(60%, 320px); }
+}
