@@ -408,7 +408,7 @@ export class Game {
         setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
       }
     });
-    bus.on('quest:ready', () => this.audio.play('success'));
+    bus.on('quest:ready', () => { this.audio.play('success'); this.saveGame('ready'); });
     bus.on('quest:updated', () => this.saveGame('progress'));
     bus.on('save', (e) => this.saveGame(e.reason));
     bus.on('level:up', (e) => {
