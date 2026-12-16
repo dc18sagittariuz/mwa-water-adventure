@@ -279,10 +279,12 @@ button { font-family: var(--font); cursor: pointer; }
 .slot .k { position: absolute; top: 0; left: 4px; font-size: 10px; color: #90a4ae; }
 .prompt { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: rgba(13,43,69,.85); color: #fff; padding: 8px 16px; border-radius: 14px; font-size: 17px; display: flex; gap: 8px; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; }
 .kbd { background: #fff; color: var(--blue-d); border-radius: 6px; padding: 0 8px; font-weight: 700; }
-.toasts { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(520px, 50vw); }
+.toasts { position: fixed; z-index: 40; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(520px, 50vw); }
 .toast { background: rgba(255,255,255,.96); border-left: 6px solid var(--blue); border-radius: 12px; padding: 7px 14px; box-shadow: var(--shadow); font-size: 15px; animation: tin .3s ease-out; text-align: center; }
 .toast.success { border-color: var(--green); }
 .toast.warn { border-color: var(--orange); }
+/* คำใบ้: ทึบ ตัดกันชัด และลอยอยู่เหนือฉากมืดของหน้าต่างมินิเกม */
+.toast.hint { background: #fff8d6; color: #3e2a00; border: 2px solid #f5b400; border-left-width: 8px; font-weight: 600; font-size: 16px; line-height: 1.45; padding: 9px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.35); text-align: left; }
 @keyframes tin { from { opacity: 0; transform: translateY(-10px); } }
 .aqua-bubble { position: fixed; transform: translate(-50%, -100%); max-width: 330px; background: #fff; border-radius: 16px; padding: 9px 13px; box-shadow: var(--shadow); font-size: 15px; pointer-events: none; border: 3px solid #4fc3f7; z-index: 3; }
 .aqua-bubble::after { content: ''; position: absolute; bottom: -12px; left: 50%; border: 8px solid transparent; border-top-color: #4fc3f7; transform: translateX(-50%); }
@@ -413,6 +415,7 @@ body.touch .crosshair-hint { display: none; }
   .touch-btns { grid-template-columns: repeat(2, 56px); }
   .toasts { width: 44vw; }
   .toast { font-size: 13px; }
+  .toasts:has(.toast.hint) { width: min(460px, 92vw); }
   .modal-body { font-size: 14px; padding: 10px 12px; }
   .banner { font-size: 20px; }
 }
@@ -831,6 +834,8 @@ body.touch .icon-btn .key { display: none; }
   /* ---- ข้อความแจ้งเตือน / ป้าย / ฟองคำพูด Aqua ---- */
   body.touch .toasts { top: calc(6px + var(--safe-t)); width: min(300px, 38vw); gap: 4px; }
   .toast { font-size: 12px; padding: 4px 10px; border-left-width: 4px; border-radius: 10px; }
+  .toast.hint { font-size: 13.5px; padding: 6px 12px; border-left-width: 6px; }
+  body.touch .toasts:has(.toast.hint) { width: min(460px, calc(100vw - 24px)); }
   .banner { top: 26%; padding: 6px 18px; border-radius: 14px; font-size: 16px; }
   .banner small { font-size: 12px; }
   .aqua-bubble { max-width: 230px; font-size: 12px; padding: 5px 9px; border-width: 2px; border-radius: 12px; line-height: 1.35; }

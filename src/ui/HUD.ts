@@ -122,11 +122,13 @@ export class HUD {
     apply();
   }
 
-  toast(text: string, kind: 'info' | 'success' | 'warn' = 'info') {
+  toast(text: string, kind: 'info' | 'success' | 'warn' | 'hint' = 'info') {
     const tEl = el('div', `toast ${kind}`, escapeHtml(text));
     this.toasts.appendChild(tEl);
     while (this.toasts.children.length > 4) this.toasts.firstElementChild!.remove();
-    setTimeout(() => tEl.remove(), 3800);
+    // คำใบ้มักยาว ให้ค้างนานพอจะอ่านจบ (ประมาณตามความยาวข้อความ)
+    const ms = kind === 'hint' ? Math.min(10000, Math.max(5500, text.length * 90)) : 3800;
+    setTimeout(() => tEl.remove(), ms);
   }
 
   private bannerQueue: [string, string][] = [];
