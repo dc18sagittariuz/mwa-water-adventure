@@ -13,15 +13,7 @@ import { wqTable } from './ZoneA';
 import { bus } from '../core/EventBus';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 import { placeInstances, placeAnimated, type AnimatedModel, type Placement } from '../assets/GLBAssets';
-
-/** เสาป้ายความรู้ขนาดเล็ก (ใช้ร่วมกับ Zone F) */
-export function infoPost(sb: StaticBuilder, ctx: ZoneContext, x: number, z: number, color: string) {
-  const y = terrainHeight(x, z);
-  sb.box(0.12, 1.1, 0.12, '#90a4ae', x, y, z);
-  sb.add(new THREE.BoxGeometry(1, 1, 1), color, x, y + 1.25, z, -0.4, 0, 0, 0.9, 0.6, 0.06);
-  sb.sphere(0.09, '#ffffff', x, y + 1.62, z + 0.05);
-  ctx.col.addCyl(x, z, 0.2, y - 1, y + 1.6);
-}
+import { infoKiosks } from '../world/InfoKiosk';
 
 /** จุดโต้ตอบที่เปิดมินิเกมเมื่อเป็นขั้นตอนของภารกิจ ไม่เช่นนั้นแสดงข้อมูล */
 export function questAction(ctx: ZoneContext, id: MinigameId, quest: string, objective: string, title: string, html: () => string, before?: () => string | null) {
@@ -144,8 +136,9 @@ export function buildZoneE(ctx: ZoneContext) {
     { id: 'tower', x: 371.5, z: -3.2, color: '#0288d1', title: 'หอถังสูง', html: '<p>หอถังสูงเก็บน้ำไว้ <b>บนที่สูง</b> แรงโน้มถ่วงช่วยดันน้ำลงไปในท่อ ทำให้แรงดันน้ำสม่ำเสมอ</p><ul><li>ช่วงที่คนใช้น้ำน้อย น้ำจะถูกสูบขึ้นไปเก็บไว้</li><li>ช่วงที่คนใช้น้ำมาก น้ำจากหอถังช่วยเสริมให้ทุกบ้านยังมีน้ำไหลแรงพอ</li><li>ถังต้องปิดมิดชิดและทำความสะอาดเป็นระยะ เหมือนถังเก็บน้ำใส</li></ul>' },
     { id: 'meter', x: DIST.meter.x, z: DIST.meter.z + 0.6, color: '#00897b', title: 'มาตรวัดน้ำขนาดใหญ่', html: `<p>มาตรวัดน้ำขนาดใหญ่วัดว่า <b>น้ำออกจากสถานีไปเท่าไร</b> เมื่อเทียบกับผลรวมมาตรวัดน้ำของทุกบ้าน จะรู้ว่ามี <b>น้ำสูญเสีย</b> ระหว่างทางมากแค่ไหน</p><p>ถ้าน้ำสูญเสียมาก แปลว่าอาจมีท่อรั่วที่มองไม่เห็นอยู่ใต้ดิน ต้องออกสำรวจหาและซ่อม</p>${wqTable('network')}` },
   ];
+  // ตู้จุดความรู้แบบจอสัมผัส หันจอไปทางจุดยืนอ่าน (+z)
+  infoKiosks(scene, col, infos.map((ip) => ({ x: ip.x, y: terrainHeight(ip.x, ip.z), z: ip.z, color: ip.color })), 'zoneE_info_kiosks');
   for (const ip of infos) {
-    infoPost(sb, ctx, ip.x, ip.z, ip.color);
     inter.add({
       id: `distinfo_${ip.id}`, tag: 'dist_info', pos: new THREE.Vector3(ip.x, 0, ip.z + 1), radius: 2.2, priority: 1,
       label: () => `อ่านจุดความรู้: ${ip.title}`,
@@ -167,7 +160,7 @@ export function buildZoneE(ctx: ZoneContext) {
   /* ---------- ศูนย์ควบคุมเครือข่ายท่อ (Quest 11: ต่อท่อ) ---------- */
   const K = DIST.kiosk;
   sb.rbox(2.2, 1.1, 0.9, '#eceff1', K.x, 0, K.z, 0, 0.08);
-  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', K.x, 1.45, K.z - 0.05, 0.25, 0, 0, 2.0, 1.1, 0.12);
+  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', K.x, 1.45, K.z - 0.06, -0.25, 0, 0, 2.0, 1.1, 0.12);
   sb.rbox(2.6, 0.2, 1.3, '#1565c0', K.x, 2.4, K.z, 0, 0.06);
   for (const s of [-1, 1]) sb.box(0.1, 1.4, 0.1, '#90a4ae', K.x + s * 1.2, 1.0, K.z - 0.5);
   col.addBox(K.x - 1.2, -1, K.z - 0.55, K.x + 1.2, 2.5, K.z + 0.45);

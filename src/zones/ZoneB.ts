@@ -15,6 +15,7 @@ import { bus } from '../core/EventBus';
 import { placeInstances, placeAnimated, type AnimatedModel } from '../assets/GLBAssets';
 import { glbSign } from './zoneAEnv';
 import { placeModels } from '../world/MeshyModels';
+import { infoKiosks } from '../world/InfoKiosk';
 
 const PUMP_X = [100, 105, 110];
 const PUMP_Z = 14;
@@ -217,9 +218,9 @@ export function buildZoneB(ctx: ZoneContext) {
     { id: 'sump', x: 106, z: 9.2, title: 'บ่อสูบ (Sump / Wet Well)', html: `<p>บ่อสูบเป็นที่พักน้ำดิบก่อนถูกสูบ ต้องมี <b>ระดับน้ำเพียงพอ</b> เพื่อไม่ให้ปั๊มดูดอากาศเข้าไป ซึ่งอาจทำให้ปั๊มเสียหาย</p>${wqTable('canal')}` },
     { id: 'pump', x: 102.5, z: 11.2, title: 'เครื่องสูบน้ำ (Pump)', html: '<p>มอเตอร์ไฟฟ้าหมุนใบพัดในตัวปั๊ม ทำให้น้ำมี <b>แรงดันสูงขึ้น</b> จึงส่งน้ำไปตามท่อได้ไกลถึงโรงงานผลิตน้ำ</p><p>ท่อ <b>ด้านดูด</b> ต่อจากบ่อสูบ ส่วนท่อ <b>ด้านจ่าย</b> ส่งน้ำออกไป แต่ละด้านมีวาล์วไว้เปิด-ปิด</p><p>💡 การสูบน้ำไม่ได้ทำให้น้ำสะอาดขึ้น เพียงแค่ย้ายน้ำไปยังที่ที่ต้องการ</p>' },
   ];
+  // ตู้จุดความรู้แบบจอสัมผัส หันจอไปทางจุดยืนอ่าน (+z)
+  infoKiosks(scene, col, infoPoints.map((ip) => ({ x: ip.x, y: 0.3, z: ip.z, color: '#29b6f6' })), 'zoneB_info_kiosks');
   for (const ip of infoPoints) {
-    sb.box(0.12, 1.1, 0.12, '#90a4ae', ip.x, 0.3, ip.z);
-    sb.add(new THREE.BoxGeometry(1, 1, 1), '#29b6f6', ip.x, 1.55, ip.z, -0.4, 0, 0, 0.9, 0.6, 0.06);
     inter.add({
       id: `info_${ip.id}`, tag: 'pump_info', pos: new THREE.Vector3(ip.x, 0.3, ip.z + 0.8), radius: 2.2, priority: 1,
       label: () => `อ่านจุดความรู้: ${ip.title}`,
