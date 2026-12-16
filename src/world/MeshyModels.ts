@@ -15,7 +15,8 @@ export type MeshyModelName =
   // ชุดที่ 8
   | 'police' | 'city_building' | 'brick_house' | 'bungalow' | 'jp_house' | 'garage' | 'watchtower' | 'car'
   | 'microscope' | 'cat_orange' | 'cat_gray' | 'deer' | 'sheep' | 'tiger' | 'chemistry_set'
-  | 'info_kiosk' | 'valve_assembly' | 'flow_meter' | 'water_fountain' | 'recycle_bin';
+  | 'info_kiosk' | 'valve_assembly' | 'flow_meter' | 'water_fountain' | 'recycle_bin'
+  | 'stone_tap' | 'wash_trough' | 'tap_station' | 'swing_set' | 'blossom_bush' | 'pink_hedge' | 'round_bush';
 
 const path = (n: MeshyModelName) => `assets/environment/meshy_models/${n}.glb`;
 
@@ -52,6 +53,13 @@ export const MODEL_ASPECT: Record<MeshyModelName, [number, number]> = {
   flow_meter: [0.484, 0.341],
   water_fountain: [2.432, 0.944],
   recycle_bin: [1.606, 1.008],
+  stone_tap: [2.145, 1.293],
+  wash_trough: [0.396, 0.257],
+  tap_station: [0.713, 0.442],
+  swing_set: [0.882, 0.561],
+  blossom_bush: [0.508, 0.552],
+  pink_hedge: [0.648, 0.956],
+  round_bush: [0.966, 1.106],
 };
 
 /** สำเนา geometry ที่ทุก attribute เป็น Float32 (ค่าที่ dequantize แล้ว) */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /**
  * โหลดและเตรียมโมเดล GLB (MWA 3D Asset Pack v1)
@@ -14,7 +15,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\.?\//, '')}`;
 
-const loader = new GLTFLoader();
+// อาคาร Meshy บีบอัดเรขาคณิตด้วย EXT_meshopt_compression
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<GLTF>>();
 /** ไฟล์ที่กำลังโหลดอยู่ (หน้าโหลดตอนข้ามโซนรอให้ครบก่อนเล่นต่อ) */
 const inflight = new Set<Promise<GLTF>>();
