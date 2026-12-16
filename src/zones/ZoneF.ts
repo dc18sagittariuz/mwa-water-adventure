@@ -75,7 +75,9 @@ export function buildZoneF(ctx: ZoneContext) {
   const blue: { x: number; y: number; z: number; ry: number; s: [number, number, number] }[] = [];
   const warm: typeof blue = [];
   // V8: บ้าน 3 หลังใช้โมเดล Meshy (บ้านอิฐ 2 ชั้น บ้านญี่ปุ่น บ้านบังกะโล) ยาวตามแนวลึก 7 m เท่าฐานเดิม หันหน้าออกถนน
-  const meshyHomes: Partial<Record<number, MeshyModelName>> = { 1: 'brick_house', 2: 'jp_house', 3: 'bungalow' };
+  // ทุกหลังใช้บ้านอิฐ 2 ชั้น ลึก HOME_D เมตร (ใหญ่กว่าฐานเดิม 7 m)
+  const HOME_D = 8.5;
+  const meshyHomes: Partial<Record<number, MeshyModelName>> = { 0: 'brick_house', 1: 'brick_house', 2: 'brick_house', 3: 'brick_house', 4: 'brick_house' };
   VILLAGE.homes.forEach(([x, z], i) => {
     const south = z > 30;
     const [wall, roof] = houseColors[i % houseColors.length];
@@ -83,10 +85,10 @@ export function buildZoneF(ctx: ZoneContext) {
     const mh = meshyHomes[i];
     if (mh) {
       const [, , dz] = modelDims(mh, 1);
-      const s = 7 / dz, [w] = modelDims(mh, s);
+      const s = HOME_D / dz, [w] = modelDims(mh, s);
       const hl = legacy(`zoneF_home${i}_legacy`);
       void placeModels(env, mh, [{ x, y: -0.02, z, ry, s }], { name: `zoneF_home_${mh}` }).then((m) => {
-        if (m) { col.addBox(x - w / 2 + 0.2, -1, z - 3.3, x + w / 2 - 0.2, 4, z + 3.3); return; }
+        if (m) { col.addBox(x - w / 2 + 0.2, -1, z - HOME_D / 2 + 0.2, x + w / 2 - 0.2, 5, z + HOME_D / 2 - 0.2); return; }
         building(hl.b, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
         hl.use();
         void placeInstances(env, C(i % 2 ? 'house_blue' : 'house_warm'), [{ x, y: 0, z: z + (south ? 0.52 : -0.52), ry, s: [1.45, 1.3, 1.2] }]);
@@ -96,7 +98,7 @@ export function buildZoneF(ctx: ZoneContext) {
       (i % 2 ? blue : warm).push({ x, y: 0, z: z + (south ? 0.52 : -0.52), ry, s: [1.45, 1.3, 1.2] });
     }
     // ทางเดินหน้าบ้าน + กระถางต้นไม้
-    const fz = south ? z - 3.5 : z + 3.5, dir = south ? -1 : 1;
+    const fz = south ? z - HOME_D / 2 : z + HOME_D / 2, dir = south ? -1 : 1;
     homeTaps.push([x + 1.5, fz + dir * 2.4, ry]);
     for (let k = 0; k < 4; k++) sb.rbox(1.1, 0.06, 0.8, '#d7ccc8', x, h(x, fz + dir * (1 + k * 1.2)) - 0.02, fz + dir * (1 + k * 1.2), 0, 0.15);
     for (const s of [-1, 1]) {
@@ -493,12 +495,13 @@ export function buildZoneF(ctx: ZoneContext) {
 
   // ทางใต้ของหมู่บ้าน: สถานีตำรวจชุมชน และสำนักงานประปาสาขา (หันหน้าเข้าหมู่บ้าน)
   const southBuildings: { n: MeshyModelName; x: number; z: number; s: number; title: string; sub: string; bg: string }[] = [
-    { n: 'police', x: 391, z: 66, s: 11, title: 'สถานีตำรวจชุมชน', sub: 'Community Police Station', bg: '#1a237e' },
+    { n: 'police', x: 390, z: 66.5, s: 14, title: 'สถานีตำรวจชุมชน', sub: 'Community Police Station', bg: '#1a237e' },
     { n: 'city_building', x: 408, z: 66, s: 9, title: 'สำนักงานประปาสาขา', sub: 'ชำระค่าน้ำ · แจ้งท่อแตก (จำลอง)', bg: '#0277bd' },
   ];
   for (const b of southBuildings) {
     const [bw, bh, bd] = modelDims(b.n, b.s);
-    const by = Math.min(h(b.x - bw / 2, b.z - bd / 2), h(b.x + bw / 2, b.z - bd / 2), h(b.x - bw / 2, b.z + bd / 2), h(b.x + bw / 2, b.z + bd / 2)) - 0.05;
+    // ฐานอาคารวางที่ระดับพื้นสูงสุดใต้ตัวอาคาร ไม่ให้ชั้นล่างจมดินเมื่อพื้นเอียง
+    const by = Math.max(h(b.x - bw / 2, b.z - bd / 2), h(b.x + bw / 2, b.z - bd / 2), h(b.x - bw / 2, b.z + bd / 2), h(b.x + bw / 2, b.z + bd / 2), h(b.x, b.z)) - 0.02;
     void placeModels(env, b.n, [{ x: b.x, y: by, z: b.z, ry: Math.PI, s: b.s }], { name: `zoneF_${b.n}` });
     // สถานีตำรวจมีลานจอดรถด้านหน้า: collider เฉพาะตัวอาคาร
     const inset = b.n === 'police' ? [0.12, 0.22] : [0.03, 0.03];
