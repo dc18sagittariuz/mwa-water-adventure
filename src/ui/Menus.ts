@@ -227,7 +227,8 @@ export class MainMenu {
     copy.appendChild(cta);
     copy.appendChild(el('p', 'home-save-hint', `${has ? '💾' : '✨'} ${t(has ? 'home.playContinue' : 'home.playNew')}`));
     const art = el('div', 'home-art');
-    art.innerHTML = `<img class="team" src="${homeImg('team.webp')}" alt="" draggable="false"><img class="trainee" src="${homeImg('trainee.webp')}" alt="" draggable="false"><img class="aqua" src="${homeImg('aqua.webp')}" alt="Aqua" draggable="false">`;
+    // Aqua อยู่ใน .art-stack เดียวกับภาพทีม (วางเป็น % ของภาพทีม) และอยู่ด้านหลัง แอบโผล่จากหลังหมวกเหลือง
+    art.innerHTML = `<div class="art-stack"><img class="aqua" src="${homeImg('aqua.webp')}" alt="Aqua" draggable="false"><img class="team" src="${homeImg('team.webp')}" alt="" draggable="false"><img class="trainee" src="${homeImg('trainee.webp')}" alt="" draggable="false"></div>`;
     hero.append(copy, art);
 
     /* ---------- จุดเด่น ---------- */
