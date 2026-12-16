@@ -2,6 +2,7 @@
  * ข้อมูลภารกิจ (แยกจาก Game Logic)
  * เล่นได้ครบทุกภารกิจ: Quest 01–12 และภารกิจย่อย 7 ภารกิจ
  */
+import type { GameState } from '../core/GameState';
 import { COMMUNITY_WQ_QUEST } from '../features/water-quality/WaterQualityQuestDef';
 export type ObjectiveType = 'collect' | 'interact' | 'minigame' | 'return';
 
@@ -21,6 +22,11 @@ export interface ObjectiveDef {
    * - ความคืบหน้านับจากจำนวนธงที่ตั้งแล้วด้วย (กันค้างเมื่อทำจุดนั้นไปก่อนรับภารกิจ)
    */
   flags?: string[];
+  /**
+   * จำนวนที่ทำไปแล้วจากข้อมูลในเซฟ สำหรับขั้นที่ทำได้ก่อนรับภารกิจแต่ไม่มีธงต่อจุด
+   * (เช่น อ่านหัวข้อบนป้ายแผนที่ครบก่อนรับภารกิจ) เมื่อรับภารกิจหรือโหลดเกมจะนับให้ทันที
+   */
+  credit?: (state: GameState) => number;
 }
 
 export interface QuestRewards {

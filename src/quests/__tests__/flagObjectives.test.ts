@@ -81,3 +81,39 @@ describe('multi-spot objectives use per-spot flags', () => {
     expect(ms).not.toContainEqual(tapMarker(1));
   });
 });
+
+describe('Water Quality Explorer: steps done before accepting', () => {
+  const WQ = 'community_water_quality_explorer';
+  function saveWithWQ(st: 'available' | 'active', learned: string[]): SaveData {
+    const d = saveAtQ12('available');
+    d.quests.q12 = { state: 'completed', progress: {} };
+    d.quests[WQ] = { state: st, progress: {} };
+    (d as SaveData & { waterQuality?: unknown }).waterQuality = { samples: {}, learned };
+    return d;
+  }
+  const ALL = ['sampling', 'turbidity', 'ph', 'chlorine', 'micro', 'clear'];
+
+  it('reading every board topic before accepting counts once the quest is accepted', () => {
+    const { quests } = boot(saveWithWQ('available', ALL));
+    quests.accept(WQ);
+    expect(quests.isObjectiveDone(WQ, 'board')).toBe(true);
+    expect(quests.currentObjective(quests.def(WQ))?.id).toBe('samples');
+  });
+
+  it('a save already stuck at 0 after accepting is repaired on load', () => {
+    const { quests } = boot(saveWithWQ('active', ALL));
+    expect(quests.isObjectiveDone(WQ, 'board')).toBe(true);
+  });
+
+  it('reading only some topics does not count', () => {
+    const { quests } = boot(saveWithWQ('available', ALL.slice(0, 3)));
+    quests.accept(WQ);
+    expect(quests.isObjectiveDone(WQ, 'board')).toBe(false);
+  });
+
+  it('the board topic list matches the ids the quest checks', async () => {
+    const { LEARN_TOPICS } = await import('../../features/water-quality/WaterQualityMapUI');
+    const { LEARN_TOPIC_IDS } = await import('../../features/water-quality/WaterQualityScenario');
+    expect(LEARN_TOPICS.map((t) => t.id)).toEqual([...LEARN_TOPIC_IDS]);
+  });
+});
