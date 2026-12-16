@@ -246,6 +246,9 @@ export function buildZoneD(ctx: ZoneContext) {
   side('lab_sink', [{ x: wl + 0.4, y: 0.1, z: 8.6, ry: Math.PI / 2 }, { x: wr - 0.4, y: 0.1, z: 10.6, ry: -Math.PI / 2 }], 0.45, 0.78, 1.0);
   tabletop('jar_test_station', [{ x: 276.5, y: 0.93, z: B.z0 + 0.95 }]);
 
+  // V8: ชุดเครื่องแก้วเคมี (โมเดล Meshy) บนเคาน์เตอร์หลังห้องเคมี ฝั่งซ้ายของชุด Jar Test
+  void placeModels(env, 'chemistry_set', [{ x: 272.4, y: 0.93, z: B.z0 + 0.95, s: 1.4 }], { name: 'zoneD_chemistry_set' });
+
   // กระจก (โปร่งใส รวมเป็น mesh เดียว)
   if (glassGeoms.length) {
     const gm = new THREE.Mesh(mergeGeometries(glassGeoms), new THREE.MeshPhysicalMaterial({ color: '#d6f1ff', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0, depthWrite: false }));
