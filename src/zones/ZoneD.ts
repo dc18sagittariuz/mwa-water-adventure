@@ -17,6 +17,7 @@ import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '..
 import { wqTable } from './ZoneA';
 import { placeInstances, type Placement } from '../assets/GLBAssets';
 import type { ZoneContext, MinigameId } from './ZoneContext';
+import { placeModels } from '../world/MeshyModels';
 
 const WALL_H = 3.4;
 const WALL_T = 0.3;
@@ -240,7 +241,10 @@ export function buildZoneD(ctx: ZoneContext) {
   side('lab_cabinet', [{ x: wl + 0.24, y: 0.1, z: 5.2, ry: Math.PI / 2 }, { x: wl + 0.24, y: 0.1, z: 6.35, ry: Math.PI / 2 },
     { x: wr - 0.24, y: 0.1, z: 7.4, ry: -Math.PI / 2 }, { x: wr - 0.24, y: 0.1, z: 8.55, ry: -Math.PI / 2 }], 0.33, 0.58, 2.1);
   side('lab_sink', [{ x: wl + 0.4, y: 0.1, z: 8.6, ry: Math.PI / 2 }, { x: wr - 0.4, y: 0.1, z: 10.6, ry: -Math.PI / 2 }], 0.45, 0.78, 1.0);
-  tabletop('jar_test_station', [{ x: 276.5, y: 0.93, z: B.z0 + 0.95 }]);
+  // ชุด Jar Test 6 โถ (โมเดล Meshy กว้าง 1.4 m เท่าของเดิม) ถ้าโหลดไม่ได้ใช้ชุดเดิมจาก Asset Pack
+  void placeModels(env, 'jar_tester', [{ x: 276.5, y: 0.93, z: B.z0 + 0.95, s: 1.4 }], { name: 'zoneD_jar_tester' }).then((m) => {
+    if (!m) tabletop('jar_test_station', [{ x: 276.5, y: 0.93, z: B.z0 + 0.95 }]);
+  });
 
   // กระจก (โปร่งใส รวมเป็น mesh เดียว)
   if (glassGeoms.length) {

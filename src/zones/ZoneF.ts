@@ -16,6 +16,7 @@ import { zoneGate } from './gate';
 import { placeInstances } from '../assets/GLBAssets';
 import { glbSign } from './zoneAEnv';
 import { installWaterQualityZoneF } from '../features/water-quality/WaterQualityQuest';
+import { placeModels, createModel, modelDims } from '../world/MeshyModels';
 
 /**
  * Zone F: ชุมชนผู้ใช้น้ำ (แบบจำลองเพื่อการศึกษา)
@@ -113,15 +114,20 @@ export function buildZoneF(ctx: ZoneContext) {
   const TK = { x: 401.6, z: 13 };
   for (const [dx, dz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) sb.box(0.12, 2.0, 0.12, '#78909c', TK.x + dx, 0, TK.z + dz);
   sb.rbox(1.5, 0.12, 1.5, '#607d8b', TK.x, 2.0, TK.z, 0, 0.04);
-  sb.cylR(0.7, 1.4, '#90a4ae', TK.x, 2.82, TK.z, 0, 0, 0, 16);
-  sb.cylR(0.4, 0.1, '#546e7a', TK.x, 3.57, TK.z, 0, 0, 0, 16);
+  // ถังน้ำพลาสติกสีน้ำเงิน (โมเดล Meshy) บนแท่น ถ้าโหลดไม่ได้ใช้ถังทรงกระบอกเดิม
+  const tankL = legacy('zoneF_tank_legacy');
+  tankL.b.cylR(0.7, 1.4, '#90a4ae', TK.x, 2.82, TK.z, 0, 0, 0, 16);
+  tankL.b.cylR(0.4, 0.1, '#546e7a', TK.x, 3.57, TK.z, 0, 0, 0, 16);
+  const TANK_S = 1.45, TANK_TOP = 2.06 + modelDims('water_tank', TANK_S)[1];
+  let tankTop = 3.62;
+  void placeModels(env, 'water_tank', [{ x: TK.x, y: 2.06, z: TK.z, ry: 0.4, s: TANK_S }]).then((m) => { if (m) tankTop = TANK_TOP; else tankL.use(); });
   sb.pipe(0.06, 2.4, '#eceff1', TK.x - 0.75, 1.0, TK.z, 'x');
-  col.addBox(TK.x - 0.8, -1, TK.z - 0.8, TK.x + 0.8, 3.6, TK.z + 0.8);
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 16), new THREE.MeshStandardMaterial({ color: '#455a64' }));
+  col.addBox(TK.x - 0.8, -1, TK.z - 0.8, TK.x + 0.8, 3.75, TK.z + 0.8);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 16), new THREE.MeshStandardMaterial({ color: '#0d47a1', roughness: 0.6 }));
   scene.add(lid);
   const placeLid = () => {
-    if (state.flag('home_checked')) { lid.position.set(TK.x, 3.65, TK.z); lid.rotation.set(0, 0, 0); }
-    else { lid.position.set(TK.x + 0.55, 3.5, TK.z); lid.rotation.set(0, 0, 1.1); }
+    if (state.flag('home_checked')) { lid.position.set(TK.x, tankTop + 0.03, TK.z); lid.rotation.set(0, 0, 0); }
+    else { lid.position.set(TK.x + 0.55, tankTop - 0.15, TK.z); lid.rotation.set(0, 0, 1.1); }
   };
   placeLid();
   inter.add({
@@ -192,10 +198,19 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- โรงพยาบาล (สัญลักษณ์ H สีฟ้า) ---------- */
   const HP = VILLAGE.hospital;
-  building(sb, col, { x: HP.x, z: HP.z, w: 14, d: 10, h: 5, wall: '#ffffff', roof: '#0288d1', door: 'n', roofType: 'flat', windowColor: '#b2ebf2' });
-  const hSign = createTextSprite('H', { color: '#ffffff', bg: '#0288d1', size: 120, scale: 1.4, bold: true });
-  hSign.position.set(HP.x, 6.3, HP.z - 5.2);
-  scene.add(hSign);
+  // โมเดลโรงพยาบาล Meshy (ทางเข้าและกากบาทแดงหันไปทางถนนฝั่งเหนือ) ถ้าโหลดไม่ได้ใช้อาคาร + ป้าย H เดิม
+  const HOSP_S = 12.5;
+  const [hw, , hd] = modelDims('hospital', HOSP_S);
+  const hospZ = HP.z + 0.4;
+  void placeModels(env, 'hospital', [{ x: HP.x, y: -0.05, z: hospZ, ry: Math.PI, s: HOSP_S }], { name: 'zoneF_hospital' }).then((m) => {
+    if (m) { col.addBox(HP.x - hw / 2 + 0.3, -1, hospZ - hd / 2 + 0.5, HP.x + hw / 2 - 0.3, 8, hospZ + hd / 2 - 0.3); return; }
+    const hl = legacy('zoneF_hospital_legacy');
+    building(hl.b, col, { x: HP.x, z: HP.z, w: 14, d: 10, h: 5, wall: '#ffffff', roof: '#0288d1', door: 'n', roofType: 'flat', windowColor: '#b2ebf2' });
+    hl.use();
+    const hSign = createTextSprite('H', { color: '#ffffff', bg: '#0288d1', size: 120, scale: 1.4, bold: true });
+    hSign.position.set(HP.x, 6.3, HP.z - 5.2);
+    scene.add(hSign);
+  });
   signs.push(createSign(sb, 'โรงพยาบาลชุมชน', 'Community Hospital', HP.x - 5, 0, 43.0, 0, { w: 3.2, h: 1.1, postH: 1.0, bg: '#0288d1' }));
   // ถังสำรองน้ำของโรงพยาบาล
   sb.cylR(1.4, 3.6, '#eceff1', 443.6, 1.8, 47.5, 0, 0, 0, 16);
@@ -224,12 +239,12 @@ export function buildZoneF(ctx: ZoneContext) {
     for (let k = 0; k < 7; k++) sb.sphere(0.16, k % 2 ? c : '#66bb6a', x + Math.cos(k) * 0.6, h(x, z) + 0.45, z + Math.sin(k) * 0.6);
     col.addCyl(x, z, 1.1, -1, 0.5);
   }
-  bench(sb, col, 411.5, h(411.5, 47), 47, Math.PI / 2);
+  const benchSpots: [number, number, number][] = [[411.5, 47, Math.PI / 2]];
   // V2: แปลงผักชุมชน (รดน้ำด้วยบัวรดน้ำ ประหยัดกว่าสายยาง)
   const gardens = [{ x: 419.6, z: 54.6 }, { x: 419.6, z: 57.0 }].map((g) => ({ ...g, y: h(g.x, g.z), ry: 0 }));
   void placeInstances(env, C('community_garden'), gardens);
   for (const g of gardens) col.addBox(g.x - 1.41, -1, g.z - 0.85, g.x + 1.41, g.y + 0.6, g.z + 0.85);
-  bench(sb, col, 421.5, h(421.5, 46), 46, -Math.PI / 2);
+  benchSpots.push([421.5, 46, -Math.PI / 2]);
   signs.push(createSign(sb, 'สวนสาธารณะชุมชน', 'ช่วยกันรักษาความสะอาด', 410.4, h(410.4, 40.4), 40.4, 0, { w: 2.8, h: 1.0, postH: 0.9, bg: '#43a047' }));
 
   /* ---------- บอร์ดชุมชน (Quest 12: คำแนะนำประหยัดน้ำ) ---------- */
@@ -297,10 +312,12 @@ export function buildZoneF(ctx: ZoneContext) {
   col.addBox(382.7, -1, 39.6, 386.5, cy + 2, 41.6);
   // ถังน้ำล้น (ลูกลอยเสีย)
   const OV = { x: 442, z: 15.2 };
-  sb.cylR(0.6, 1.2, '#1e88e5', OV.x, h(OV.x, OV.z) + 0.6, OV.z, 0, 0, 0, 16);
-  col.addCyl(OV.x, OV.z, 0.65, -1, 1.3);
-  const overflow = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 1.15, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#81d4fa', transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-  overflow.position.set(OV.x, h(OV.x, OV.z) + 0.62, OV.z);
+  const ovL = legacy('zoneF_overflow_tank_legacy');
+  ovL.b.cylR(0.6, 1.2, '#1e88e5', OV.x, h(OV.x, OV.z) + 0.6, OV.z, 0, 0, 0, 16);
+  void placeModels(env, 'water_tank', [{ x: OV.x, y: h(OV.x, OV.z) - 0.02, z: OV.z, ry: -0.7, s: 1.22 }]).then((m) => { if (!m) ovL.use(); });
+  col.addCyl(OV.x, OV.z, 0.65, -1, 1.4);
+  const overflow = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.68, 1.32, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#81d4fa', transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  overflow.position.set(OV.x, h(OV.x, OV.z) + 0.68, OV.z);
   scene.add(overflow);
   // สปริงเกอร์รดน้ำตอนเที่ยง
   const SPK = { x: 424, z: 56.8 };
@@ -338,14 +355,121 @@ export function buildZoneF(ctx: ZoneContext) {
   /* ---------- ป้ายและตกแต่ง ---------- */
   signs.push(createSign(sb, 'Zone F: ชุมชนผู้ใช้น้ำ', 'Customer Village', ZONE_F_FENCE_X + 6, h(ZONE_F_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#ef6c00', w: 3.8 }));
   for (const [x, z] of [[384, 24.6], [404, 24.6], [426, 24.6], [446, 24.6], [398, 39.6], [426, 39.6], [446, 39.6]]) lampPost(sb, col, x, h(x, z), z);
-  bench(sb, col, 414, 0, 19.0, 0);
-  bench(sb, col, 418.5, 0, 26.2, Math.PI);
+  benchSpots.push([414, 19.0, 0], [418.5, 26.2, Math.PI]);
+  // ม้านั่งไม้ (โมเดล Meshy) collider เท่าม้านั่งเดิม ถ้าโหลดไม่ได้ใช้ม้านั่งเดิม
+  const benchL = legacy('zoneF_bench_legacy');
+  for (const [x, z] of benchSpots) col.addCyl(x, z, 0.8, h(x, z) - 0.5, h(x, z) + 0.6);
+  void placeModels(env, 'park_bench', benchSpots.map(([x, z, ry]) => ({ x, y: h(x, z), z, ry, s: 1.8 }))).then((m) => {
+    if (m) return;
+    for (const [x, z, ry] of benchSpots) bench(benchL.b, col, x, h(x, z), z, ry);
+    benchL.use();
+  });
   // หอนาฬิกา/เสาธงกลางลาน
   sb.cyl(0.07, 6, '#cfd8dc', SQ.x - 6, 0, 18.6, 10);
   col.addCyl(SQ.x - 6, 18.6, 0.15, -1, 6);
   wavingFlag(ctx, SQ.x - 5.93, 5.35, 18.6, '#ef6c00');
   // สะพานปลายถนน (ขอบโลก) ป้ายสิ้นสุดเส้นทาง
   signs.push(createSign(sb, '🏁 สิ้นสุดเส้นทางของน้ำ', 'จากแหล่งน้ำ ➜ ถึงก๊อกบ้าน', WORLD_BOUNDS.maxX - 3, 0, 26.6, 0, { w: 3.6, h: 1.2, bg: '#1565c0' }));
+
+
+  /* ---------- V7: โมเดล Meshy เพิ่มเติมในหมู่บ้าน ---------- */
+  // ถังน้ำข้างบ้าน (บนแท่นปูนเตี้ย)
+  const sideTanks: [number, number, number][] = [[413.2, 6.0, 0.3], [387.0, 50.6, -0.5], [400.2, 52.6, 1.1]];
+  for (const [x, z] of sideTanks) {
+    sb.rbox(1.5, 0.16, 1.5, '#bdbdbd', x, h(x, z) - 0.04, z, 0, 0.04);
+    col.addCyl(x, z, 0.66, -1, h(x, z) + 1.5);
+  }
+  void placeModels(env, 'water_tank', sideTanks.map(([x, z, ry]) => ({ x, y: h(x, z) + 0.11, z, ry, s: 1.2 })), { name: 'zoneF_side_tanks' });
+
+  // อาคารอพาร์ตเมนต์ 2 หลังที่ชายหมู่บ้านฝั่งเหนือ (หันหน้าเข้าหมู่บ้าน)
+  const APT_S = 6.5;
+  const [aw, , ad] = modelDims('apartment', APT_S);
+  const apts: [number, number][] = [[402, -8.5], [423, -9.5]];
+  const aptPlace = apts.map(([x, z]) => {
+    const y = Math.min(h(x - aw / 2, z - ad / 2), h(x + aw / 2, z - ad / 2), h(x - aw / 2, z + ad / 2), h(x + aw / 2, z + ad / 2), h(x, z)) - 0.1;
+    col.addBox(x - aw / 2 + 0.15, -1, z - ad / 2 + 0.15, x + aw / 2 - 0.15, y + 12.5, z + ad / 2 - 0.15);
+    KEEP_CLEAR.push({ x0: x - aw / 2 - 2.5, x1: x + aw / 2 + 2.5, z0: z - ad / 2 - 2.5, z1: z + ad / 2 + 3.5 });
+    return { x, y, z, ry: 0, s: APT_S };
+  });
+  void placeModels(env, 'apartment', aptPlace, { name: 'zoneF_apartments' });
+
+  // สถานีสูบน้ำชุมชน (โรงสูบหลังคาเปิด) + แผงโซลาร์เซลล์ ทางใต้ของโรงพยาบาล
+  const PS = { x: 440, z: 66, s: 9 };
+  const [pw, , pd] = modelDims('pump_pavilion', PS.s);
+  const psy = Math.min(h(PS.x - pw / 2, PS.z - pd / 2), h(PS.x + pw / 2, PS.z - pd / 2), h(PS.x - pw / 2, PS.z + pd / 2), h(PS.x + pw / 2, PS.z + pd / 2)) - 0.05;
+  void placeModels(env, 'pump_pavilion', [{ x: PS.x, y: psy, z: PS.z, ry: 0, s: PS.s }], { name: 'zoneF_pump_station' });
+  // เครื่องสูบและท่อใต้หลังคา (เดินรอบได้ ไม่เดินทะลุเครื่อง) + เสาหลังคา 4 มุม
+  col.addBox(PS.x - pw * 0.4, -1, PS.z - pd * 0.3, PS.x + pw * 0.4, psy + 2.2, PS.z + pd * 0.3);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) col.addCyl(PS.x + sx * pw * 0.44, PS.z + sz * pd * 0.44, 0.25, -1, psy + 4.5);
+  KEEP_CLEAR.push({ x0: PS.x - pw / 2 - 3, x1: PS.x + pw / 2 + 3, z0: PS.z - pd / 2 - 3, z1: PS.z + pd / 2 + 3 });
+  const solarRow: [number, number][] = [[427.2, 63], [429.6, 63], [432, 63]];
+  void placeModels(env, 'solar_panel', solarRow.map(([x, z]) => ({ x, y: h(x, z), z, ry: Math.PI, s: 2.2 })), { name: 'zoneF_solar' });
+  col.addBox(426, -1, 62.6, 433.2, h(429.6, 63) + 1.2, 63.5);
+  KEEP_CLEAR.push({ x0: 424, x1: 435, z0: 60, z1: 66 });
+  signs.push(createSign(sb, 'สถานีสูบน้ำชุมชน', 'เพิ่มแรงดันน้ำ · ใช้ไฟโซลาร์', PS.x - pw / 2 - 1.2, h(PS.x - pw / 2 - 1.2, PS.z - pd / 2 - 1), PS.z - pd / 2 - 1, 0.3, { w: 3.0, h: 1.0, postH: 0.9, bg: '#1565c0' }));
+  inter.add({
+    id: 'village_booster', tag: 'village_booster', pos: new THREE.Vector3(PS.x, 0, PS.z - pd / 2 - 1.2), radius: 2.4, priority: 1,
+    label: () => 'ดูสถานีสูบน้ำชุมชน',
+    onInteract: () => ctx.ui.info('⚙️ สถานีสูบน้ำชุมชน (จำลอง)', '<p>บ้านที่อยู่ปลายท่อหรือบนที่สูงอาจได้น้ำ <b>แรงดันต่ำ</b> สถานีสูบเพิ่มแรงดัน (booster pump) จึงช่วยดันน้ำต่อไปให้ถึงทุกบ้าน</p><ul><li>☀️ แผงโซลาร์เซลล์ช่วยจ่ายไฟให้เครื่องสูบตอนกลางวัน ลดค่าไฟ</li><li>🔧 ช่างต้องตรวจเครื่องสูบ วาล์ว และเกจวัดแรงดันเป็นประจำ</li></ul><p class="sim-tag">ข้อมูลแบบย่อเพื่อการเรียนรู้</p>'),
+  });
+
+  // แมวเดินเล่นหน้าบ้านป้าสมศรี และไก่ 4 ตัวคุ้ยหาอาหารระหว่างบ้านฝั่งใต้ (ไม่มี collider)
+  // ความสูงพื้นคำนวณตอนสร้างโซนเท่านั้น (terrainHeight ใช้พิกัดของโซนที่กำลังสร้าง) พื้นหมู่บ้านเรียบ จึงใช้ค่าเดียวต่อพื้นที่
+  const pets: { o: THREE.Object3D; fwd: 'x' | 'z'; y: number; x: number; z: number; tx: number; tz: number; speed: number; wait: number; peck: number; area: { x: number; z: number; r: number } | { a: [number, number]; b: [number, number] } }[] = [];
+  const petRng = (() => { let t = 0x2f6e2b1; return () => { t = (t + 0x6d2b79f5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; })();
+  const catPath = { a: [393.4, 14.8] as [number, number], b: [398.8, 15.2] as [number, number] };
+  const catY = Math.max(h(...catPath.a), h(...catPath.b));
+  void createModel('cat', 0.62).then((o) => {
+    if (!o) return;
+    o.position.set(catPath.a[0], catY, catPath.a[1]);
+    env.add(o);
+    pets.push({ o, fwd: 'x', y: catY, x: catPath.a[0], z: catPath.a[1], tx: catPath.b[0], tz: catPath.b[1], speed: 0.32, wait: 0, peck: 0, area: catPath });
+  });
+  const yard = { x: 398.8, z: 42.4, r: 2.1 };
+  const yardY = h(yard.x, yard.z);
+  (['hen_white', 'hen_gold', 'hen_white', 'hen_gold'] as const).forEach((n, i) => {
+    void createModel(n, n === 'hen_white' ? 0.19 : 0.2).then((o) => {
+      if (!o) return;
+      const a = i * 1.7, x = yard.x + Math.cos(a) * 1.2, z = yard.z + Math.sin(a) * 1.2;
+      o.position.set(x, yardY, z);
+      o.rotation.y = a;
+      env.add(o);
+      pets.push({ o, fwd: 'z', y: yardY, x, z, tx: x, tz: z, speed: 0.45, wait: petRng() * 2, peck: 0, area: yard });
+    });
+  });
+  ctx.animators.push((dt, t) => {
+    for (const p of pets) {
+      const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
+      if (p.wait > 0) {
+        p.wait -= dt;
+        // ไก่ก้มจิกพื้นระหว่างหยุด แมวนั่งพัก (หายใจเบา ๆ)
+        const inner = p.fwd === 'z' ? p.o.children[0] : null;
+        if (inner) inner.rotation.x = p.peck > 0 ? Math.max(0, Math.sin(t * 9 + p.x)) * 0.55 : 0;
+        if (p.fwd === 'x') p.o.scale.y = 1 + Math.sin(t * 2.4) * 0.012;
+        if (p.wait <= 0) {
+          // เป้าหมายใหม่
+          if ('r' in p.area) { const a = petRng() * Math.PI * 2, r = Math.sqrt(petRng()) * p.area.r; p.tx = p.area.x + Math.cos(a) * r; p.tz = p.area.z + Math.sin(a) * r; }
+          else { const to = Math.hypot(p.x - p.area.a[0], p.z - p.area.a[1]) < 0.3 ? p.area.b : p.area.a; p.tx = to[0]; p.tz = to[1]; }
+          p.peck = 0;
+        }
+        continue;
+      }
+      if (d < 0.05) {
+        p.wait = p.fwd === 'z' ? 1.2 + petRng() * 2.5 : 3 + petRng() * 4;
+        p.peck = p.fwd === 'z' && petRng() < 0.7 ? 1 : 0;
+        continue;
+      }
+      const step = Math.min(d, p.speed * dt);
+      p.x += (dx / d) * step; p.z += (dz / d) * step;
+      const want = p.fwd === 'z' ? Math.atan2(dx, dz) : Math.atan2(dz, -dx);
+      let dr = want - p.o.rotation.y;
+      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      p.o.rotation.y += dr * Math.min(1, dt * 6);
+      // เดินเด้งเล็กน้อย
+      p.o.position.set(p.x, p.y + Math.abs(Math.sin(t * (p.fwd === 'z' ? 14 : 8))) * (p.fwd === 'z' ? 0.02 : 0.012), p.z);
+      if (p.fwd === 'z') p.o.children[0].rotation.x = 0;
+    }
+  });
 
   KEEP_CLEAR.push(
     { x0: 380, x1: 452, z0: 2, z1: 28 }, { x0: 380, x1: 452, z0: 37, z1: 58 },
