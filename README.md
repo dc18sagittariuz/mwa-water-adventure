@@ -5,6 +5,7 @@
 
 > **สถานะ:** เล่นได้ครบทั้งเกม — Zone A–F, ภารกิจหลัก 01–12, ภารกิจย่อย 6 ภารกิจ, ฉากจบ และใบประกาศ Water Guardian
 > เอกสารออกแบบเกมฉบับย่อ: [docs/GDD.md](docs/GDD.md) • แผนพัฒนาต่อ: [docs/ROADMAP.md](docs/ROADMAP.md)
+> แก้ใบประกาศ (ข้อความ ผู้อนุมัติ ลายเซ็น พื้นหลัง สี) ไม่ต้องเขียนโค้ด: [public/certificate/README.md](public/certificate/README.md) • ดูตัวอย่างเร็ว: เปิดเกมด้วย `?certificate`
 
 ---
 

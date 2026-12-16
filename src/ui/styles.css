@@ -380,9 +380,6 @@ button { font-family: var(--font); cursor: pointer; }
 .complete-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
 .complete-stats div { background: #e3f2fd; border-radius: 14px; padding: 8px; text-align: center; }
 .complete-stats b { display: block; font-size: 22px; color: var(--blue-d); }
-.certificate { border: 8px double #1e88e5; border-radius: 16px; padding: 18px; text-align: center; background: linear-gradient(#ffffff, #e3f2fd); margin-top: 10px; }
-.certificate h3 { margin: 4px 0; font-size: 24px; color: var(--blue-d); }
-.certificate input { font-family: var(--font); font-size: 22px; text-align: center; border: 0; border-bottom: 2px dashed #90caf9; background: transparent; width: min(360px, 80%); }
 
 /* ---------- Mobile controls ---------- */
 .touch-controls { position: fixed; inset: 0; pointer-events: none; }
@@ -422,9 +419,6 @@ body.touch .crosshair-hint { display: none; }
 body.touch.dialogue-open .touch-controls { display: none; }
 
 @media print {
-  body * { visibility: hidden; }
-  .certificate, .certificate * { visibility: visible; }
-  .certificate { position: absolute; left: 0; top: 0; width: 100%; border-width: 10px; }
   .no-print { display: none !important; }
 }
 body.touch .hud-buttons { max-width: none; flex-wrap: nowrap; }
@@ -621,8 +615,6 @@ body.touch .icon-btn .key { display: none; }
 .ending-bars::before { top: 0; }
 .ending-bars::after { bottom: 0; }
 .ending-skip { position: fixed; right: 16px; top: calc(9vh + 10px); z-index: 61; }
-.certificate.final { border-color: #f9a825; background: radial-gradient(circle at 50% 0, #fffde7, #fff 60%); }
-.certificate.final h3 { color: #e65100; font-size: 26px; }
 @media (max-width: 640px) {
   .pp-wrap { grid-template-columns: 44px minmax(0, 1fr) 44px; }
   .pp-src, .pp-target { font-size: 18px; }
@@ -905,3 +897,57 @@ body.touch .icon-btn .key { display: none; }
 @media (orientation: portrait) and (max-width: 760px) {
   body.touch .hud .prompt { bottom: calc(190px + var(--safe-b)); max-width: calc(100vw - 24px); }
 }
+
+/* ---------- ใบประกาศ Water Guardian (ตั้งค่าได้ที่ public/certificate/certificate.json) ---------- */
+.cert-wrap { position: relative; width: 100%; margin-top: 10px; overflow: hidden; border-radius: 10px; box-shadow: 0 4px 18px rgba(13, 71, 161, .18); }
+.cert-page { --c-primary: #0b5fa5; --c-accent: #94661b; --c-text: #173a5e; --c-border: #0b5fa5; --c-inner: #d4b062;
+  position: absolute; left: 0; top: 0; width: 1123px; height: 794px; transform-origin: 0 0; box-sizing: border-box; overflow: hidden;
+  background: #fff center / cover no-repeat; color: var(--c-text); font-family: 'Noto Sans Thai', var(--font); text-align: center; user-select: text; -webkit-user-select: text;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cert-waves { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cert-frame { position: absolute; inset: 0; pointer-events: none; }
+.cert-page.bordered .cert-frame { inset: 26px; border: 5px solid var(--c-border); border-radius: 22px; }
+.cert-page.bordered .cert-frame::after { content: ''; position: absolute; inset: 6px; border: 1.5px solid var(--c-inner); border-radius: 14px; }
+.cert-content { position: absolute; inset: 48px 70px 44px; display: flex; flex-direction: column; align-items: center; }
+.cert-logo { width: 104px; height: 104px; object-fit: contain; margin-top: 2px; }
+.cert-org { font-weight: 700; font-size: 15px; color: var(--c-text); margin-top: 4px; }
+.cert-game { font-weight: 700; font-size: 21px; color: var(--c-primary); line-height: 1.25; }
+.cert-tagline { font-size: 12.5px; color: #5c7690; padding: 1px 0 4px; width: 330px; border-bottom: 1px solid #9fb6cc; }
+.cert-title { font-family: 'Noto Serif Thai', 'Noto Sans Thai', serif; font-weight: 800; font-size: 44px; line-height: 1.25; color: var(--c-primary); margin: 10px 0 0; }
+.cert-subtitle { font-weight: 700; font-size: 21px; color: var(--c-accent); line-height: 1.2; }
+.cert-to { font-size: 17px; margin-top: 12px; }
+.cert-name { width: 620px; height: 58px; border-bottom: 1px solid #9fb6cc; display: flex; align-items: flex-end; justify-content: center; }
+.cert-name-input, .cert-name-text { width: 100%; font-family: 'Noto Sans Thai', var(--font); font-weight: 700; font-size: 30px; color: var(--c-primary); text-align: center; border: 0; background: transparent; padding: 0 0 4px; outline: none; line-height: 1.3; }
+.cert-name-input::placeholder { color: #b5c6d6; font-weight: 400; font-size: 20px; }
+.cert-name-input:focus { background: rgba(11, 95, 165, .05); }
+.cert-body { font-size: 17px; line-height: 1.75; margin-top: 18px; }
+.cert-badge { margin-top: 14px; padding: 7px 64px; border-radius: 20px; background: #eaf4fd; color: var(--c-primary); font-weight: 700; font-size: 15px; }
+.cert-sign-row { margin-top: auto; width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 0 56px; box-sizing: border-box; }
+.cert-line { border-top: 1px solid #8aa6bf; }
+.cert-date { width: 300px; font-size: 14px; margin-bottom: 40px; }
+.cert-date-val { font-size: 16px; font-weight: 500; color: var(--c-text); padding-bottom: 4px; }
+.cert-date .cert-line { margin-bottom: 8px; }
+.cert-approvers { display: flex; gap: 24px; }
+.cert-approver { width: 340px; font-size: 13.5px; }
+.cert-approvers.n2 .cert-approver { width: 250px; }
+.cert-approvers.n3 .cert-approver { width: 200px; }
+.cert-sig { height: 60px; display: flex; align-items: flex-end; justify-content: center; }
+.cert-sig img { max-height: 70px; max-width: 90%; object-fit: contain; margin-bottom: -6px; }
+.cert-ap-head { font-weight: 700; font-size: 14px; color: var(--c-text); margin: 8px 0 6px; }
+.cert-field { display: flex; align-items: flex-end; gap: 6px; text-align: left; margin: 0 6px 8px; }
+.cert-field span { white-space: nowrap; }
+.cert-field b { flex: 1; min-height: 20px; border-bottom: 1.5px dotted #8aa6bf; text-align: center; font-weight: 500; color: var(--c-text); }
+.cert-footer { font-size: 11.5px; color: #5c7690; margin-top: 14px; }
+/* พิมพ์เฉพาะใบประกาศ เต็มหน้า A4 แนวนอน */
+#cert-print { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.printing-cert > *:not(#cert-print) { display: none !important; }
+  body.printing-cert #cert-print { display: block; }
+  #cert-print .cert-page { position: relative; transform: none !important; }
+}
+/* หน้าดูตัวอย่างใบประกาศ (?certificate) */
+.cert-preview { position: fixed; inset: 0; overflow: auto; background: #dfeaf5; padding: 16px; box-sizing: border-box; user-select: text; }
+.cert-preview-inner { max-width: 1123px; margin: 0 auto; }
+.cert-preview-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 14px 0; color: #173a5e; font-size: 14px; }
