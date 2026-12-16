@@ -4,6 +4,7 @@ import type { GameSettings, GraphicsQuality } from '../config/settings';
 import { t, setLanguage, getLanguage } from '../localization/i18n';
 import { th } from '../localization/th';
 import { ZONE_DEFS } from '../world/config/zoneDefinitions';
+import './pause.css';
 
 /* ---------------------------- วิธีเล่น ---------------------------- */
 export function openHowToPlay() {
@@ -276,17 +277,53 @@ export class MainMenu {
 }
 
 /* ---------------------------- Pause ---------------------------- */
+// การ์ดสีขาวขอบฟ้า มี Aqua โผล่จากขอบบนจับการ์ดไว้ คลื่นน้ำที่มุมล่าง ปุ่มเล่นต่อสีเขียวใหญ่ ปุ่มย่อย 2x2 และปุ่มกลับหน้าหลักขอบส้ม
+const PAUSE_ICON = {
+  play: HOME_ICON.play,
+  save: hi('<path d="M4 3.5h12.5L20.5 7.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" fill="currentColor"/><rect x="7" y="3.5" width="8.5" height="5.5" rx=".8" fill="#fff"/><rect x="12.3" y="4.6" width="2" height="3.2" rx=".4" fill="currentColor"/><rect x="6.5" y="12.5" width="11" height="6" rx="1" fill="#fff"/>'),
+  flag: hi('<ellipse cx="11" cy="19.6" rx="7.5" ry="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 19.5V3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M11.8 3.2 20 7.2l-8.2 4z" fill="currentColor"/>'),
+  sound: hi('<path d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5a1 1 0 0 1-1-1V10.2a1 1 0 0 1 1-1z" fill="currentColor"/><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4M18 6.2a8.4 8.4 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
+  pad: HOME_ICON.pad,
+  home: HOME_ICON.home,
+};
+const PAUSE_WAVE = `<svg viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C30 4 60 30 96 40S146 66 160 70H0z" fill="#bfe6fb"/><path d="M0 34C26 26 54 44 86 52S140 68 160 70H0z" fill="#7cc8f2"/><path d="M0 50C28 46 56 58 90 62S140 70 160 70H0z" fill="#3aa6e8"/><path d="M10 22c12-6 24-6 36-1" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/></svg>`;
+
 export function openPauseMenu(h: { resume: () => void; save: () => void; checkpoint: () => void; settings: () => void; controls: () => void; mainMenu: () => void }) {
-  const m = openModal(`⏸️ ${t('pause.title')}`, { onClose: h.resume });
-  const col = el('div', 'pause-buttons');
-  col.append(
-    button(`▶ ${t('pause.resume')}`, 'green', () => m.close()),
-    button(`💾 ${t('pause.save')}`, '', () => h.save()),
-    button(`🚩 ${t('pause.checkpoint')}`, 'white', () => { m.close(); h.checkpoint(); }),
-    button(`🔊 ${t('pause.settings')}`, 'white', () => h.settings()),
-    button(`🎮 ${t('pause.controls')}`, 'white', () => h.controls()),
-    button(`🏠 ${t('pause.mainmenu')}`, 'orange', () => { m.close(); h.mainMenu(); }),
+  const m = openModal(t('pause.title'), { onClose: h.resume });
+  m.root.classList.add('pause-back');
+  const card = m.root.querySelector('.modal') as HTMLDivElement;
+  card.classList.add('pause-card');
+
+  // ลายคลื่นมุมล่าง (อยู่ในชั้นที่ตัดตามขอบมน) + Aqua โผล่จากขอบบน
+  const deco = el('div', 'pz-deco', `<i class="pz-wave l">${PAUSE_WAVE}</i><i class="pz-wave r">${PAUSE_WAVE}</i>`);
+  const aqua = el('div', 'pz-aqua', `<img src="${homeImg('aqua_peek.webp')}" alt="" draggable="false"><svg class="pz-spark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20 4 9M19 15l3-12M28 21l9-7" stroke="#ffd23f" stroke-width="4.5" stroke-linecap="round"/></svg><i class="pz-hand l"></i><i class="pz-hand r"></i>`);
+  card.prepend(deco);
+  card.append(aqua);
+
+  const btn = (cls: string, html: string, onClick: () => void, label?: string) => {
+    const b = el('button', cls, html) as HTMLButtonElement;
+    b.type = 'button';
+    if (label) b.setAttribute('aria-label', label);
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return b;
+  };
+
+  const top = el('div', 'pz-top');
+  top.append(
+    el('div', 'pz-brand', '<span>MWA Water Adventure</span>'),
+    el('h2', 'pz-title', t('pause.title')),
+    btn('pz-esc', 'Esc', () => m.close(), t('pause.resume')),
   );
-  m.body.appendChild(col);
+  const resume = btn('pz-resume', `${PAUSE_ICON.play}<span>${t('pause.resume')}</span>`, () => m.close());
+  const grid = el('div', 'pz-grid');
+  grid.append(
+    btn('pz-tile', `${PAUSE_ICON.save}<span>${t('pause.save')}</span>`, () => h.save()),
+    btn('pz-tile', `${PAUSE_ICON.flag}<span>${t('pause.checkpoint').replace('ไปจุด', 'ไป\u2060จุด')}</span>`, () => { m.close(); h.checkpoint(); }),
+    btn('pz-tile', `${PAUSE_ICON.sound}<span>${t('pause.settings').replace('และ', '<wbr>และ')}</span>`, () => h.settings()),
+    btn('pz-tile', `${PAUSE_ICON.pad}<span>${t('pause.controls')}</span>`, () => h.controls()),
+  );
+  const home = btn('pz-home', `${PAUSE_ICON.home}<span>${t('pause.mainmenu')}</span>`, () => { m.close(); h.mainMenu(); });
+  m.body.append(top, resume, grid, home);
+  requestAnimationFrame(() => resume.focus({ preventScroll: true }));
   return m;
 }
