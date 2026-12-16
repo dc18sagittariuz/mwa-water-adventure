@@ -218,10 +218,33 @@ function applyGrassTexture(m: THREE.MeshStandardMaterial) {
   m.customProgramCacheKey = () => 'terrain_grass_v1';
 }
 
+/** ความละเอียดของ mesh ภูมิประเทศที่สร้างล่าสุด (ใช้คำนวณความสูงตามสามเหลี่ยมที่แสดงจริง) */
+let meshGrid: { segX: number; segZ: number } | null = null;
+
+/**
+ * ความสูงของผิว mesh ภูมิประเทศที่แสดงจริง (ประมาณเส้นตรงระหว่างจุดยอดของสามเหลี่ยม)
+ * ต่างจาก worldHeight ตรงที่ราบและเนินเว้า: ใช้ยกแถบทางเดินให้อยู่เหนือหญ้าเสมอ ไม่ให้หญ้าโผล่ทะลุ
+ */
+export function terrainMeshHeight(x: number, z: number): number {
+  if (!meshGrid) return worldHeight(x, z);
+  const B = TERRAIN_BOUNDS;
+  const cw = (B.maxX - B.minX) / meshGrid.segX, cd = (B.maxZ - B.minZ) / meshGrid.segZ;
+  const gx = (x - B.minX) / cw, gz = (z - B.minZ) / cd;
+  const ix = Math.min(meshGrid.segX - 1, Math.max(0, Math.floor(gx))), iz = Math.min(meshGrid.segZ - 1, Math.max(0, Math.floor(gz)));
+  const fx = gx - ix, fz = gz - iz;
+  const x0 = B.minX + ix * cw, z0 = B.minZ + iz * cd;
+  const hb = worldHeight(x0, z0 + cd), hd = worldHeight(x0 + cw, z0);
+  // PlaneGeometry แบ่งแต่ละช่องด้วยเส้นทแยงจาก (ix, iz + 1) ไป (ix + 1, iz)
+  if (fx + fz <= 1) { const ha = worldHeight(x0, z0); return ha + (hd - ha) * fx + (hb - ha) * fz; }
+  const hc = worldHeight(x0 + cw, z0 + cd);
+  return hc + (hb - hc) * (1 - fx) + (hd - hc) * (1 - fz);
+}
+
 export function buildTerrainMesh(segFactor: number): THREE.Mesh {
   const B = TERRAIN_BOUNDS;
   const W = B.maxX - B.minX, D = B.maxZ - B.minZ;
   const segX = Math.round((W / 2) * segFactor), segZ = Math.round((D / 2) * segFactor);
+  meshGrid = { segX, segZ };
   const g = new THREE.PlaneGeometry(W, D, segX, segZ);
   g.rotateX(-Math.PI / 2);
   g.translate((B.minX + B.maxX) / 2, 0, (B.minZ + B.maxZ) / 2);
