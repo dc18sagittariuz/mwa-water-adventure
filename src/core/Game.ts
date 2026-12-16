@@ -162,7 +162,7 @@ export class Game {
         anim: (a) => this.player.play(a),
         lab: (room, samples, doneNote, onDone) => {
           this.input.releasePointer();
-          const hint = (txt: string) => this.hud.toast(`💡 ${txt}`);
+          const hint = (txt: string) => this.hud.toast(`💡 ${txt}`, 'hint');
           const sfx = (n: string) => this.audio.play(n as 'click');
           const fin = () => { this.audio.play('success'); onDone(); };
           const opts = { samples, doneNote };
@@ -469,7 +469,7 @@ export class Game {
   private openMinigame(id: MinigameId, practice = false) {
     this.input.releasePointer();
     const sfx = (n: string) => this.audio.play(n as 'click');
-    const hint = (txt: string) => this.hud.toast(`💡 ${txt}`);
+    const hint = (txt: string) => this.hud.toast(`💡 ${txt}`, 'hint');
     const done = (flag: string, aqua: string) => () => {
       // โหมดฝึกซ้ำ: ไม่เปลี่ยนสถานะเกม ไม่นับเป็นภารกิจ และไม่ได้รางวัลซ้ำ
       if (practice) { this.hud.toast('ฝึกซ้ำสำเร็จ! (โหมดฝึก ไม่ได้รับรางวัลซ้ำ)', 'success'); this.audio.play('success'); return; }
