@@ -16,7 +16,7 @@ import { zoneGate } from './gate';
 import { placeInstances } from '../assets/GLBAssets';
 import { glbSign } from './zoneAEnv';
 import { installWaterQualityZoneF } from '../features/water-quality/WaterQualityQuest';
-import { placeModels, createModel, modelDims } from '../world/MeshyModels';
+import { placeModels, createModel, modelDims, type MeshyModelName } from '../world/MeshyModels';
 
 /**
  * Zone F: ชุมชนผู้ใช้น้ำ (แบบจำลองเพื่อการศึกษา)
@@ -59,12 +59,27 @@ export function buildZoneF(ctx: ZoneContext) {
   const homeL = legacy('zoneF_homes_legacy');
   const blue: { x: number; y: number; z: number; ry: number; s: [number, number, number] }[] = [];
   const warm: typeof blue = [];
+  // V8: บ้าน 3 หลังใช้โมเดล Meshy (บ้านอิฐ 2 ชั้น บ้านญี่ปุ่น บ้านบังกะโล) ยาวตามแนวลึก 7 m เท่าฐานเดิม หันหน้าออกถนน
+  const meshyHomes: Partial<Record<number, MeshyModelName>> = { 1: 'brick_house', 2: 'jp_house', 3: 'bungalow' };
   VILLAGE.homes.forEach(([x, z], i) => {
     const south = z > 30;
     const [wall, roof] = houseColors[i % houseColors.length];
-    building(homeL.b, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
     const ry = south ? Math.PI : 0;
-    (i % 2 ? blue : warm).push({ x, y: 0, z: z + (south ? 0.52 : -0.52), ry, s: [1.45, 1.3, 1.2] });
+    const mh = meshyHomes[i];
+    if (mh) {
+      const [, , dz] = modelDims(mh, 1);
+      const s = 7 / dz, [w] = modelDims(mh, s);
+      const hl = legacy(`zoneF_home${i}_legacy`);
+      void placeModels(env, mh, [{ x, y: -0.02, z, ry, s }], { name: `zoneF_home_${mh}` }).then((m) => {
+        if (m) { col.addBox(x - w / 2 + 0.2, -1, z - 3.3, x + w / 2 - 0.2, 4, z + 3.3); return; }
+        building(hl.b, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
+        hl.use();
+        void placeInstances(env, C(i % 2 ? 'house_blue' : 'house_warm'), [{ x, y: 0, z: z + (south ? 0.52 : -0.52), ry, s: [1.45, 1.3, 1.2] }]);
+      });
+    } else {
+      building(homeL.b, col, { x, z, w: 8, d: 7, h: 3.2, wall, roof, door: south ? 'n' : 's', roofType: 'gable' });
+      (i % 2 ? blue : warm).push({ x, y: 0, z: z + (south ? 0.52 : -0.52), ry, s: [1.45, 1.3, 1.2] });
+    }
     // ทางเดินหน้าบ้าน + กระถางต้นไม้
     const fz = south ? z - 3.5 : z + 3.5, dir = south ? -1 : 1;
     for (let k = 0; k < 4; k++) sb.rbox(1.1, 0.06, 0.8, '#d7ccc8', x, h(x, fz + dir * (1 + k * 1.2)) - 0.02, fz + dir * (1 + k * 1.2), 0, 0.15);
@@ -306,9 +321,12 @@ export function buildZoneF(ctx: ZoneContext) {
   /* ---------- ชาวบ้านที่ต้องการคำแนะนำ (ภารกิจย่อย Water Conservation) ---------- */
   // รถที่กำลังล้างด้วยสายยาง
   const cy = h(385, 40.4);
-  sb.rbox(3.6, 0.9, 1.8, '#ef5350', 384.6, cy + 0.35, 40.6, 0, 0.3);
-  sb.rbox(2.0, 0.7, 1.6, '#e0e0e0', 384.4, cy + 1.2, 40.6, 0, 0.25);
-  for (const [dx, dz] of [[-1.1, -0.9], [-1.1, 0.9], [1.1, -0.9], [1.1, 0.9]]) sb.cylR(0.34, 0.25, '#263238', 384.6 + dx, cy + 0.34, 40.6 + dz, Math.PI / 2, 0, 0, 16);
+  // V8: รถเก๋งสีฟ้า (โมเดล Meshy ยาว 3.8 m) ถ้าโหลดไม่ได้ใช้รถทรงกล่องเดิม
+  const carL = legacy('zoneF_car_legacy');
+  carL.b.rbox(3.6, 0.9, 1.8, '#ef5350', 384.6, cy + 0.35, 40.6, 0, 0.3);
+  carL.b.rbox(2.0, 0.7, 1.6, '#e0e0e0', 384.4, cy + 1.2, 40.6, 0, 0.25);
+  for (const [dx, dz] of [[-1.1, -0.9], [-1.1, 0.9], [1.1, -0.9], [1.1, 0.9]]) carL.b.cylR(0.34, 0.25, '#263238', 384.6 + dx, cy + 0.34, 40.6 + dz, Math.PI / 2, 0, 0, 16);
+  void placeModels(env, 'car', [{ x: 384.6, y: cy, z: 40.6, ry: 0, s: 3.8 }], { name: 'zoneF_car' }).then((m) => { if (!m) carL.use(); });
   col.addBox(382.7, -1, 39.6, 386.5, cy + 2, 41.6);
   // ถังน้ำล้น (ลูกลอยเสีย)
   const OV = { x: 442, z: 15.2 };
@@ -413,9 +431,56 @@ export function buildZoneF(ctx: ZoneContext) {
     onInteract: () => ctx.ui.info('⚙️ สถานีสูบน้ำชุมชน (จำลอง)', '<p>บ้านที่อยู่ปลายท่อหรือบนที่สูงอาจได้น้ำ <b>แรงดันต่ำ</b> สถานีสูบเพิ่มแรงดัน (booster pump) จึงช่วยดันน้ำต่อไปให้ถึงทุกบ้าน</p><ul><li>☀️ แผงโซลาร์เซลล์ช่วยจ่ายไฟให้เครื่องสูบตอนกลางวัน ลดค่าไฟ</li><li>🔧 ช่างต้องตรวจเครื่องสูบ วาล์ว และเกจวัดแรงดันเป็นประจำ</li></ul><p class="sim-tag">ข้อมูลแบบย่อเพื่อการเรียนรู้</p>'),
   });
 
+
+  /* ---------- V8: โมเดล Meshy ชุดที่ 8 ---------- */
+  // โรงรถข้างบ้านญี่ปุ่น (ประตูหันไปทางลานล้างรถ)
+  const GR = { x: 383.6, z: 49.2, s: 4.4 };
+  const [gw, gh, gd] = modelDims('garage', GR.s);
+  void placeModels(env, 'garage', [{ x: GR.x, y: h(GR.x, GR.z) - 0.03, z: GR.z, ry: Math.PI, s: GR.s }], { name: 'zoneF_garage' });
+  col.addBox(GR.x - gw / 2 + 0.1, -1, GR.z - gd / 2 + 0.1, GR.x + gw / 2 - 0.1, h(GR.x, GR.z) + gh, GR.z + gd / 2 - 0.1);
+
+  // แมวส้มนั่งหน้าบ้านอิฐ และแมวลายเทาในลานชุมชน (นิ่ง)
+  void placeModels(env, 'cat_orange', [{ x: 411.2, y: h(411.2, 12.6), z: 12.6, ry: 0.3, s: 0.3 }], { name: 'zoneF_cat_orange' });
+  void placeModels(env, 'cat_gray', [{ x: 416.4, y: h(416.4, 20.2), z: 20.2, ry: 2.6, s: 0.3 }], { name: 'zoneF_cat_gray' });
+
+  // ทางใต้ของหมู่บ้าน: สถานีตำรวจชุมชน และสำนักงานประปาสาขา (หันหน้าเข้าหมู่บ้าน)
+  const southBuildings: { n: MeshyModelName; x: number; z: number; s: number; title: string; sub: string; bg: string }[] = [
+    { n: 'police', x: 391, z: 66, s: 11, title: 'สถานีตำรวจชุมชน', sub: 'Community Police Station', bg: '#1a237e' },
+    { n: 'city_building', x: 408, z: 66, s: 9, title: 'สำนักงานประปาสาขา', sub: 'ชำระค่าน้ำ · แจ้งท่อแตก (จำลอง)', bg: '#0277bd' },
+  ];
+  for (const b of southBuildings) {
+    const [bw, bh, bd] = modelDims(b.n, b.s);
+    const by = Math.min(h(b.x - bw / 2, b.z - bd / 2), h(b.x + bw / 2, b.z - bd / 2), h(b.x - bw / 2, b.z + bd / 2), h(b.x + bw / 2, b.z + bd / 2)) - 0.05;
+    void placeModels(env, b.n, [{ x: b.x, y: by, z: b.z, ry: Math.PI, s: b.s }], { name: `zoneF_${b.n}` });
+    // สถานีตำรวจมีลานจอดรถด้านหน้า: collider เฉพาะตัวอาคาร
+    const inset = b.n === 'police' ? [0.12, 0.22] : [0.03, 0.03];
+    col.addBox(b.x - bw / 2 + bw * inset[0], -1, b.z - bd / 2 + bd * inset[1], b.x + bw / 2 - bw * inset[0], by + bh, b.z + bd / 2 - 0.2);
+    KEEP_CLEAR.push({ x0: b.x - bw / 2 - 2.5, x1: b.x + bw / 2 + 2.5, z0: b.z - bd / 2 - 3.5, z1: b.z + bd / 2 + 2.5 });
+    const sx = b.x + bw / 2 - 0.6, sz = b.z - bd / 2 - 1.6;
+    signs.push(createSign(sb, b.title, b.sub, sx, h(sx, sz), sz, 0, { w: 3.0, h: 1.0, postH: 0.9, bg: b.bg }));
+  }
+  inter.add({
+    id: 'mwa_branch', tag: 'mwa_branch', pos: new THREE.Vector3(408, 0, 66 - modelDims('city_building', 9)[2] / 2 - 1.2), radius: 2.4, priority: 1,
+    label: () => 'ดูสำนักงานประปาสาขา',
+    onInteract: () => ctx.ui.info('🏢 สำนักงานประปาสาขา (จำลอง)', '<p>สำนักงานสาขาดูแลผู้ใช้น้ำในพื้นที่ เช่น ขอติดตั้งมาตรวัดน้ำใหม่ ชำระค่าน้ำ และรับแจ้งปัญหา</p><ul><li>🚨 เห็นท่อแตกหรือน้ำรั่วบนถนน แจ้งการประปาได้ทันที</li><li>📟 มาตรวัดน้ำหน้าบ้านช่วยให้รู้ว่าใช้น้ำไปเท่าไร ถ้าปิดก๊อกหมดแล้วตัวเลขยังเดิน อาจมีท่อรั่วในบ้าน</li></ul><p class="sim-tag">ข้อมูลแบบย่อเพื่อการเรียนรู้</p>'),
+  });
+
+  // กิมมิค: เสือซ่อนตัวอยู่ลึกในป่าฝั่งเหนือ (นิ่ง สูง ~1 m)
+  const TG = { x: 418, z: -40 };
+  void placeModels(env, 'tiger', [{ x: TG.x, y: h(TG.x, TG.z) - 0.03, z: TG.z, ry: 2.4, s: 0.42 }], { name: 'zoneF_tiger' });
+  col.addCyl(TG.x, TG.z, 0.9, -1, h(TG.x, TG.z) + 1);
+  KEEP_CLEAR.push({ x0: TG.x - 3, x1: TG.x + 3, z0: TG.z - 3, z1: TG.z + 3 });
+
+  // หอสังเกตการณ์ไม้ชายป่าฝั่งเหนือ
+  const WT = { x: 444, z: -14, s: 4.4 };
+  const [tw, , td] = modelDims('watchtower', WT.s);
+  void placeModels(env, 'watchtower', [{ x: WT.x, y: h(WT.x, WT.z) - 0.1, z: WT.z, ry: Math.PI, s: WT.s }], { name: 'zoneF_watchtower' });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) col.addCyl(WT.x + sx * tw * 0.3, WT.z + sz * td * 0.35, 0.25, -1, h(WT.x, WT.z) + 4);
+  KEEP_CLEAR.push({ x0: WT.x - tw / 2 - 2, x1: WT.x + tw / 2 + 2, z0: WT.z - td / 2 - 2, z1: WT.z + td / 2 + 2 });
+
   // แมวเดินเล่นหน้าบ้านป้าสมศรี และไก่ 4 ตัวคุ้ยหาอาหารระหว่างบ้านฝั่งใต้ (ไม่มี collider)
   // ความสูงพื้นคำนวณตอนสร้างโซนเท่านั้น (terrainHeight ใช้พิกัดของโซนที่กำลังสร้าง) พื้นหมู่บ้านเรียบ จึงใช้ค่าเดียวต่อพื้นที่
-  const pets: { o: THREE.Object3D; fwd: 'x' | 'z'; y: number; x: number; z: number; tx: number; tz: number; speed: number; wait: number; peck: number; area: { x: number; z: number; r: number } | { a: [number, number]; b: [number, number] } }[] = [];
+  const pets: { o: THREE.Object3D; fwd: 'x' | 'z'; tilt?: number; y: number; x: number; z: number; tx: number; tz: number; speed: number; wait: number; peck: number; area: { x: number; z: number; r: number } | { a: [number, number]; b: [number, number] } }[] = [];
   const petRng = (() => { let t = 0x2f6e2b1; return () => { t = (t + 0x6d2b79f5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; })();
   const catPath = { a: [393.4, 14.8] as [number, number], b: [398.8, 15.2] as [number, number] };
   const catY = Math.max(h(...catPath.a), h(...catPath.b));
@@ -437,6 +502,25 @@ export function buildZoneF(ctx: ZoneContext) {
       pets.push({ o, fwd: 'z', y: yardY, x, z, tx: x, tz: z, speed: 0.45, wait: petRng() * 2, peck: 0, area: yard });
     });
   });
+  // กวาง 2 ตัวชายป่าฝั่งเหนือ และแกะ 3 ตัวในทุ่งหลังอพาร์ตเมนต์ (เดินช้า หยุดก้มกินหญ้า)
+  const grazers: { n: MeshyModelName; s: number; area: { x: number; z: number; r: number }; speed: number }[] = [
+    { n: 'deer', s: 0.76, area: { x: 432, z: -18, r: 4 }, speed: 0.6 },
+    { n: 'deer', s: 0.7, area: { x: 432, z: -18, r: 4 }, speed: 0.6 },
+    { n: 'sheep', s: 0.42, area: { x: 390, z: -20, r: 3.5 }, speed: 0.35 },
+    { n: 'sheep', s: 0.4, area: { x: 390, z: -20, r: 3.5 }, speed: 0.35 },
+    { n: 'sheep', s: 0.44, area: { x: 390, z: -20, r: 3.5 }, speed: 0.35 },
+  ];
+  grazers.forEach((gz, i) => {
+    const y = h(gz.area.x, gz.area.z);
+    void createModel(gz.n, gz.s).then((o) => {
+      if (!o) return;
+      const a = i * 2.1, x = gz.area.x + Math.cos(a) * gz.area.r * 0.5, z = gz.area.z + Math.sin(a) * gz.area.r * 0.5;
+      o.position.set(x, y, z);
+      o.rotation.y = a;
+      env.add(o);
+      pets.push({ o, fwd: 'z', tilt: 0.08, y, x, z, tx: x, tz: z, speed: gz.speed, wait: 1 + petRng() * 3, peck: 0, area: gz.area });
+    });
+  });
   ctx.animators.push((dt, t) => {
     for (const p of pets) {
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
@@ -444,7 +528,7 @@ export function buildZoneF(ctx: ZoneContext) {
         p.wait -= dt;
         // ไก่ก้มจิกพื้นระหว่างหยุด แมวนั่งพัก (หายใจเบา ๆ)
         const inner = p.fwd === 'z' ? p.o.children[0] : null;
-        if (inner) inner.rotation.x = p.peck > 0 ? Math.max(0, Math.sin(t * 9 + p.x)) * 0.55 : 0;
+        if (inner) inner.rotation.x = p.peck > 0 ? Math.max(0, Math.sin(t * (p.tilt ? 2 : 9) + p.x)) * (p.tilt ?? 0.55) : 0;
         if (p.fwd === 'x') p.o.scale.y = 1 + Math.sin(t * 2.4) * 0.012;
         if (p.wait <= 0) {
           // เป้าหมายใหม่

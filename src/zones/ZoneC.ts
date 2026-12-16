@@ -251,8 +251,16 @@ export function buildZoneC(ctx: ZoneContext) {
   };
   table(137, 39.6); table(141.6, 39.6);
   // เครื่องมือวัดบนโต๊ะตรวจน้ำดิบ
-  sb.box(0.4, 0.3, 0.3, '#1565c0', 136, 0.96, 39.6); sb.box(0.3, 0.35, 0.25, '#43a047', 136.7, 0.96, 39.7);
-  sb.box(0.35, 0.3, 0.3, '#ef6c00', 137.4, 0.96, 39.6); sb.box(0.3, 0.25, 0.3, '#6a1b9a', 138.1, 0.96, 39.7);
+  // V8: ชุดเครื่องแก้วเคมี (โมเดล Meshy ยาว 1.6 m) ถ้าโหลดไม่ได้ใช้กล่องสีเดิม
+  const chemL = new StaticBuilder();
+  chemL.box(0.4, 0.3, 0.3, '#1565c0', 136, 0.96, 39.6); chemL.box(0.3, 0.35, 0.25, '#43a047', 136.7, 0.96, 39.7);
+  chemL.box(0.35, 0.3, 0.3, '#ef6c00', 137.4, 0.96, 39.6); chemL.box(0.3, 0.25, 0.3, '#6a1b9a', 138.1, 0.96, 39.7);
+  const chemGroup = new THREE.Group();
+  chemGroup.name = 'zoneC_chemistry_set';
+  scene.add(chemGroup);
+  void placeModels(chemGroup, 'chemistry_set', [{ x: 137, y: 0.92, z: 39.6, ry: Math.PI, s: 1.6 }]).then((m) => {
+    if (!m) { const mesh = chemL.build('zoneC_chem_legacy'); if (mesh) chemGroup.add(mesh); }
+  });
   // ชุด Jar Test 6 โถ (โมเดล Meshy กว้าง 2.2 m หันหน้าเข้าทางเดิน) ถ้าโหลดไม่ได้ใช้ชุดบีกเกอร์เดิม
   const jarGroup = new THREE.Group();
   jarGroup.name = 'zoneC_jar_tester';
