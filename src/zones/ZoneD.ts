@@ -17,6 +17,7 @@ import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '..
 import { wqTable } from './ZoneA';
 import { placeInstances, type Placement } from '../assets/GLBAssets';
 import type { ZoneContext, MinigameId } from './ZoneContext';
+import { placeModels } from '../world/MeshyModels';
 
 const WALL_H = 3.4;
 const WALL_T = 0.3;
@@ -205,7 +206,10 @@ export function buildZoneD(ctx: ZoneContext) {
   for (let i = -1; i <= 1; i++) { sb.cyl(0.04, 0.16, '#cfd8dc', MX + i * 0.42, 1.06, 12, 6); sb.cyl(0.12, 0.24, '#e1f5fe', MX + i * 0.42, 1.22, 12, 10); }
   const msL = legacy('zoneD_microscope_legacy');
   msL.b.rbox(0.4, 0.26, 0.3, '#455a64', MX + 1.4, 0.94, 12, 0, 0.05);
-  tabletop('microscope', [{ x: MX + 1.45, z: 11.95, ry: -0.35, s: 1.4 }], msL);
+  // กล้องจุลทรรศน์ (โมเดล Meshy สูง ~0.6 m) ถ้าโหลดไม่ได้ใช้โมเดลเดิม
+  void placeModels(env, 'microscope', [{ x: MX + 1.45, y: TOP, z: 11.95, ry: -0.35, s: 0.3 }], { name: 'zoneD_microscope' }).then((m) => {
+    if (!m) tabletop('microscope', [{ x: MX + 1.45, z: 11.95, ry: -0.35, s: 1.4 }], msL);
+  });
   tabletop('sample_rack', [{ x: MX - 1.2, z: 12.35 }]);
   LAB_SAMPLES.forEach((s, i) => bottle(MX + 2.3 + (i - 1) * 0.3, 12.1, s.tint, '#8e24aa'));
   // ตู้ปลอดเชื้อ

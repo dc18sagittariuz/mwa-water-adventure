@@ -11,7 +11,10 @@ import { loadGLB } from '../assets/GLBAssets';
  */
 export type MeshyModelName =
   | 'water_tank' | 'hen_white' | 'hen_gold' | 'cat' | 'park_bench' | 'jar_tester'
-  | 'pump_motor' | 'solar_panel' | 'hospital' | 'apartment' | 'pump_pavilion';
+  | 'pump_motor' | 'solar_panel' | 'hospital' | 'apartment' | 'pump_pavilion'
+  // ชุดที่ 8
+  | 'police' | 'city_building' | 'brick_house' | 'bungalow' | 'jp_house' | 'garage' | 'watchtower' | 'car'
+  | 'microscope' | 'cat_orange' | 'cat_gray' | 'deer' | 'sheep';
 
 const path = (n: MeshyModelName) => `assets/environment/meshy_models/${n}.glb`;
 
@@ -28,6 +31,19 @@ export const MODEL_ASPECT: Record<MeshyModelName, [number, number]> = {
   hospital: [0.629, 0.917],
   apartment: [1.901, 1.031],
   pump_pavilion: [0.488, 0.813],
+  police: [0.583, 0.806],
+  city_building: [0.8, 0.742],
+  brick_house: [0.698, 1.098],
+  bungalow: [0.839, 1.485],
+  jp_house: [0.669, 1.057],
+  garage: [0.602, 0.597],
+  watchtower: [1.313, 0.489],
+  car: [0.361, 0.403],
+  microscope: [2.057, 1.829],
+  cat_orange: [1.139, 0.672],
+  cat_gray: [0.985, 1.073],
+  deer: [1.324, 0.868],
+  sheep: [1.959, 2.621],
 };
 
 /** สำเนา geometry ที่ทุก attribute เป็น Float32 (ค่าที่ dequantize แล้ว) */
