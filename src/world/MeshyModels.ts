@@ -14,7 +14,7 @@ export type MeshyModelName =
   | 'pump_motor' | 'solar_panel' | 'hospital' | 'apartment' | 'pump_pavilion'
   // ชุดที่ 8
   | 'police' | 'city_building' | 'brick_house' | 'bungalow' | 'jp_house' | 'garage' | 'watchtower' | 'car'
-  | 'microscope' | 'cat_orange' | 'cat_gray' | 'deer' | 'sheep' | 'tiger';
+  | 'microscope' | 'cat_orange' | 'cat_gray' | 'deer' | 'sheep' | 'tiger' | 'chemistry_set';
 
 const path = (n: MeshyModelName) => `assets/environment/meshy_models/${n}.glb`;
 
@@ -45,6 +45,7 @@ export const MODEL_ASPECT: Record<MeshyModelName, [number, number]> = {
   deer: [1.324, 0.868],
   sheep: [1.959, 2.621],
   tiger: [2.488, 4.956],
+  chemistry_set: [0.353, 0.327],
 };
 
 /** สำเนา geometry ที่ทุก attribute เป็น Float32 (ค่าที่ dequantize แล้ว) */
