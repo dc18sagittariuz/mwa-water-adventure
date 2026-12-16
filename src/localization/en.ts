@@ -30,7 +30,7 @@ export const en: Partial<Record<I18nKey, string>> = {
   'home.zones.title': 'Explore 6 Mission Zones',
   'home.cta.title': 'Ready?',
   'home.cta.text': 'Join the mission to protect our water!',
-  'home.footer': 'Educational game • All graphics and sounds are original • Water quality data is simulated',
+  'home.footer': 'Educational game • All graphics are original • Water quality data is simulated',
   'common.close': 'Close', 'common.back': 'Back', 'common.yes': 'Yes', 'common.no': 'No',
   'loading.title': 'Preparing the world of water...',
   'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.save': 'Save Game', 'pause.checkpoint': 'Return to Checkpoint',
