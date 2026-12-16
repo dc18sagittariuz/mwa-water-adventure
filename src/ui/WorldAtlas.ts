@@ -93,7 +93,10 @@ export function openWorldAtlas(host: AtlasHost) {
   let k = 1, tx = 0, ty = 0, fitK = 1;
   const vw = () => view.clientWidth, vh = () => view.clientHeight;
   // เลื่อนได้แค่ถึงขอบภาพ (ไม่ให้เห็นพื้นที่ว่างนอกเกาะ)
+  // ซูมออกได้สุดแค่ให้ภาพแผนที่เต็มกรอบพอดี (ไม่เห็นพื้นสีฟ้ารอบแผนที่)
+  const coverK = () => Math.max(vw() / mapW, vh() / mapH);
   const clampView = () => {
+    k = Math.min(Math.max(4, coverK()), Math.max(coverK(), k));
     const w = mapW * k, h = mapH * k, mx = 0, my = 0;
     tx = Math.min(mx, Math.max(vw() - w - mx, tx));
     ty = Math.min(my, Math.max(vh() - h - my, ty));
@@ -102,11 +105,11 @@ export function openWorldAtlas(host: AtlasHost) {
   };
   const apply = () => { clampView(); layer.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`; };
   const zoomAt = (f: number, sx: number, sy: number) => {
-    const nk = Math.min(4, Math.max(fitK * 0.9, k * f));
+    const nk = Math.min(Math.max(4, coverK()), Math.max(coverK(), k * f));
     tx = sx - ((sx - tx) * nk) / k; ty = sy - ((sy - ty) * nk) / k; k = nk; apply();
   };
   const centerOn = (x: number, z: number, nk = k) => { const [mx, my] = toMap(x, z); k = nk; tx = vw() / 2 - mx * k; ty = vh() / 2 - my * k; apply(); };
-  const reset = () => { fitK = Math.min(vw() / mapW, vh() / mapH); k = fitK; tx = (vw() - mapW * k) / 2; ty = (vh() - mapH * k) / 2; apply(); };
+  const reset = () => { fitK = Math.min(vw() / mapW, vh() / mapH); k = coverK(); tx = (vw() - mapW * k) / 2; ty = (vh() - mapH * k) / 2; apply(); };
   const btn = (html: string, title: string, f: () => void, parent: HTMLElement = zoomBox) => {
     const b = el('button', 'atlas-btn', html);
     b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
@@ -116,7 +119,7 @@ export function openWorldAtlas(host: AtlasHost) {
   };
   btn('＋', 'ซูมเข้า', () => zoomAt(1.35, vw() / 2, vh() / 2));
   btn('－', 'ซูมออก', () => zoomAt(1 / 1.35, vw() / 2, vh() / 2));
-  btn('⟲', 'รีเซ็ตมุมมอง (ทั้งเกาะ)', reset);
+  btn('⟲', 'รีเซ็ตมุมมอง (ซูมออกสุด)', reset);
   btn('◎', 'ไปที่ตำแหน่งของฉัน', () => { const p = host.data().player; centerOn(p.x, p.z, Math.max(k, fitK * 2)); });
 
   // ปุ่มบนหัวแผนที่
@@ -128,7 +131,6 @@ export function openWorldAtlas(host: AtlasHost) {
   const fogBtn = btn('', 'เปิด/ปิดหมอก (โหมดสำรวจอิสระ)', () => { host.setFog(!host.data().fog); fogVersion = -1; }, actions);
 
   /** มุมมองเริ่มต้น: ภาพเต็มจอ (ไม่มีขอบว่าง) และอยู่กึ่งกลางที่ตัวผู้เล่น */
-  const coverK = () => Math.max(vw() / mapW, vh() / mapH);
   const openView = () => { fitK = Math.min(vw() / mapW, vh() / mapH); const p = host.data().player; centerOn(p.x, p.z, Math.min(4, Math.max(coverK(), fitK * 1.6))); };
   let opened = false;
   const ro = new ResizeObserver(() => {
