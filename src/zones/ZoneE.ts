@@ -14,6 +14,7 @@ import { bus } from '../core/EventBus';
 import type { ZoneContext, MinigameId } from './ZoneContext';
 import { placeInstances, placeAnimated, type AnimatedModel, type Placement } from '../assets/GLBAssets';
 import { infoKiosks } from '../world/InfoKiosk';
+import { placeModels, type MeshyModelName, type ModelPlacement } from '../world/MeshyModels';
 
 /** จุดโต้ตอบที่เปิดมินิเกมเมื่อเป็นขั้นตอนของภารกิจ ไม่เช่นนั้นแสดงข้อมูล */
 export function questAction(ctx: ZoneContext, id: MinigameId, quest: string, objective: string, title: string, html: () => string, before?: () => string | null) {
@@ -61,6 +62,19 @@ export function buildZoneE(ctx: ZoneContext) {
     const v = { m: null as AnimatedModel | null, flag, last: flag() };
     valves.push(v);
     void placeAnimated(env, D('gate_valve'), p).then((m) => { v.m = m; });
+  };
+  /** วางโมเดล Meshy ถ้าโหลดไม่ได้ใช้รูปทรงเดิมที่วาดไว้ใน legacy */
+  const meshyOr = (n: MeshyModelName, p: ModelPlacement, legacy: StaticBuilder, onLegacy?: () => void) => {
+    // กลุ่มต้องอยู่ในฉากตั้งแต่ตอนสร้างโซน เพื่อให้ได้ตำแหน่งโซนก่อนแช่แข็ง matrix
+    const g = new THREE.Group();
+    g.name = `zoneE_${n}`;
+    scene.add(g);
+    void placeModels(g, n, [p]).then((m) => {
+      if (m) return;
+      const mesh = legacy.build(`zoneE_${n}_legacy`);
+      if (mesh) g.add(mesh);
+      onLegacy?.();
+    });
   };
 
   /* ---------- ลานคอนกรีตและอาคารสถานีสูบจ่าย ---------- */
@@ -152,9 +166,12 @@ export function buildZoneE(ctx: ZoneContext) {
   // มาตรวัดน้ำขนาดใหญ่ (บ่อมาตร)
   const MT = DIST.meter;
   sb.rbox(2.6, 0.5, 1.8, '#9e9e9e', MT.x, -0.1, MT.z - 0.8, 0, 0.08);
-  sb.pipe(0.3, 2.8, '#1e88e5', MT.x, 0.55, MT.z - 0.8, 'x');
-  sb.cylR(0.42, 0.5, '#455a64', MT.x, 0.85, MT.z - 0.8, 0, 0, 0, 16);
-  sb.cylR(0.34, 0.05, '#fafafa', MT.x, 1.12, MT.z - 0.8, 0, 0, 0, 16);
+  // ท่อพร้อมมาตรวัดน้ำ (โมเดล Meshy ยาว 2.8 m หน้าปัดอยู่ด้านบน)
+  const mtL = new StaticBuilder();
+  mtL.pipe(0.3, 2.8, '#1e88e5', MT.x, 0.55, MT.z - 0.8, 'x');
+  mtL.cylR(0.42, 0.5, '#455a64', MT.x, 0.85, MT.z - 0.8, 0, 0, 0, 16);
+  mtL.cylR(0.34, 0.05, '#fafafa', MT.x, 1.12, MT.z - 0.8, 0, 0, 0, 16);
+  meshyOr('flow_meter', { x: MT.x, y: 0.3, z: MT.z - 0.8, s: 2.8 }, mtL);
   col.addBox(MT.x - 1.4, -1, MT.z - 1.7, MT.x + 1.4, 1.2, MT.z + 0.1);
 
   /* ---------- ศูนย์ควบคุมเครือข่ายท่อ (Quest 11: ต่อท่อ) ---------- */
@@ -194,8 +211,11 @@ export function buildZoneE(ctx: ZoneContext) {
 
   /* ---------- จุดเก็บตัวอย่างน้ำในเครือข่าย ---------- */
   const SP = DIST.sampleTap;
-  sb.rbox(0.7, 1.2, 0.5, '#0288d1', SP.x, 0, SP.z, 0, 0.1);
-  sb.cylR(0.06, 0.35, '#cfd8dc', SP.x, 0.95, SP.z + 0.35, Math.PI / 2, 0, 0, 10);
+  // ตู้ก๊อกน้ำสีฟ้า (โมเดล Meshy สูง ~1.45 m ก๊อกหันไป +z)
+  const spL = new StaticBuilder();
+  spL.rbox(0.7, 1.2, 0.5, '#0288d1', SP.x, 0, SP.z, 0, 0.1);
+  spL.cylR(0.06, 0.35, '#cfd8dc', SP.x, 0.95, SP.z + 0.35, Math.PI / 2, 0, 0, 10);
+  meshyOr('water_fountain', { x: SP.x, y: 0, z: SP.z, s: 0.6 }, spL);
   col.addBox(SP.x - 0.4, -1, SP.z - 0.3, SP.x + 0.4, 1.2, SP.z + 0.3);
   inter.add({
     id: 'network_sample', tag: 'network_sample', pos: new THREE.Vector3(SP.x, 0, SP.z + 1.1), radius: 2, priority: 1,
@@ -207,7 +227,6 @@ export function buildZoneE(ctx: ZoneContext) {
   const L = DIST.leak;
   const ly = h(L.x, L.z);
   sb.rbox(4.2, 0.12, 2.6, '#5d4037', L.x, ly - 0.08, L.z, 0, 0.05);
-  sb.pipe(0.3, 4.6, '#1e88e5', L.x, ly + 0.05, L.z, 'x');
   for (const [dx, dz] of [[-2.6, -1.7], [2.6, -1.7], [-2.6, 1.7], [2.6, 1.7], [0, -1.9]]) {
     sb.cylR(0.22, 0.6, '#ff6f00', L.x + dx, ly + 0.3, L.z + dz, 0, 0, 0, 10);
     sb.cylR(0.23, 0.1, '#ffffff', L.x + dx, ly + 0.36, L.z + dz, 0, 0, 0, 10);
@@ -218,7 +237,11 @@ export function buildZoneE(ctx: ZoneContext) {
   // V2: ประแจซ่อมท่อวางข้างหลุมซ่อม (ภาพประกอบ)
   void placeInstances(env, 'assets/items/repair_wrench.glb', [{ x: L.x - 3.0, y: ly + 0.02, z: L.z - 1.9, ry: 0.8, s: 2.2 }], { castShadow: false });
   // วาล์วปิด-เปิดช่วงท่อที่ซ่อม (GLB): หมุนเมื่อซ่อมเสร็จ (ภาพประกอบเท่านั้น)
-  valve({ x: L.x - 1.7, y: ly + 0.05 - 0.22 * 1.3, z: L.z, ry: Math.PI / 2, s: 1.3 }, () => state.flag('leak_fixed'));
+  // ท่อพร้อมวาล์วและข้อต่อ (โมเดล Meshy ยาว 4.6 m วาล์วอยู่ฝั่งตะวันตก ข้อต่ออยู่ตรงจุดแตก)
+  const lkL = new StaticBuilder();
+  lkL.pipe(0.3, 4.6, '#1e88e5', L.x, ly + 0.05, L.z, 'x');
+  meshyOr('valve_assembly', { x: L.x, y: ly - 0.22, z: L.z, ry: Math.PI, s: 4.6 }, lkL,
+    () => valve({ x: L.x - 1.7, y: ly + 0.05 - 0.22 * 1.3, z: L.z, ry: Math.PI / 2, s: 1.3 }, () => state.flag('leak_fixed')));
   signs.push(createSign(sb, '⚠ งานซ่อมท่อ', 'ขออภัยในความไม่สะดวก', L.x - 3.8, ly, L.z - 2.4, 0, { w: 2.6, h: 1.0, postH: 0.9, bg: '#ef6c00' }));
   // น้ำพุ่งจากท่อแตก (ซ่อนเมื่อซ่อมเสร็จ)
   const spray = new THREE.Group();

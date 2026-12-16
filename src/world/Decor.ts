@@ -4,7 +4,8 @@ import { distToPolyline, mulberry32 } from '../core/math';
 import { terrainHeight } from './Terrain';
 import { type TreeSpot } from './Foliage';
 import { meshyForest } from './MeshyForest';
-import type { StaticBuilder } from './StaticBuilder';
+import { StaticBuilder } from './StaticBuilder';
+import { placeModels, type ModelPlacement } from './MeshyModels';
 import type { ZoneContext } from '../zones/ZoneContext';
 
 /**
@@ -36,6 +37,7 @@ function free(ctx: ZoneContext, x: number, z: number, r: number, avoid: Rect[] =
 export function decorateRoadside(ctx: ZoneContext, sb: StaticBuilder, x0: number, x1: number, seed: number, avoid: Rect[] = [], density = 1) {
   const rng = mulberry32(seed);
   const bushes: TreeSpot[] = [];
+  const binSets: { x: number; y: number; z: number; ry: number }[] = [];
   const h = terrainHeight;
   // ขอบถนนสีขาวเทา (เตี้ย ไม่ขวางทาง)
   for (let i = 0; i < ROAD_PATH.length - 1; i++) {
@@ -74,12 +76,32 @@ export function decorateRoadside(ctx: ZoneContext, sb: StaticBuilder, x0: number
       if (!free(ctx, x, z, 0.5, avoid)) continue;
       const y = h(x, z);
       const kind = Math.floor(dist / 14) % 3;
-      if (kind === 0) recyclingBins(sb, x, y, z, Math.atan2(nx * s, nz * s) + Math.PI);
+      if (kind === 0) binSets.push({ x, y, z, ry: Math.atan2(nx * s, nz * s) + Math.PI });
       else planter(sb, x, y, z, rng);
       ctx.col.addCyl(x, z, kind === 0 ? 0.75 : 0.6, y - 1, y + 1.1);
     }
   }
   if (bushes.length) ctx.scene.add(meshyForest(bushes));
+  if (binSets.length) placeBins(ctx.scene, binSets);
+}
+
+/** ถังขยะรีไซเคิล (โมเดล Meshy) ชุดละ 3 ใบเรียงแถว หันหน้าเข้าทางเดิน ถ้าโหลดไม่ได้ใช้ถัง 3 สีแบบเดิม */
+function placeBins(parent: THREE.Object3D, sets: { x: number; y: number; z: number; ry: number }[]) {
+  const list: ModelPlacement[] = [];
+  for (const b of sets) {
+    const c = Math.cos(b.ry), s = Math.sin(b.ry);
+    for (let i = -1; i <= 1; i++) list.push({ x: b.x + c * i * 0.55, y: b.y, z: b.z - s * i * 0.55, ry: b.ry, s: 0.5 });
+  }
+  const g = new THREE.Group();
+  g.name = 'roadside_bins';
+  parent.add(g);
+  void placeModels(g, 'recycle_bin', list).then((m) => {
+    if (m) return;
+    const sb = new StaticBuilder();
+    for (const b of sets) recyclingBins(sb, b.x, b.y, b.z, b.ry);
+    const mesh = sb.build('roadside_bins_legacy');
+    if (mesh) g.add(mesh);
+  });
 }
 
 /** ถังขยะแยกประเภท 3 สี */
