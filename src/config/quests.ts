@@ -15,6 +15,12 @@ export interface ObjectiveDef {
   hint: string;
   /** ตำแหน่ง [x, z] สำหรับแสดงบนแผนที่ */
   markers?: [number, number][];
+  /**
+   * ธงของแต่ละจุด เรียงตามลำดับ markers (ใช้กับเป้าหมายที่ต้องทำหลายจุด)
+   * - จุดที่ตั้งธงแล้วจะไม่แสดงบนแผนที่และมินิแมป
+   * - ความคืบหน้านับจากจำนวนธงที่ตั้งแล้วด้วย (กันค้างเมื่อทำจุดนั้นไปก่อนรับภารกิจ)
+   */
+  flags?: string[];
 }
 
 export interface QuestRewards {
@@ -112,7 +118,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'สำรวจสถานีสูบน้ำดิบ เรียนรู้หน้าที่ของปั๊ม และเปิดระบบสูบน้ำผ่านแผงควบคุมจำลอง',
     objectives: [
       { id: 'explore', type: 'interact', target: 'pump_info', count: 3, text: 'สำรวจจุดความรู้ในสถานีสูบน้ำ', hint: 'มีป้ายความรู้สีฟ้า 3 จุด: ตะแกรงดักขยะ บ่อสูบ และเครื่องสูบน้ำ เดินไปใกล้แล้วกด E',
-        markers: [[97.5, 9.2], [106, 9.2], [102.5, 11.2]] },
+        markers: [[97.5, 9.2], [106, 9.2], [102.5, 11.2]], flags: ['q03_info_rack', 'q03_info_sump', 'q03_info_pump'] },
       { id: 'panel', type: 'minigame', target: 'pump_panel', count: 1, text: 'เปิดระบบสูบน้ำที่แผงควบคุม', hint: 'ทำตามลำดับ: ตรวจระดับน้ำ → เปิดวาล์วด้านดูด → เดินเครื่อง → ค่อย ๆ เปิดวาล์วด้านจ่าย → ตรวจแรงดัน', markers: [[108, 19.6]] },
       { id: 'return', type: 'return', target: 'nathee', text: 'รายงานผลกับวิศวกรนที', hint: 'วิศวกรนทียืนอยู่หน้าสถานีสูบน้ำ', markers: [[92, 18]] },
     ],
@@ -208,7 +214,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'สำรวจถังตกตะกอนกลมที่กวนเร็ว กวนช้า และตกตะกอนในถังเดียว แล้วควบคุมความเร็วน้ำให้ฟล็อกจมได้ทัน',
     objectives: [
       { id: 'explore', type: 'interact', target: 'sed_info', count: 3, text: 'สำรวจจุดความรู้รอบถังตกตะกอนกลม', hint: 'มีป้ายความรู้สีม่วง 3 จุดริมทางเดินหน้าแถวถังตกตะกอนกลม: โซนกวนเร็ว โซนกวนช้า และโซนตกตะกอน',
-        markers: [[148.5, 23.8], [164.75, 24], [175, 24]] },
+        markers: [[148.5, 23.8], [164.75, 24], [175, 24]], flags: ['q06_info_rapid', 'q06_info_floc', 'q06_info_sed'] },
       { id: 'sim', type: 'minigame', target: 'sed_lab', count: 1, text: 'ควบคุมถังตกตะกอนที่แผงควบคุม', hint: 'แผงควบคุมสีม่วงอยู่ริมทางเดินทางตะวันออกของแถวถังตกตะกอนกลม เรียงขั้นตอนให้ถูก แล้วปรับความเร็วน้ำให้ช้าพอให้ฟล็อกจมทัน', markers: [[183, 24]] },
       { id: 'return', type: 'return', target: 'kamon', text: 'กลับไปคุยกับพี่กมล', hint: 'พี่กมลยืนอยู่ระหว่างถังตกตะกอนกับถังกรอง', markers: [[188, 27.5]] },
     ],
@@ -340,7 +346,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'สำรวจถังเก็บน้ำใส ตรวจสถานะจำลองและข้อมูลคุณภาพน้ำ แล้วตัดสินใจว่าพร้อมส่งเข้าระบบจ่ายน้ำหรือยัง',
     objectives: [
       { id: 'tour', type: 'interact', target: 'clear_info', count: 3, text: 'สำรวจจุดความรู้รอบถังเก็บน้ำใส', hint: 'ถังเก็บน้ำใสอยู่ทางเหนือของอาคารคลอรีน เดินไปทางตะวันออกสุดของโรงงาน แล้วเลี้ยวขึ้นเหนือตามทางเดินสีเทาข้างท่อสีฟ้า จุดความรู้อยู่ด้านใต้ของถัง',
-        markers: [[203, -10.6], [212, -10.6], [221, -10.6]] },
+        markers: [[203, -10.6], [212, -10.6], [221, -10.6]], flags: ['q10_info_outlet', 'q10_info_hatch', 'q10_info_gauge'] },
       { id: 'check', type: 'minigame', target: 'clear_release', count: 1, text: 'ตรวจสถานะที่แผงควบคุมถังเก็บน้ำใส', hint: 'แผงควบคุมอยู่มุมตะวันออกเฉียงใต้ของถังเก็บน้ำใส ตรวจทุกค่าก่อนอนุมัติส่งน้ำ ถ้าค่าใดไม่ผ่าน ต้องแก้ก่อน', markers: [[231, -9]] },
       { id: 'return', type: 'return', target: 'kamon', text: 'รายงานพี่กมลว่าน้ำพร้อมส่งแล้ว', hint: 'พี่กมลยืนอยู่ระหว่างถังตกตะกอนกับถังกรอง', markers: [[188, 27.5]] },
     ],
@@ -372,7 +378,7 @@ export const QUESTS: QuestDef[] = [
     giver: 'distribution', requires: ['q10'],
     summary: 'สำรวจสถานีสูบจ่าย ต่อเส้นทางท่อให้น้ำไปถึงบ้าน โรงเรียน และโรงพยาบาล แล้วซ่อมท่อแตกจริงข้างถนน',
     objectives: [
-      { id: 'tour', type: 'interact', target: 'dist_info', count: 3, text: 'สำรวจจุดความรู้ระบบจ่ายน้ำ', hint: 'มี 3 จุด: ลานเครื่องสูบจ่าย หอถังสูง และมาตรวัดน้ำขนาดใหญ่ อยู่รอบสถานีสูบจ่าย', markers: [[355, 19.6], [371.5, -2.2], [324, 28.1]] },
+      { id: 'tour', type: 'interact', target: 'dist_info', count: 3, text: 'สำรวจจุดความรู้ระบบจ่ายน้ำ', hint: 'มี 3 จุด: ลานเครื่องสูบจ่าย หอถังสูง และมาตรวัดน้ำขนาดใหญ่ อยู่รอบสถานีสูบจ่าย', markers: [[355, 19.6], [371.5, -2.2], [324, 28.1]], flags: ['q11_info_pumps', 'q11_info_tower', 'q11_info_meter'] },
       { id: 'puzzle', type: 'minigame', target: 'pipe_puzzle', count: 1, text: 'ต่อท่อในศูนย์ควบคุมเครือข่ายท่อ', hint: 'แผงควบคุมเครือข่ายท่ออยู่หน้าสถานีสูบจ่ายริมถนน แตะท่อเพื่อหมุน ถ้าเจอท่อแตกให้ใช้เครื่องมือซ่อมก่อน', markers: [[340, 26]] },
       { id: 'leak', type: 'minigame', target: 'leak_fix', count: 1, text: 'ซ่อมท่อแตกข้างถนน', hint: 'จุดท่อแตกมีน้ำพุ่งและกรวยสีส้ม อยู่ฝั่งใต้ของถนน ทางตะวันออกของสถานีสูบจ่าย', markers: [[356, 43.6]] },
       { id: 'return', type: 'return', target: 'distribution', text: 'รายงานพี่ประสิทธิ์', hint: 'พี่ประสิทธิ์ยืนอยู่หน้าสถานีสูบจ่ายน้ำ', markers: [[330, 26.5]] },
@@ -407,7 +413,7 @@ export const QUESTS: QuestDef[] = [
     objectives: [
       { id: 'taptest', type: 'minigame', target: 'tap_test', count: 1, text: 'ตรวจคุณภาพน้ำจากก๊อกบ้านป้าสมศรี', hint: 'ก๊อกน้ำอยู่หน้าบ้านป้าสมศรี (บ้านหลังแรกฝั่งเหนือของถนน)', markers: [[396, 18.4]] },
       { id: 'home', type: 'minigame', target: 'home_check', count: 1, text: 'ตรวจสุขลักษณะระบบน้ำในบ้าน', hint: 'ถังเก็บน้ำบนขาตั้งอยู่ข้างบ้านป้าสมศรี ดูว่ามีอะไรเสี่ยงต่อความสะอาดของน้ำบ้าง', markers: [[401.6, 15]] },
-      { id: 'taps', type: 'interact', target: 'open_tap', count: 3, text: 'ปิดก๊อกน้ำที่เปิดทิ้งไว้', hint: 'มีก๊อกเปิดทิ้งไว้ 3 จุด: อ่างล้างมือโรงเรียน สายยางในสวนสาธารณะ และก๊อกหน้าบ้านริมถนนฝั่งใต้', markers: [[430, 18.6], [418.5, 45], [392, 40.6]] },
+      { id: 'taps', type: 'interact', target: 'open_tap', count: 3, text: 'ปิดก๊อกน้ำที่เปิดทิ้งไว้', hint: 'มีก๊อกเปิดทิ้งไว้ 3 จุด: อ่างล้างมือโรงเรียน สายยางในสวนสาธารณะ และก๊อกหน้าบ้านริมถนนฝั่งใต้', markers: [[430, 16.9], [418.5, 45], [392, 40.6]], flags: ['tap_closed_school', 'tap_closed_park', 'tap_closed_house'] },
       { id: 'hospital', type: 'interact', target: 'hospital_water', count: 1, text: 'ตรวจระบบน้ำของโรงพยาบาล', hint: 'โรงพยาบาลอยู่ฝั่งใต้ของถนน ทางตะวันออกสุดของชุมชน ตู้ควบคุมระบบน้ำอยู่หน้าอาคารด้านซ้าย', markers: [[430.5, 41.8]] },
       { id: 'advice', type: 'minigame', target: 'advice_quiz', count: 1, text: 'แนะนำวิธีประหยัดน้ำที่บอร์ดชุมชน', hint: 'บอร์ดประชาสัมพันธ์ชุมชนอยู่ลานกลางหมู่บ้านริมถนน', markers: [[409, 24.2]] },
       { id: 'return', type: 'return', target: 'somsri', text: 'ส่งมอบภารกิจให้ป้าสมศรี', hint: 'ป้าสมศรียืนอยู่ลานกลางหมู่บ้าน', markers: [[400, 26.5]] },
@@ -448,7 +454,7 @@ export const QUESTS: QuestDef[] = [
     id: 'side_energy', number: 0, title: 'Green Energy', titleTh: 'พลังงานสีเขียว', phase: 4, kind: 'side', requires: ['q10'],
     summary: 'ติดตั้งแผงโซลาร์เซลล์จำลอง 4 แผงที่ลานข้างสถานีสูบจ่าย แล้วตอบคำถามเรื่องพลังงาน (ไม่บังคับ)',
     objectives: [
-      { id: 'panels', type: 'interact', target: 'solar_slot', count: 4, text: 'ติดตั้งแผงโซลาร์เซลล์', hint: 'ลานโซลาร์เซลล์อยู่ฝั่งใต้ของถนน หน้าสถานีสูบจ่ายน้ำ มีฐานว่าง 4 ฐาน', markers: [[322, 46], [327.5, 46], [333, 46], [338.5, 46]] },
+      { id: 'panels', type: 'interact', target: 'solar_slot', count: 4, text: 'ติดตั้งแผงโซลาร์เซลล์', hint: 'ลานโซลาร์เซลล์อยู่ฝั่งใต้ของถนน หน้าสถานีสูบจ่ายน้ำ มีฐานว่าง 4 ฐาน', markers: [[322, 46], [327.5, 46], [333, 46], [338.5, 46]], flags: ['solar_0', 'solar_1', 'solar_2', 'solar_3'] },
       { id: 'quiz', type: 'minigame', target: 'solar_quiz', count: 1, text: 'ตอบคำถามที่ตู้ควบคุมโซลาร์', hint: 'ตู้ควบคุมโซลาร์อยู่ข้างลานแผงโซลาร์เซลล์', markers: [[342.5, 46]] },
     ],
     rewards: { xp: 70, coins: 25, achievement: 'green_energy' },
@@ -486,7 +492,7 @@ export const QUESTS: QuestDef[] = [
     id: 'side_conserve', number: 0, title: 'Water Conservation', titleTh: 'ใช้น้ำอย่างรู้คุณค่า', phase: 4, kind: 'side', requires: ['q11'],
     summary: 'ช่วยชาวบ้าน 3 คนเลือกวิธีใช้น้ำที่ประหยัดกว่าเดิม (ไม่บังคับ)',
     objectives: [
-      { id: 'help', type: 'interact', target: 'conserve_help', count: 3, text: 'ช่วยชาวบ้านใช้น้ำอย่างประหยัด', hint: 'มองหาคนล้างรถด้วยสายยาง คนรดน้ำต้นไม้ตอนเที่ยง และถังน้ำที่ล้น ในชุมชน', markers: [[388, 40.6], [424, 54], [442, 16.6]] },
+      { id: 'help', type: 'interact', target: 'conserve_help', count: 3, text: 'ช่วยชาวบ้านใช้น้ำอย่างประหยัด', hint: 'มองหาคนล้างรถด้วยสายยาง คนรดน้ำต้นไม้ตอนเที่ยง และถังน้ำที่ล้น ในชุมชน', markers: [[388, 40.6], [424, 54], [442, 16.6]], flags: ['conserve_car', 'conserve_sprinkler', 'conserve_tank'] },
     ],
     rewards: { xp: 70, coins: 25, achievement: 'water_saver' },
     knowledge: ['ใช้ถังน้ำล้างรถแทนสายยาง รดน้ำต้นไม้ตอนเช้าหรือเย็น และซ่อมลูกลอยถังน้ำที่เสีย ช่วยประหยัดน้ำได้มาก'],

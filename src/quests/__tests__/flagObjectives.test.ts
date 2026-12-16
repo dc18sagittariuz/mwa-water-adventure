@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { QuestManager } from '../QuestManager';
+import { GameState } from '../../core/GameState';
+import { Progression } from '../../core/Progression';
+import { Inventory } from '../../inventory/Inventory';
+import { bus } from '../../core/EventBus';
+import { QUESTS, CURRENT_PHASE } from '../../config/quests';
+import { newSaveData, type SaveData } from '../../save/SaveManager';
+import { legacyToWorld } from '../../world/config/zoneDefinitions';
+
+function boot(d: SaveData) {
+  const state = new GameState();
+  state.reset(d);
+  const quests = new QuestManager(state, new Progression(state), new Inventory(state));
+  quests.refresh();
+  return { state, quests };
+}
+
+/** เซฟที่จบภารกิจหลักก่อน q12 แล้ว และ q12 อยู่ในสถานะที่กำหนด */
+function saveAtQ12(st: 'available' | 'active', progress: Record<string, number> = {}, flags: string[] = []): SaveData {
+  const d = newSaveData();
+  for (const q of QUESTS) {
+    if (q.id === 'q12') break;
+    if (q.kind === 'main' && q.phase <= CURRENT_PHASE) d.quests[q.id] = { state: 'completed', progress: {} };
+  }
+  d.quests.q12 = { state: st, progress };
+  d.activeQuest = st === 'active' ? 'q12' : null;
+  d.unlockedZones = ['A', 'B', 'C', 'D', 'E', 'F'];
+  for (const f of flags) d.flags[f] = true;
+  return d;
+}
+
+const tapMarker = (i: number) => {
+  const [x, z] = QUESTS.find((q) => q.id === 'q12')!.objectives.find((o) => o.id === 'taps')!.markers![i];
+  const w = legacyToWorld(x, z);
+  return { x: w.x, z: w.z, kind: 'objective' as const };
+};
+
+describe('multi-spot objectives use per-spot flags', () => {
+  it('every flags list lines up with its markers', () => {
+    for (const q of QUESTS) for (const o of q.objectives) {
+      if (!o.flags) continue;
+      expect(o.markers?.length, `${q.id}.${o.id}`).toBe(o.flags.length);
+      expect(o.flags.length, `${q.id}.${o.id}`).toBeGreaterThanOrEqual(o.count ?? 1);
+    }
+  });
+
+  it('Quest 12: a save stuck at 2/3 taps (school tap closed before the quest) can finish after loading', () => {
+    // ก๊อกโรงเรียนถูกปิดไปก่อนรับภารกิจ จึงหายไปจากฉากแต่ไม่ถูกนับ
+    const { quests } = boot(saveAtQ12('active', { taptest: 1, home: 1, taps: 2, hospital: 1, advice: 1 },
+      ['tap_closed_school', 'tap_closed_park', 'tap_closed_house']));
+    expect(quests.isObjectiveDone('q12', 'taps')).toBe(true);
+    expect(quests.rt('q12').state).toBe('ready');
+    expect(quests.dialogueFor('somsri').actions).toContain('turnin');
+  });
+
+  it('Quest 12: taps closed before accepting count once the quest is accepted', () => {
+    const { quests } = boot(saveAtQ12('available', {}, ['tap_closed_school']));
+    quests.accept('q12');
+    expect(quests.objectiveProgress(quests.def('q12'), quests.def('q12').objectives.find((o) => o.id === 'taps')!)).toBe(1);
+  });
+
+  it('Quest 12: closing taps during the quest does not double count', () => {
+    const { state, quests } = boot(saveAtQ12('active'));
+    for (const id of ['school', 'park']) {
+      state.setFlag(`tap_closed_${id}`);
+      bus.emit('interact', { tag: 'open_tap', id });
+    }
+    const o = quests.def('q12').objectives.find((x) => x.id === 'taps')!;
+    expect(quests.objectiveProgress(quests.def('q12'), o)).toBe(2);
+    expect(quests.isObjectiveDone('q12', 'taps')).toBe(false);
+  });
+
+  it('done spots disappear from the map, unfinished ones stay', () => {
+    const { state, quests } = boot(saveAtQ12('active', { taptest: 1, home: 1 }));
+    expect(quests.markers()).toEqual(expect.arrayContaining([tapMarker(0), tapMarker(1), tapMarker(2)]));
+    state.setFlag('tap_closed_park');
+    bus.emit('interact', { tag: 'open_tap', id: 'park' });
+    const ms = quests.markers();
+    expect(ms).toEqual(expect.arrayContaining([tapMarker(0), tapMarker(2)]));
+    expect(ms).not.toContainEqual(tapMarker(1));
+  });
+});
