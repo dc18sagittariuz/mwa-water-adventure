@@ -15,6 +15,7 @@ import { buildProcessGallery } from './zoneCGallery';
 import { tropicalForest } from './zoneAEnv';
 import { buildClarifier } from './zoneCClarifier';
 import { CLARIFIER_BASE_RADIUS } from '../config/clarifier';
+import { placeModels } from '../world/MeshyModels';
 
 const WATER_Y = 1.25; // ระดับน้ำในถังทั่วไป
 const WALL_H = 1.5;
@@ -252,14 +253,21 @@ export function buildZoneC(ctx: ZoneContext) {
   // เครื่องมือวัดบนโต๊ะตรวจน้ำดิบ
   sb.box(0.4, 0.3, 0.3, '#1565c0', 136, 0.96, 39.6); sb.box(0.3, 0.35, 0.25, '#43a047', 136.7, 0.96, 39.7);
   sb.box(0.35, 0.3, 0.3, '#ef6c00', 137.4, 0.96, 39.6); sb.box(0.3, 0.25, 0.3, '#6a1b9a', 138.1, 0.96, 39.7);
-  // ชุด Jar Test 6 บีกเกอร์
-  sb.box(2.4, 0.1, 0.6, '#455a64', 141.6, 0.96, 39.6);
-  sb.box(2.4, 0.1, 0.2, '#455a64', 141.6, 1.7, 39.6);
+  // ชุด Jar Test 6 โถ (โมเดล Meshy กว้าง 2.2 m หันหน้าเข้าทางเดิน) ถ้าโหลดไม่ได้ใช้ชุดบีกเกอร์เดิม
+  const jarGroup = new THREE.Group();
+  jarGroup.name = 'zoneC_jar_tester';
+  scene.add(jarGroup);
+  const jarL = new StaticBuilder();
+  jarL.box(2.4, 0.1, 0.6, '#455a64', 141.6, 0.96, 39.6);
+  jarL.box(2.4, 0.1, 0.2, '#455a64', 141.6, 1.7, 39.6);
   for (let i = 0; i < 6; i++) {
     const bx = 140.6 + i * 0.4;
-    sb.cyl(0.15, 0.4, i < 3 ? '#a1887f' : '#81d4fa', bx, 1.06, 39.6, 10);
-    sb.cyl(0.02, 0.6, '#cfd8dc', bx, 1.1, 39.6, 6);
+    jarL.cyl(0.15, 0.4, i < 3 ? '#a1887f' : '#81d4fa', bx, 1.06, 39.6, 10);
+    jarL.cyl(0.02, 0.6, '#cfd8dc', bx, 1.1, 39.6, 6);
   }
+  void placeModels(jarGroup, 'jar_tester', [{ x: 141.6, y: 0.92, z: 39.65, ry: Math.PI, s: 2.2 }]).then((m) => {
+    if (!m) { const mesh = jarL.build('zoneC_jar_legacy'); if (mesh) jarGroup.add(mesh); }
+  });
   signs.push(createSign(sb, 'ห้องปฏิบัติการตรวจคุณภาพน้ำ', 'Water Quality Laboratory', 146.8, 0, 38.2, 0, { w: 3.8, h: 1.4, bg: '#00838f' }));
   const labAction = (id: MinigameId, quest: string, objective: string, title: string, idleHtml: string | (() => string)) => () => {
     if (quests.isActive(quest) && !quests.isObjectiveDone(quest, objective)) {

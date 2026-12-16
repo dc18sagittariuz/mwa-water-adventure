@@ -14,6 +14,7 @@ import type { ZoneContext } from './ZoneContext';
 import { bus } from '../core/EventBus';
 import { placeInstances, placeAnimated, type AnimatedModel } from '../assets/GLBAssets';
 import { glbSign } from './zoneAEnv';
+import { placeModels } from '../world/MeshyModels';
 
 const PUMP_X = [100, 105, 110];
 const PUMP_Z = 14;
@@ -143,11 +144,18 @@ export function buildZoneB(ctx: ZoneContext) {
   const lights: THREE.MeshBasicMaterial[] = [];
   const shaftGeo = new THREE.BoxGeometry(0.9, 0.18, 0.18);
   const shaftMat = new THREE.MeshStandardMaterial({ color: '#ffca28' });
+  // V7: ตัวเครื่องสูบ + มอเตอร์ใช้โมเดล Meshy (มอเตอร์อุตสาหกรรมสีน้ำเงิน ยาว 2.2 m วางตามแนวท่อ) ถ้าโหลดไม่ได้ใช้ทรงกระบอกเดิม
+  const pumpGLB = new THREE.Group();
+  pumpGLB.name = 'zoneB_pump_motors';
+  scene.add(pumpGLB);
+  const pumpL = new StaticBuilder();
+  const MOTOR_S = 2.2, MOTOR_Y = 0.5, MOTOR_TOP = MOTOR_Y + MOTOR_S * 0.733;
+  const lightMeshes: THREE.Mesh[] = [];
   for (const px of PUMP_X) {
     sb.box(2.2, 0.4, 2.2, '#78909c', px, 0.3, PUMP_Z);
-    sb.add(new THREE.CylinderGeometry(1, 1, 1, 12), '#1e88e5', px, 1.25, PUMP_Z, Math.PI / 2, 0, 0, 0.75, 1.0, 0.75);
-    sb.cyl(0.55, 1.6, '#1565c0', px, 1.6, PUMP_Z, 12);
-    sb.cyl(0.6, 0.15, '#0d47a1', px, 3.2, PUMP_Z, 12);
+    pumpL.add(new THREE.CylinderGeometry(1, 1, 1, 12), '#1e88e5', px, 1.25, PUMP_Z, Math.PI / 2, 0, 0, 0.75, 1.0, 0.75);
+    pumpL.cyl(0.55, 1.6, '#1565c0', px, 1.6, PUMP_Z, 12);
+    pumpL.cyl(0.6, 0.15, '#0d47a1', px, 3.2, PUMP_Z, 12);
     // ท่อดูด (ลงบ่อสูบ)
     sb.pipe(0.28, 9, '#546e7a', px, 1.25, PUMP_Z - 5, 'z');
     sb.cyl(0.28, 3.6, '#546e7a', px, -2.4, PUMP_Z - 9.4, 10);
@@ -169,7 +177,14 @@ export function buildZoneB(ctx: ZoneContext) {
     light.position.set(px, 2.6, PUMP_Z + 0.6);
     scene.add(light);
     lights.push(lm);
+    lightMeshes.push(light);
   }
+  void placeModels(pumpGLB, 'pump_motor', PUMP_X.map((px) => ({ x: px, y: MOTOR_Y, z: PUMP_Z, ry: Math.PI / 2, s: MOTOR_S }))).then((m) => {
+    if (!m) { const mesh = pumpL.build('zoneB_pumps_legacy'); if (mesh) scene.add(mesh); return; }
+    // ตัวบอกการหมุน (เพลาสีเหลือง) และไฟสถานะย้ายมาอยู่บนตัวมอเตอร์
+    shafts.forEach((sh) => { sh.position.y = MOTOR_TOP + 0.12; });
+    lightMeshes.forEach((l) => { l.position.y = MOTOR_TOP + 0.05; l.position.z = PUMP_Z + 0.75; });
+  });
   // ท่อรวม (header) ออกไปทางตะวันออก → โรงงานผลิตน้ำ
   sb.pipe(0.45, 34, '#37474f', 114, HEADER_Y, HEADER_Z, 'x');
   for (const x of [118, 124.5]) { sb.box(0.5, HEADER_Y - 0.4, 0.5, '#90a4ae', x, 0, HEADER_Z); col.addCyl(x, HEADER_Z, 0.35, -1, HEADER_Y); }
