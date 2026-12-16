@@ -57,6 +57,8 @@ export function buildZoneF(ctx: ZoneContext) {
     });
   };
   const potL = new StaticBuilder(), potBush: ModelPlacement[] = [];
+  /** เสาก๊อกหน้าบ้านทุกหลัง (ข้างทางเดิน หันออกถนน) วางหลังประกาศ tapPost */
+  const homeTaps: [number, number, number][] = [];
 
   /* ---------- ลานชุมชน ---------- */
   const SQ = VILLAGE.square;
@@ -95,6 +97,7 @@ export function buildZoneF(ctx: ZoneContext) {
     }
     // ทางเดินหน้าบ้าน + กระถางต้นไม้
     const fz = south ? z - 3.5 : z + 3.5, dir = south ? -1 : 1;
+    homeTaps.push([x + 1.5, fz + dir * 2.4, ry]);
     for (let k = 0; k < 4; k++) sb.rbox(1.1, 0.06, 0.8, '#d7ccc8', x, h(x, fz + dir * (1 + k * 1.2)) - 0.02, fz + dir * (1 + k * 1.2), 0, 0.15);
     for (const s of [-1, 1]) {
       const px = x + s * 2.6, pz = fz + dir * 1.2;
@@ -191,6 +194,9 @@ export function buildZoneF(ctx: ZoneContext) {
   sb.add(new THREE.TorusGeometry(0.35, 0.08, 6, 16), '#43a047', 418.5, h(418.5, 44.4) + 0.6, 44.15, 0, 0, 0);
   col.addBox(418.2, -1, 44.1, 418.8, h(418.5, 44.4) + 1, 44.7);
   tapPost(392, 42.4, Math.PI);
+  // ก๊อกหน้าบ้านหลังอื่น ๆ (ตกแต่ง) ข้ามบ้านที่มีก๊อกภารกิจหรือก๊อกเก็บตัวอย่างอยู่ใกล้แล้ว
+  const questTaps = [...taps.map((t) => [t.x, t.z]), [397.6, 17.6], [408.6, 44.4], [450.2, 14.4]];
+  for (const [x, z, ry] of homeTaps) if (!questTaps.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 5)) tapPost(x, z, ry);
   meshyOr('stone_tap', taps, tapL);
   const streams = openTaps.map((tp) => {
     const sy = h(tp.x, tp.z);
@@ -316,12 +322,15 @@ export function buildZoneF(ctx: ZoneContext) {
   dkL.b.box(1.0, 0.6, 0.05, '#e1f5fe', DK.x, 1.2, DK.z + 0.52);
   dkL.b.box(0.3, 0.2, 0.1, '#263238', DK.x, 0.65, DK.z + 0.52);
   dkL.b.rbox(1.6, 0.15, 1.2, '#0277bd', DK.x, 2.1, DK.z, 0, 0.05);
-  // จุดบริการน้ำ 3 ก๊อกมีหลังคา (โมเดล Meshy) ถ้าโหลดไม่ได้ใช้ GLB เดิม แล้วจึงใช้กล่องเดิม
+  // จุดบริการน้ำ 3 ก๊อกมีหลังคา (โมเดล Meshy กว้าง 3.6 m สูง ~2.6 m)
+  // ถ้าโหลดไม่ได้ใช้ GLB เดิม แล้วจึงใช้กล่องเดิม
+  const TAP_ST_S = 3.6;
   const dkG = new THREE.Group();
   dkG.name = 'zoneF_tap_station';
   env.add(dkG);
-  void placeModels(dkG, 'tap_station', [{ x: DK.x, y: 0, z: DK.z - 0.1, s: 2.6 }]).then((m) => {
-    if (!m) void placeInstances(env, C('drinking_water_station'), [{ x: DK.x, y: 0, z: DK.z - 0.1 }], { onFail: dkL.use });
+  void placeModels(dkG, 'tap_station', [{ x: DK.x, y: 0, z: DK.z - 0.1, s: TAP_ST_S }]).then((m) => {
+    if (m) { col.addBox(DK.x - TAP_ST_S / 2, -1, DK.z - 0.1 - 0.7, DK.x + TAP_ST_S / 2, 2.6, DK.z - 0.1 + 0.7); return; }
+    void placeInstances(env, C('drinking_water_station'), [{ x: DK.x, y: 0, z: DK.z - 0.1 }], { onFail: dkL.use });
   });
   col.addBox(DK.x - 1.1, -1, DK.z - 0.85, DK.x + 1.1, 2.3, DK.z + 0.6);
   inter.add({
