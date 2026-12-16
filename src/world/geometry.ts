@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { V2 } from '../config/worldLayout';
 
 /** สร้างแถบ (ถนน แม่น้ำ) ตามเส้นทาง โดยให้ความสูงตามพื้น */
-export function buildRibbon(points: V2[], width: number, heightAt: (x: number, z: number) => number, yOffset: number, uvScale = 4, step = 2): THREE.BufferGeometry {
+/** cols = จำนวนช่องตามแนวกว้าง (มากกว่า 1 ให้แถบโค้งตามพื้นได้ ไม่ให้พื้นที่นูนตรงกลางโผล่ทะลุ) */
+export function buildRibbon(points: V2[], width: number, heightAt: (x: number, z: number) => number, yOffset: number, uvScale = 4, step = 2, cols = 1): THREE.BufferGeometry {
   // แบ่งเส้นทางย่อยให้ละเอียด
   const pts: V2[] = [];
   for (let i = 0; i < points.length - 1; i++) {
@@ -23,15 +24,19 @@ export function buildRibbon(points: V2[], width: number, heightAt: (x: number, z
     tx /= tl; tz /= tl;
     const nx = -tz, nz = tx;
     if (i > 0) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
-    for (const s of [-1, 1]) {
+    for (let k = 0; k <= cols; k++) {
+      const s = (k / cols) * 2 - 1;
       const x = p[0] + nx * s * width / 2, z = p[1] + nz * s * width / 2;
       const y = yOffset === -999 ? 0 : heightAt(x, z) + yOffset;
       pos.push(x, y, z);
-      uv.push(s < 0 ? 0 : 1, dist / uvScale);
+      uv.push(k / cols, dist / uvScale);
     }
     if (i < pts.length - 1) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); // หันหน้าขึ้นด้านบน
+      const r = cols + 1;
+      for (let k = 0; k < cols; k++) {
+        const a = i * r + k;
+        idx.push(a, a + 1, a + r, a + 1, a + r + 1, a + r); // หันหน้าขึ้นด้านบน
+      }
     }
   }
   const g = new THREE.BufferGeometry();

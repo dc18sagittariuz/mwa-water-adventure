@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { anisoLevel } from '../world/detail';
 import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, BRIDGES, CANAL, SUMP, type V2 } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
-import { buildTerrainMesh, terrainHeight, worldHeight, worldRiverDistance, worldReserved, zoneWeightAt, islandShape } from '../world/Terrain';
+import { buildTerrainMesh, terrainHeight, terrainMeshHeight, worldHeight, worldRiverDistance, worldReserved, zoneWeightAt, islandShape } from '../world/Terrain';
 import { buildRibbon } from '../world/geometry';
 import { createRocks, createReeds, createSign, type TreeSpot } from '../world/Props';
 import { StaticBuilder } from '../world/StaticBuilder';
@@ -58,7 +58,8 @@ const mats = () => {
 let cobbleMat: THREE.MeshStandardMaterial | null = null;
 const cobble = () => {
   if (cobbleMat) return cobbleMat;
-  const m = new THREE.MeshStandardMaterial({ map: mats().dirtMat.map, color: '#ffffff', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 });
+  // ทางหินอยู่เหนือทางดินเสมอตรงจุดที่ทางเดินมาบรรจบกัน (ไม่ให้ z-fighting)
+  const m = new THREE.MeshStandardMaterial({ map: mats().dirtMat.map, color: '#ffffff', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   new THREE.TextureLoader().load(assetUrl('assets/environment/meshy_decor/cobble_top.jpg'), (t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
@@ -122,7 +123,7 @@ const deckY = (b: WorldBridge, s: number) => { const t = Math.min(1, Math.max(0,
  * และที่ปลายสะพานมีทางลาดสั้น ๆ ลงไปหาพื้นดิน แทนขั้นสะดุดที่ทางเดินจมใต้แผ่นพื้นแผ่นแรก
  */
 function pathSurfaceY(x: number, z: number) {
-  const g = worldHeight(x, z);
+  const g = Math.max(worldHeight(x, z), terrainMeshHeight(x, z));
   let y = g;
   for (const b of WORLD_BRIDGES) {
     const q = bridgeLocal(b, x, z);
@@ -153,9 +154,43 @@ function alignToBridges(pts: V2[], pathId: string): V2[] {
     const ends: V2[] = sFirst <= sLast ? [[b.ax, b.az], [b.bx, b.bz]] : [[b.bx, b.bz], [b.ax, b.az]];
     // จุดพักทางลาดสั้น ๆ ต่อจากปลายสะพาน ให้แถบทางเดินเลี้ยวบนพื้นดินแทนบนสะพาน
     const ux = (ends[1][0] - ends[0][0]) / L, uz = (ends[1][1] - ends[0][1]) / L;
-    out = [...out.slice(0, first), [ends[0][0] - ux * 1.5, ends[0][1] - uz * 1.5], ends[0], ends[1], [ends[1][0] + ux * 1.5, ends[1][1] + uz * 1.5], ...out.slice(last + 1)];
+    const r0: V2 = [ends[0][0] - ux * 1.5, ends[0][1] - uz * 1.5], r1: V2 = [ends[1][0] + ux * 1.5, ends[1][1] + uz * 1.5];
+    // ต่อทางลาดกลับเข้าเส้นทางเดิมด้วยโค้งนุ่มนวล: ปลายสะพานมักยื่นเลยจุดที่ทางเดินเลี้ยว
+    // ถ้าต่อตรง ๆ แถบทางเดินจะหักมุมย้อนกลับแล้วพับทับตัวเอง (ขอบหยัก หญ้าโผล่ทะลุ)
+    const before = joinBridgeEnd(out.slice(0, first).reverse(), r0, [-ux, -uz]).reverse();
+    const after = joinBridgeEnd(out.slice(last + 1), r1, [ux, uz]);
+    out = [...before, r0, ends[0], ends[1], r1, ...after];
   }
   return out;
+}
+
+/**
+ * ทางเดินต่อจากปลายทางลาด r (ทิศ u ออกจากสะพาน): ตัดจุดเดิมที่อยู่ใกล้หรือย้อนไปด้านหลังปลายสะพานทิ้ง
+ * แล้ววางโค้ง Bezier จาก r ไปจุดแรกที่เหลือ โดยสัมผัสทั้งทิศสะพานและทิศของเส้นทางเดิม
+ */
+function joinBridgeEnd(rest: V2[], r: V2, u: V2): V2[] {
+  const MIN = 9;
+  let k = 0;
+  while (k < rest.length - 1) {
+    const dx = rest[k][0] - r[0], dz = rest[k][1] - r[1];
+    if (Math.hypot(dx, dz) >= MIN && dx * u[0] + dz * u[1] > -2) break;
+    k++;
+  }
+  const tail = rest.slice(k);
+  if (!tail.length) return tail;
+  const q = tail[0], q2 = tail[1] ?? [q[0] + u[0], q[1] + u[1]];
+  const d = Math.hypot(q[0] - r[0], q[1] - r[1]);
+  const tl = Math.hypot(q2[0] - q[0], q2[1] - q[1]) || 1;
+  const h = d * 0.45;
+  const c1: V2 = [r[0] + u[0] * h, r[1] + u[1] * h];
+  const c2: V2 = [q[0] - ((q2[0] - q[0]) / tl) * h, q[1] - ((q2[1] - q[1]) / tl) * h];
+  const n = Math.max(4, Math.ceil(d / 1));
+  const curve: V2[] = [];
+  for (let i = 1; i < n; i++) {
+    const t = i / n, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, e = t ** 3;
+    curve.push([a * r[0] + b * c1[0] + c * c2[0] + e * q[0], a * r[1] + b * c1[1] + c * c2[1] + e * q[1]]);
+  }
+  return [...curve, ...tail];
 }
 
 function buildBridgeMesh(sb: StaticBuilder, b: WorldBridge) {
@@ -231,7 +266,8 @@ export function buildBaseWorld(ctx: ZoneContext) {
   for (const p of NAV_POLYLINES) {
     // ทางหลักปูหิน (UV: u ข้ามความกว้าง, v = ระยะ/2.2 m) ทางเดินสำรวจเป็นทางดิน
     const main = p.def.kind === 'main';
-    const geo = buildRibbon(alignToBridges(p.pts, p.def.id), p.def.width, pathSurfaceY, 0.06, main ? 2.2 : 4, 0.75);
+    // ทางหินอยู่สูงกว่าทางดินเล็กน้อย ตรงทางแยกทางดินจึงมุดใต้ขอบทางหินอย่างเรียบร้อย
+    const geo = buildRibbon(alignToBridges(p.pts, p.def.id), p.def.width, pathSurfaceY, main ? 0.09 : 0.06, main ? 2.2 : 4, 0.75, 4);
     if (main) { const uv = geo.getAttribute('uv') as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * p.def.width / 2.2); }
     const m = new THREE.Mesh(geo, main ? cobble() : dirtMat);
     m.receiveShadow = true;
