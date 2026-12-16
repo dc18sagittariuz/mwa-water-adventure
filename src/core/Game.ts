@@ -397,6 +397,7 @@ export class Game {
       this.audio.play('quest');
       this.player.play('celebrate');
       this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${q.rewards.xp} XP • 💧 +${q.rewards.coins}`);
+      this.guideToNextQuest();
       this.saveGame('quest');
       const phase = Number(Object.keys(PHASE_FINAL_QUESTS).find((k) => PHASE_FINAL_QUESTS[+k] === e.quest) ?? 0);
       if (phase && !this.state.flag(`completion_p${phase}`)) {
@@ -711,8 +712,23 @@ export class Game {
     const q = this.quests.tracked();
     const obj = q ? this.quests.currentObjective(q) : null;
     if (o) return { x: o.x, z: o.z, label: obj?.text ?? 'เป้าหมายภารกิจ', kind: 'quest' };
+    // ภารกิจหลักถัดไปมาก่อน (ไม่ใช่แค่ NPC ที่มี ! ใกล้ที่สุด)
+    const next = this.quests.nextAvailableMain();
+    const npc = next?.giver ? NPCS.find((n) => n.id === next.giver && this.quests.markerFor(n.id) === '!') : undefined;
+    if (npc) { const w = legacyToWorld(npc.x, npc.z); return { x: w.x, z: w.z, label: `คุยกับ${npc.name} (${next!.titleTh})`, kind: 'npc' }; }
     const g = pick('giver');
     return g ? { x: g.x, z: g.z, label: 'ผู้มอบภารกิจถัดไป', kind: 'npc' } : null;
+  }
+
+  /** หลังส่ง/จบภารกิจ: เปิดลูกศรนำทางบนพื้นไปยังภารกิจถัดไปทันที (ถึงแล้วลูกศรหายเอง) */
+  private guideToNextQuest() {
+    const w = this.questWaypoint();
+    if (!w) { if (this.waypoint.target?.kind === 'quest' || this.waypoint.target?.kind === 'npc') this.setWaypoint(null); return; }
+    const p = this.player.pos;
+    // ผู้มอบภารกิจถัดไปยืนอยู่ตรงหน้าแล้ว (เช่น คนเดิม) ไม่ต้องนำทาง
+    if (Math.hypot(w.x - p.x, w.z - p.z) < 6) { this.setWaypoint(null); return; }
+    this.setWaypoint(w);
+    setTimeout(() => this.hud.toast(`🧭 เดินตามลูกศรสีเหลืองบนพื้นไปยังภารกิจถัดไป: ${w.label}`, 'info'), 1400);
   }
 
   /** เดินทางด่วนได้หรือไม่ (null = ได้, ข้อความ = เหตุผลที่ไม่ได้) */
