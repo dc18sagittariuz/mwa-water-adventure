@@ -1,5 +1,6 @@
 /**
- * เสียงทั้งหมดสร้างขึ้นด้วย Web Audio API (ไม่มีไฟล์เสียงภายนอก จึงไม่มีปัญหาลิขสิทธิ์)
+ * เสียงส่วนใหญ่สร้างขึ้นด้วย Web Audio API
+ * ยกเว้นเสียงเครื่องสูบน้ำ (public/sounds/pump_loop.mp3) ที่เป็นไฟล์บันทึกเสียงจริง
  */
 export type Sfx = 'step' | 'stepRun' | 'jump' | 'land' | 'pickup' | 'drop' | 'quest' | 'accept' | 'levelup' | 'click' | 'error' | 'success' | 'motor' | 'checkpoint' | 'ui';
 
@@ -10,6 +11,9 @@ export class AudioManager {
   private sfx!: GainNode;
   private waterGain!: GainNode;
   private humGain!: GainNode;
+  private pumpGain!: GainNode;
+  /** true เมื่อโหลดไฟล์เสียงปั๊มสำเร็จ (ใช้แทนเสียงสังเคราะห์) */
+  private pumpLoaded = false;
   private noiseBuf!: AudioBuffer;
   private nextNote = 0;
   private step = 0;
@@ -56,7 +60,33 @@ export class AudioManager {
       o.connect(og); og.connect(humLp); o.start();
     }
     humLp.connect(this.humGain); this.humGain.connect(this.sfx);
+
+    // เสียงเครื่องสูบน้ำจริง (วนลูป) ดังขึ้นเมื่อเดินเข้าใกล้สถานีสูบน้ำ
+    this.pumpGain = ctx.createGain(); this.pumpGain.gain.value = 0;
+    this.pumpGain.connect(this.sfx);
+    void this.loadPumpLoop(ctx);
     this.nextNote = ctx.currentTime + 0.5;
+  }
+
+  private async loadPumpLoop(ctx: AudioContext) {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}sounds/pump_loop.mp3`);
+      if (!res.ok) return;
+      const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+      // ตัดช่วงเงียบที่ตัวเข้ารหัส mp3 เติมไว้หัว-ท้ายไฟล์ เพื่อให้วนลูปได้ไม่มีรอยต่อ
+      const d = buf.getChannelData(0);
+      let a = 0, b = d.length - 1;
+      while (a < b && Math.abs(d[a]) < 1e-4) a++;
+      while (b > a && Math.abs(d[b]) < 1e-4) b--;
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      src.loopStart = a / buf.sampleRate; src.loopEnd = (b + 1) / buf.sampleRate;
+      src.connect(this.pumpGain);
+      src.start(0, src.loopStart);
+      this.pumpLoaded = true;
+    } catch {
+      // โหลดไม่ได้ ใช้เสียงเครื่องจักรสังเคราะห์แทน
+    }
   }
 
   applyVolumes() {
@@ -116,7 +146,10 @@ export class AudioManager {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
     this.waterGain.gain.setTargetAtTime(paused ? 0 : 0.05 + waterNear * 0.4, t, 0.3);
-    this.humGain.gain.setTargetAtTime(paused ? 0 : machineNear * 0.25, t, 0.3);
+    const machine = paused ? 0 : machineNear;
+    // เสียงลดลงตามระยะแบบโค้ง (ใกล้ = ดังชัด ไกล = ค่อย ๆ จางหาย)
+    this.pumpGain.gain.setTargetAtTime(this.pumpLoaded ? machine * machine * 0.9 : 0, t, 0.4);
+    this.humGain.gain.setTargetAtTime(this.pumpLoaded ? 0 : machine * 0.25, t, 0.3);
     if (!paused && natureNear > 0.2) {
       this.birdTimer -= dt;
       if (this.birdTimer <= 0) {
