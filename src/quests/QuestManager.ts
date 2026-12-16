@@ -40,6 +40,7 @@ export class QuestManager {
 
   /** ปรับสถานะภารกิจที่ปลดล็อกได้ */
   refresh() {
+    this.syncFlagProgress();
     this.repairStuck();
     for (const q of QUESTS) {
       const r = this.rt(q.id);
@@ -65,6 +66,27 @@ export class QuestManager {
    * - ภารกิจที่ต้องกลับไปรายงาน → เปลี่ยนเป็น 'ready' ให้ส่งกับ NPC ได้
    * - ภารกิจที่ไม่มีขั้นรายงาน → จบภารกิจและรับรางวัลที่ยังไม่ได้
    */
+  /** จำนวนจุดของเป้าหมายที่ตั้งธงแล้ว (เป้าหมายที่ไม่มี flags ได้ 0) */
+  private flaggedCount(o: ObjectiveDef) {
+    return o.flags?.filter((f) => this.state.flag(f)).length ?? 0;
+  }
+
+  /**
+   * ปรับความคืบหน้าของเป้าหมายแบบหลายจุดให้ไม่น้อยกว่าจำนวนธงที่ตั้งแล้ว
+   * เช่น ปิดก๊อกที่โรงเรียนไปก่อนรับ Quest 12 ก๊อกนั้นหายไปแล้ว แต่ยังไม่ถูกนับ ทำให้ค้างที่ 2/3
+   */
+  private syncFlagProgress(only?: QuestDef) {
+    for (const q of only ? [only] : QUESTS) {
+      const r = this.state.data.quests[q.id];
+      if (!r || r.state !== 'active') continue;
+      for (const o of q.objectives) {
+        if (!o.flags) continue;
+        const n = Math.min(o.count ?? 1, this.flaggedCount(o));
+        if (n > (r.progress[o.id] ?? 0)) r.progress[o.id] = n;
+      }
+    }
+  }
+
   private repairStuck() {
     for (const q of QUESTS) {
       const r = this.state.data.quests[q.id];
@@ -110,6 +132,7 @@ export class QuestManager {
     const q = this.def(id);
     if (id === 'q01' && !this.inv.has('trash_bag')) this.inv.add('trash_bag', 1);
     q.startItems?.forEach((it) => this.inv.add(it.id, it.count));
+    this.syncFlagProgress(q);
     bus.emit('quest:accepted', { quest: id });
     bus.emit('toast', { text: `รับภารกิจ: ${q.title} — ${q.titleTh}`, kind: 'info' });
     this.checkReady(q);
@@ -125,7 +148,7 @@ export class QuestManager {
         const cur = r.progress[o.id] ?? 0;
         const max = o.count ?? 1;
         if (cur >= max) continue;
-        r.progress[o.id] = Math.min(max, cur + n);
+        r.progress[o.id] = Math.min(max, Math.max(cur + n, this.flaggedCount(o)));
         changed = true;
         if (r.progress[o.id] >= max) bus.emit('toast', { text: `✔ ${o.text} สำเร็จ`, kind: 'success' });
       }
@@ -239,6 +262,9 @@ export class QuestManager {
         if (o.type === 'return' && this.rt(q.id).state !== 'ready') continue;
         o.markers?.forEach(([x, z], i) => {
           if (o.type === 'collect' && this.state.isCollected(`${o.target}_${i}`)) return;
+          // จุดที่ทำแล้วไม่ต้องแสดงบนแผนที่ ให้เห็นชัดว่าเหลือจุดไหน
+          const f = o.flags?.[i];
+          if (f && this.state.flag(f)) return;
           const w = legacyToWorld(x, z);
           out.push({ x: w.x, z: w.z, kind: 'objective' });
         });

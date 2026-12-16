@@ -181,8 +181,10 @@ export function buildZoneF(ctx: ZoneContext) {
     pud.rotation.x = -Math.PI / 2;
     pud.position.set(tp.x, sy + 0.03, tp.id === 'house' ? tp.z - 1.0 : tp.z - 1.0);
     scene.add(pud);
+    // อ่างล้างมือโรงเรียนเดินถึงได้ทั้งสองฝั่ง (ฝั่งอาคารเรียนและฝั่งถนน) จึงวางจุดกดไว้กลางราง
+    const tapZ = tp.id === 'house' ? tp.z - 1.0 : tp.id === 'school' ? 16.9 : tp.z + 1.2;
     inter.add({
-      id: `open_tap_${tp.id}`, tag: 'open_tap', pos: new THREE.Vector3(tp.x, 0, tp.z + (tp.id === 'house' ? -1.0 : 1.2)), radius: 2.0, priority: 1,
+      id: `open_tap_${tp.id}`, tag: 'open_tap', pos: new THREE.Vector3(tp.x, 0, tapZ), radius: tp.id === 'school' ? 2.2 : 2.0, priority: 1,
       enabled: () => !state.flag(`tap_closed_${tp.id}`),
       label: () => `ปิดก๊อก: ${tp.label}`,
       onInteract: () => {
