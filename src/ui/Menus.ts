@@ -228,7 +228,7 @@ export class MainMenu {
     copy.appendChild(el('p', 'home-save-hint', `${has ? '💾' : '✨'} ${t(has ? 'home.playContinue' : 'home.playNew')}`));
     const art = el('div', 'home-art');
     // Aqua อยู่ใน .art-stack เดียวกับภาพทีม (วางเป็น % ของภาพทีม) และอยู่ด้านหลัง แอบโผล่จากหลังหมวกเหลือง
-    art.innerHTML = `<div class="art-stack"><img class="aqua" src="${homeImg('aqua.webp')}" alt="Aqua" draggable="false"><img class="team" src="${homeImg('team.webp')}" alt="" draggable="false"><img class="trainee" src="${homeImg('trainee.webp')}" alt="" draggable="false"></div>`;
+    art.innerHTML = `<div class="art-stack"><img class="aqua" src="${homeImg('aqua_hd.webp')}" alt="Aqua" draggable="false"><img class="team" src="${homeImg('team.webp')}" alt="" draggable="false"><img class="trainee" src="${homeImg('trainee.webp')}" alt="" draggable="false"></div>`;
     hero.append(copy, art);
 
     /* ---------- จุดเด่น ---------- */
@@ -264,7 +264,7 @@ export class MainMenu {
 
     /* ---------- Aqua ชวนเล่น ---------- */
     const ctaBand = el('section', 'home-aqua');
-    ctaBand.innerHTML = `<img class="aqua-big" src="${homeImg('aqua.webp')}" alt="" loading="lazy" draggable="false"><div class="bubble"><b>${t('home.cta.title')}</b><span>${t('home.cta.text')}</span></div>`;
+    ctaBand.innerHTML = `<img class="aqua-big" src="${homeImg('aqua_hd.webp')}" alt="" loading="lazy" draggable="false"><div class="bubble"><b>${t('home.cta.title')}</b><span>${t('home.cta.text')}</span></div>`;
     const play2 = el('button', 'home-btn play small', `${HOME_ICON.play}<span>${t('home.play')}</span>`);
     play2.addEventListener('click', () => this.play());
     ctaBand.appendChild(play2);
