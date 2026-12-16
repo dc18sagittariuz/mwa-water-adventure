@@ -1,6 +1,8 @@
 /**
  * เสียงส่วนใหญ่สร้างขึ้นด้วย Web Audio API
- * ยกเว้นเสียงเครื่องสูบน้ำ (public/sounds/pump_loop.mp3) ที่เป็นไฟล์บันทึกเสียงจริง
+ * ยกเว้นไฟล์เสียงจริงใน public/sounds: เพลงพื้นหลัง (bgm_adventure.mp3),
+ * เสียงแม่น้ำ (river_loop.mp3) และเสียงเครื่องสูบน้ำ (pump_loop.mp3)
+ * ถ้าโหลดไฟล์ไม่ได้ จะใช้เสียงที่สร้างด้วยโค้ดแทน
  */
 export type Sfx = 'step' | 'stepRun' | 'jump' | 'land' | 'pickup' | 'drop' | 'quest' | 'accept' | 'levelup' | 'click' | 'error' | 'success' | 'motor' | 'checkpoint' | 'ui';
 
@@ -14,6 +16,10 @@ export class AudioManager {
   private pumpGain!: GainNode;
   /** true เมื่อโหลดไฟล์เสียงปั๊มสำเร็จ (ใช้แทนเสียงสังเคราะห์) */
   private pumpLoaded = false;
+  private riverGain!: GainNode;
+  private riverLoaded = false;
+  private bgmGain!: GainNode;
+  private bgmLoaded = false;
   private noiseBuf!: AudioBuffer;
   private nextNote = 0;
   private step = 0;
@@ -64,28 +70,42 @@ export class AudioManager {
     // เสียงเครื่องสูบน้ำจริง (วนลูป) ดังขึ้นเมื่อเดินเข้าใกล้สถานีสูบน้ำ
     this.pumpGain = ctx.createGain(); this.pumpGain.gain.value = 0;
     this.pumpGain.connect(this.sfx);
-    void this.loadPumpLoop(ctx);
+    void this.loadLoop(ctx, 'pump_loop.mp3', this.pumpGain).then((ok) => { this.pumpLoaded = ok; });
+
+    // เสียงแม่น้ำจริง (วนลูป) ดังขึ้นเบา ๆ เมื่อเข้าใกล้แม่น้ำ
+    this.riverGain = ctx.createGain(); this.riverGain.gain.value = 0;
+    this.riverGain.connect(this.sfx);
+    void this.loadLoop(ctx, 'river_loop.mp3', this.riverGain).then((ok) => { this.riverLoaded = ok; });
+
+    // เพลงพื้นหลัง เปิดคลอเบา ๆ ผ่านช่องเพลง (ตัวปรับระดับเพลงใช้ได้ตามเดิม)
+    this.bgmGain = ctx.createGain(); this.bgmGain.gain.value = 0.55;
+    this.bgmGain.connect(this.music);
+    void this.loadLoop(ctx, 'bgm_adventure.mp3', this.bgmGain, false).then((ok) => { this.bgmLoaded = ok; });
     this.nextNote = ctx.currentTime + 0.5;
   }
 
-  private async loadPumpLoop(ctx: AudioContext) {
+  /** โหลดไฟล์เสียงจาก public/sounds แล้วเล่นวนลูปเข้า gain ที่กำหนด คืนค่า true เมื่อสำเร็จ */
+  private async loadLoop(ctx: AudioContext, file: string, dest: GainNode, trimSilence = true): Promise<boolean> {
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}sounds/pump_loop.mp3`);
-      if (!res.ok) return;
+      const res = await fetch(`${import.meta.env.BASE_URL}sounds/${file}`);
+      if (!res.ok) return false;
       const buf = await ctx.decodeAudioData(await res.arrayBuffer());
       // ตัดช่วงเงียบที่ตัวเข้ารหัส mp3 เติมไว้หัว-ท้ายไฟล์ เพื่อให้วนลูปได้ไม่มีรอยต่อ
       const d = buf.getChannelData(0);
       let a = 0, b = d.length - 1;
-      while (a < b && Math.abs(d[a]) < 1e-4) a++;
-      while (b > a && Math.abs(d[b]) < 1e-4) b--;
+      if (trimSilence) {
+        while (a < b && Math.abs(d[a]) < 1e-4) a++;
+        while (b > a && Math.abs(d[b]) < 1e-4) b--;
+      }
       const src = ctx.createBufferSource();
       src.buffer = buf; src.loop = true;
       src.loopStart = a / buf.sampleRate; src.loopEnd = (b + 1) / buf.sampleRate;
-      src.connect(this.pumpGain);
+      src.connect(dest);
       src.start(0, src.loopStart);
-      this.pumpLoaded = true;
+      return true;
     } catch {
-      // โหลดไม่ได้ ใช้เสียงเครื่องจักรสังเคราะห์แทน
+      // โหลดไม่ได้ ใช้เสียงที่สร้างด้วยโค้ดแทน
+      return false;
     }
   }
 
@@ -145,7 +165,10 @@ export class AudioManager {
   update(dt: number, waterNear: number, machineNear: number, natureNear: number, paused: boolean) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime;
-    this.waterGain.gain.setTargetAtTime(paused ? 0 : 0.05 + waterNear * 0.4, t, 0.3);
+    // เสียงแม่น้ำ: ได้ยินเฉพาะตอนเข้าใกล้ เบาลงตามระยะ
+    const river = paused ? 0 : waterNear * waterNear;
+    this.riverGain.gain.setTargetAtTime(this.riverLoaded ? river * 0.5 : 0, t, 0.4);
+    this.waterGain.gain.setTargetAtTime(this.riverLoaded || paused ? 0 : 0.05 + waterNear * 0.4, t, 0.3);
     const machine = paused ? 0 : machineNear;
     // เสียงลดลงตามระยะแบบโค้ง (ใกล้ = ดังชัด ไกล = ค่อย ๆ จางหาย)
     this.pumpGain.gain.setTargetAtTime(this.pumpLoaded ? machine * machine * 0.9 : 0, t, 0.4);
@@ -165,7 +188,7 @@ export class AudioManager {
   /** เพลงพื้นหลังผ่อนคลาย สร้างจากโน้ตเพนทาโทนิก */
   private scheduleMusic() {
     const ctx = this.ctx!;
-    if (this.volumes.music <= 0.001) { this.nextNote = ctx.currentTime + 0.2; return; }
+    if (this.bgmLoaded || this.volumes.music <= 0.001) { this.nextNote = ctx.currentTime + 0.2; return; }
     const chords = [[261.6, 329.6, 392.0], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6], [196.0, 246.9, 293.7]];
     const scale = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5];
     while (this.nextNote < ctx.currentTime + 0.3) {
