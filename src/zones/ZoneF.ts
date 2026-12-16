@@ -381,10 +381,10 @@ export function buildZoneF(ctx: ZoneContext) {
   }
   void placeModels(env, 'water_tank', sideTanks.map(([x, z, ry]) => ({ x, y: h(x, z) + 0.11, z, ry, s: 1.2 })), { name: 'zoneF_side_tanks' });
 
-  // อาคารอพาร์ตเมนต์ 2 หลังที่ชายหมู่บ้านฝั่งเหนือ (หันหน้าเข้าหมู่บ้าน)
+  // อาคารอพาร์ตเมนต์ 1 หลังที่ชายหมู่บ้านฝั่งเหนือ (หันหน้าเข้าหมู่บ้าน)
   const APT_S = 6.5;
   const [aw, , ad] = modelDims('apartment', APT_S);
-  const apts: [number, number][] = [[402, -8.5], [423, -9.5]];
+  const apts: [number, number][] = [[402, -8.5]];
   const aptPlace = apts.map(([x, z]) => {
     const y = Math.min(h(x - aw / 2, z - ad / 2), h(x + aw / 2, z - ad / 2), h(x - aw / 2, z + ad / 2), h(x + aw / 2, z + ad / 2), h(x, z)) - 0.1;
     col.addBox(x - aw / 2 + 0.15, -1, z - ad / 2 + 0.15, x + aw / 2 - 0.15, y + 12.5, z + ad / 2 - 0.15);
