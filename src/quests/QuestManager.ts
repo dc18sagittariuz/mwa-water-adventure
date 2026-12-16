@@ -40,6 +40,7 @@ export class QuestManager {
 
   /** ปรับสถานะภารกิจที่ปลดล็อกได้ */
   refresh() {
+    this.repairStuck();
     for (const q of QUESTS) {
       const r = this.rt(q.id);
       if (r.state !== 'locked') continue;
@@ -56,6 +57,21 @@ export class QuestManager {
     }
     if (!this.state.data.activeQuest || this.rt(this.state.data.activeQuest).state === 'completed') {
       this.state.data.activeQuest = this.firstActiveMain()?.id ?? null;
+    }
+  }
+
+  /**
+   * ซ่อมเซฟที่ค้าง: ภารกิจ 'active' ที่ทำเป้าหมายครบแล้ว (เซฟจากเวอร์ชันก่อนที่บันทึกก่อนเปลี่ยนเป็น 'ready')
+   * - ภารกิจที่ต้องกลับไปรายงาน → เปลี่ยนเป็น 'ready' ให้ส่งกับ NPC ได้
+   * - ภารกิจที่ไม่มีขั้นรายงาน → จบภารกิจและรับรางวัลที่ยังไม่ได้
+   */
+  private repairStuck() {
+    for (const q of QUESTS) {
+      const r = this.state.data.quests[q.id];
+      if (!r || r.state !== 'active' || !q.objectives.length) continue;
+      if (q.objectives.some((o) => o.type !== 'return' && !this.objectiveDone(q, o))) continue;
+      if (q.objectives.some((o) => o.type === 'return')) r.state = 'ready';
+      else this.complete(q.id);
     }
   }
 
@@ -114,8 +130,10 @@ export class QuestManager {
         if (r.progress[o.id] >= max) bus.emit('toast', { text: `✔ ${o.text} สำเร็จ`, kind: 'success' });
       }
       if (changed) {
-        bus.emit('quest:updated', { quest: q.id });
+        // ตรวจสถานะ "พร้อมส่ง" ก่อน แล้วค่อยแจ้ง quest:updated (ซึ่งทำให้บันทึกเกม)
+        // ถ้าสลับลำดับ เซฟจะเก็บสถานะ 'active' ที่ทำครบแล้ว และหลังโหลดเกมจะค้างส่งภารกิจไม่ได้
         this.checkReady(q);
+        bus.emit('quest:updated', { quest: q.id });
       }
     }
   }
