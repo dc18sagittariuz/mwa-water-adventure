@@ -16,6 +16,7 @@ import { tropicalForest } from './zoneAEnv';
 import { buildClarifier } from './zoneCClarifier';
 import { CLARIFIER_BASE_RADIUS } from '../config/clarifier';
 import { placeModels } from '../world/MeshyModels';
+import { infoKiosks } from '../world/InfoKiosk';
 
 const WATER_Y = 1.25; // ระดับน้ำในถังทั่วไป
 const WALL_H = 1.5;
@@ -302,11 +303,8 @@ export function buildZoneC(ctx: ZoneContext) {
   ctx.npcs.spawn('kaew');
 
   /* ---------- จุดความรู้ Quest 06 (สีม่วง) ---------- */
-  const infoPost = (x: number, z: number, color: string) => {
-    sb.box(0.12, 1.1, 0.12, '#90a4ae', x, 0, z);
-    sb.add(new THREE.BoxGeometry(1, 1, 1), color, x, 1.25, z, -0.4, 0, 0, 0.9, 0.6, 0.06);
-    col.addCyl(x, z, 0.2, -1, 1.6);
-  };
+  // ตู้จุดความรู้แบบจอสัมผัส หันจอไปทางจุดยืนอ่าน (+z)
+  const infoPost = (x: number, z: number, color: string) => infoKiosks(scene, col, [{ x, y: 0, z, color }], 'zoneC_info_kiosk');
   // id เดิม (rapid/floc/sed) คงไว้เพื่อให้เซฟเก่าและธง q06_info_* ใช้ต่อได้ ตอนนี้ทั้ง 3 จุดอยู่รอบถังตกตะกอนกลมใบเดียว
   const sedInfos = [
     { id: 'rapid', x: TK.xs[0] - 3, z: 23.2, title: 'ถังตกตะกอนกลม: โซนกวนเร็ว', html: `<p>ถังตกตะกอนแบบกลมของ กปน. ทำ <b>กวนเร็ว กวนช้า และตกตะกอนในถังเดียว</b></p><p>น้ำดิบที่เติมสารสร้างตะกอนแล้วไหลเข้าทางท่อใต้ถังขึ้นมาที่กลางถัง <b>ใบพัดกลางถังหมุนเร็ว</b> ให้สารกระจายไปทั่วน้ำในเวลาสั้น ๆ</p><p>ถ้าสารกระจายไม่ทั่ว บางส่วนของน้ำจะได้สารมากไป บางส่วนน้อยไป</p>${wqTable('coag')}` },
