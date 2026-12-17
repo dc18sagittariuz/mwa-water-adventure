@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { anisoLevel } from './detail';
 import { RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, WORLD_BOUNDS as LEGACY_BOUNDS, ROAD_PATH, TRAIL_PATHS, type V2 } from '../config/worldLayout';
 import { ZONE_DEFS, ZONE_WORLD_RECTS, ISLAND, MOUNTAINS, ZONE_BLEND, TERRAIN_BOUNDS, SEA_LEVEL, type ZoneDef, type ZoneFrame } from './config/worldLayout';
-import { WORLD_RIVERS, WATERFALLS } from './config/waterNetwork';
+import { WORLD_RIVERS, WATERFALLS, FALL_MODEL_ASPECT } from './config/waterNetwork';
 import { NAV_POLYLINES } from './config/navigationPaths';
 import { distToPolyline, fbm, smoothstep, lerp } from '../core/math';
 
@@ -93,6 +93,24 @@ function islandBase(x: number, z: number) {
   const dc = Math.hypot(x - f.top.x, (z - f.top.z) * 0.8 + 14);
   const cliff = 1 - smoothstep(12, 24, dc);
   if (cliff > 0) land = Math.max(land, lerp(land, f.top.y + 1, cliff));
+  // ร่องในหน้าผาที่วางโมเดลน้ำตก: ลดพื้นให้ต่ำกว่าขั้นหินของโมเดล (หน้าต่ำ หลังสูง) ขอบร่องค่อย ๆ กลืนกับเนิน
+  {
+    const M = f.model;
+    const fu = (x - f.bottom.x - M.dx) / M.s, zu = (z - f.bottom.z - M.dz) / M.s;
+    const edge = Math.max(Math.abs(fu) - 0.4, Math.abs(zu) - 0.5) * M.s;
+    if (edge < 5) {
+      const prof = 0.92 * (1 - smoothstep(-0.32, 0.42, zu));
+      const cap = f.bottom.y + M.dy + FALL_MODEL_ASPECT * M.s * prof - 2.2;
+      land = lerp(land, Math.min(land, cap), 1 - smoothstep(0, 5, edge));
+    }
+    // ไหล่เขาสองข้างของโมเดล: ยกพื้นขึ้นเกือบถึงขอบหินของแต่ละชั้น กลบผนังข้างทรงกล่องของโมเดล
+    const ax = Math.abs(fu);
+    if (ax > 0.3 && ax < 0.75 && zu > -0.6 && zu < 0.62) {
+      const rim = f.bottom.y + M.dy + FALL_MODEL_ASPECT * M.s * (0.3 + 0.62 * (1 - smoothstep(-0.32, 0.42, zu))) - 0.4;
+      const w = smoothstep(0.3, 0.42, ax) * (1 - smoothstep(0.5, 0.75, ax)) * (1 - smoothstep(0.42, 0.62, zu));
+      land = lerp(land, Math.max(land, rim), w);
+    }
+  }
   // ชายหาด: ใกล้ชายฝั่งลาดลงหาทะเล
   land = lerp(land, Math.min(land, 0.4), smoothstep(0.72, 0.9, s));
   return lerp(land, -6.5, smoothstep(0.86, 1.04, s));

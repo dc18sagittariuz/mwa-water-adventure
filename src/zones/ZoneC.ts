@@ -5,7 +5,8 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, addFence } from '../world/Props';
 import type { WaterLook } from '../world/WaterShader';
-import { building, lampPost, signColliders } from './buildings';
+import { streetLamps } from './streetLamps';
+import { building, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, waterTower, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
@@ -366,7 +367,7 @@ export function buildZoneC(ctx: ZoneContext) {
   /* ---------- ป้าย ทางเดิน ไฟ ต้นไม้ ---------- */
   signs.push(createSign(sb, 'โรงงานผลิตน้ำ (แบบจำลอง)', 'Zone C • Water Treatment Plant', 126.5, h(126.5, 38), 38, 0.3, { w: 4, h: 1.6, bg: '#7e57c2' }));
   signs.push(createSign(sb, 'เส้นทางของน้ำ ➜', 'รับน้ำ ➜ ถังตกตะกอนกลม ➜ กรอง ➜ ฆ่าเชื้อ', 152, 0, 37.6, 0, { w: 4.4, h: 1.5, bg: '#0277bd' }));
-  for (const [x, z] of [[160, 37], [190, 37], [222, 37], [150, 28.6], [212, 28.6]]) lampPost(sb, col, x, h(x, z), z);
+  streetLamps(scene, col, [[160, 37], [190, 37], [222, 37], [150, 28.6], [212, 28.6]], h, 'zoneC_lamps');
   water.addFlowArrows([[IN.x0 + 1, 15], [SPLIT_X - 1, 15]], WATER_Y + 0.05, 4, 1.4, 0.6);
   water.addFlowArrows([[OUT_X + 0.8, 15], [FT.x1 - 0.4, 15]], WATER_Y + 0.05, 4, 1.4, 0.5);
 

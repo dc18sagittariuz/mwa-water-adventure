@@ -6,14 +6,14 @@ import { WQ_STAGES, WQ_PARAMS } from '../config/waterQuality';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, addFence, createGrass } from '../world/Props';
-import { building, bench, lampPost, signColliders } from './buildings';
+import { streetLamps } from './streetLamps';
+import { building, bench, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, waterTower, wavingFlag, createBirds, createButterflies } from '../world/Decor';
 import type { ZoneContext } from './ZoneContext';
 import { bus } from '../core/EventBus';
 import { placeInstances } from '../assets/GLBAssets';
 import { dressZoneA, tropicalForest, glbSign } from './zoneAEnv';
-import { ROAD_PATH } from '../config/worldLayout';
 import { placeMeshyProp, PROP_ASPECT, measureDeck } from '../world/MeshyProps';
 
 /** ทิศของโมเดลท่าไม้ (หัวท่าหันไปทางแม่น้ำ) */
@@ -55,15 +55,8 @@ export function buildZoneA(ctx: ZoneContext) {
   bench(sb, col, -88, 0, 56, 0);
   signs.push(createSign(sb, 'ศูนย์ฝึกอบรมเจ้าหน้าที่', 'จุดเริ่มต้นการเดินทาง', -95, 0, 60, 0.2, { bg: '#0d47a1' }));
   signs.push(createSign(sb, '➜ แหล่งน้ำดิบ', 'Zone A: Raw Water Source', -80, h(-80, 48), 49, -0.4, { bg: '#2e7d32', w: 3.4 }));
-  // เสาไฟถนน: street_lamp.glb หันโคมเข้าหาถนน (collider เดิม)
-  const lamps = legacy('zoneA_lamps_legacy');
-  const lampList = ([[-84, 41], [-60, 40], [-44, 33.5], [-20, 28.5]] as [number, number][]).map(([x, z]) => {
-    lampPost(lamps.b, col, x, h(x, z), z);
-    let best = ROAD_PATH[0], bd = 1e9;
-    for (const p of ROAD_PATH) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; best = p; } }
-    return { x, y: h(x, z), z, ry: Math.atan2(best[0] - x, best[1] - z), s: 1.4 };
-  });
-  void placeInstances(env, 'assets/environment/street_lamp.glb', lampList, { onFail: lamps.use });
+  // เสาไฟถนน (โมเดล Meshy) หันโคมเข้าหาถนน
+  streetLamps(env, col, [[-84, 41], [-60, 40], [-44, 33.5], [-20, 28.5]], h, 'zoneA_lamps');
 
   /* ---------- เขื่อนและอ่างเก็บน้ำ ----------
    * ส่วนกลางของเขื่อนใช้โมเดล Meshy "Hydro Plant" (อาคารเขื่อน + ช่องปล่อยน้ำ) ปีกสองข้างเป็นกำแพงเขื่อนเดิม

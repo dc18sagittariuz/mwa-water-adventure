@@ -5,7 +5,8 @@ import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, createTextSprite } from '../world/Props';
-import { building, bench, lampPost, signColliders } from './buildings';
+import { streetLamps } from './streetLamps';
+import { building, bench, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { questAction } from './ZoneE';
@@ -228,9 +229,17 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- โรงเรียน ---------- */
   const SC = VILLAGE.school;
-  const schoolL = legacy('zoneF_school_legacy');
-  building(schoolL.b, col, { x: SC.x, z: SC.z, w: 14, d: 9, h: 4.2, wall: '#fff8e1', roof: '#f57c00', door: 's', roofType: 'gable', windowColor: '#b3e5fc' });
-  void placeInstances(env, C('school'), [{ x: SC.x, y: 0, z: SC.z - 0.59, s: [1.65, 1.3, 1.29] }], { onFail: schoolL.use });
+  // โมเดล Meshy "Community Schoolhouse" (หน้าจั่วมีป้ายโรงเรียนและประตูหันออกถนนทาง +Z) กว้าง 11.5 m ลึก ~15 m
+  // ผนังด้านหน้าอยู่แนวเดิม (z = 12.5) ขยายไปทางเหนือ อ่างล้างมือและเสาธงหน้าโรงเรียนอยู่ที่เดิม
+  // ถ้าโหลดไม่ได้ ใช้อาคารแบบเดิม
+  const SCHOOL_S = 11.5;
+  const schoolZ = 12.5 - 0.546 * SCHOOL_S;
+  void placeModels(env, 'schoolhouse', [{ x: SC.x, y: -0.05, z: schoolZ, s: SCHOOL_S }], { name: 'zoneF_school' }).then((m) => {
+    if (m) { col.addBox(SC.x - 0.46 * SCHOOL_S, -1, schoolZ - 0.63 * SCHOOL_S, SC.x + 0.46 * SCHOOL_S, 7.5, schoolZ + 0.55 * SCHOOL_S); return; }
+    const schoolL = legacy('zoneF_school_legacy');
+    building(schoolL.b, col, { x: SC.x, z: SC.z, w: 14, d: 9, h: 4.2, wall: '#fff8e1', roof: '#f57c00', door: 's', roofType: 'gable', windowColor: '#b3e5fc' });
+    void placeInstances(env, C('school'), [{ x: SC.x, y: 0, z: SC.z - 0.59, s: [1.65, 1.3, 1.29] }], { onFail: schoolL.use });
+  });
   signs.push(createSign(sb, 'โรงเรียนชุมชน', 'Community School', SC.x + 4.5, 0, 14.6, 0, { w: 3.0, h: 1.1, postH: 1.0, bg: '#f57c00' }));
   sb.cyl(0.07, 6, '#cfd8dc', SC.x - 6, 0, 15.4, 10);
   col.addCyl(SC.x - 6, 15.4, 0.15, -1, 6);
@@ -342,30 +351,58 @@ export function buildZoneF(ctx: ZoneContext) {
   });
 
   /* ---------- จุดน้ำรั่วที่ซ่อนอยู่ (ภารกิจย่อย Save Every Drop) ---------- */
-  const leakSpots: [number, number][] = [[403.4, 16.2], [440.9, 7.5], [436, 56.4]];
+  // ท่อรั่วใช้โมเดล Meshy "Leaking Pipe" (ท่อโค้งมีรอยแตก น้ำพุ่งลงแอ่ง) กว้าง 1.7 m รอยแตกหันออกทาง +Z ของไฟล์
+  // แจ้งซ่อมแล้ว: มีกรวยจราจรสีส้มวางข้างท่อ ถ้าโหลดโมเดลไม่ได้ใช้ท่อเล็ก + แอ่งน้ำแบบเดิม
+  const leakSpots: [number, number, number][] = [[403.4, 16.2, 0], [440.9, 7.5, Math.PI / 2], [436, 56.4, 0]];
+  const LEAK_S = 1.7;
+  const [lkW, , lkD] = modelDims('leaking_pipe', LEAK_S);
   const dripMat = new THREE.MeshStandardMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.55, roughness: 0.05 });
-  const drips = leakSpots.map(([x, z], i) => {
+  const leakL = new StaticBuilder();
+  const coneMat = new THREE.MeshStandardMaterial({ color: '#ff6f00', roughness: 0.6 });
+  const coneGeo = new THREE.ConeGeometry(0.2, 0.55, 12);
+  const drips = leakSpots.map(([x, z, ry], i) => {
     const y = h(x, z);
-    sb.pipe(0.06, 0.8, '#b0bec5', x, y + 0.5, z, i === 1 ? 'z' : 'x');
+    leakL.pipe(0.06, 0.8, '#b0bec5', x, y + 0.5, z, i === 1 ? 'z' : 'x');
+    // ขาท่อทั้งสองข้างกันเดินทะลุ (ช่วงกลางเดินเข้าไปดูรอยแตกได้)
+    const c = Math.cos(ry), sn = Math.sin(ry);
+    for (const k of [-1, 1]) {
+      const lx = x + c * k * (lkW / 2 - 0.15), lz = z - sn * k * (lkW / 2 - 0.15);
+      col.addBox(lx - 0.18, y - 1, lz - 0.18, lx + 0.18, y + LEAK_S * 0.46, lz + 0.18);
+    }
     const pud = new THREE.Mesh(new THREE.CircleGeometry(0.75, 14), dripMat.clone());
     pud.rotation.x = -Math.PI / 2;
     pud.position.set(x, y + 0.03, z);
+    pud.visible = false;
     scene.add(pud);
     const drop = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), dripMat);
     drop.position.set(x, y + 0.45, z);
+    drop.visible = false;
     scene.add(drop);
+    // กรวยจราจร (แสดงหลังแจ้งซ่อม) วางมุมหน้าท่อ
+    const cone = new THREE.Mesh(coneGeo, coneMat);
+    cone.position.set(x + c * (lkW / 2 + 0.25) + sn * lkD * 0.3, y + 0.275, z - sn * (lkW / 2 + 0.25) + c * lkD * 0.3);
+    cone.castShadow = true;
+    cone.visible = false;
+    scene.add(cone);
     inter.add({
-      id: `leak_spot_${i}`, tag: 'leak_spot', pos: new THREE.Vector3(x, 0, z), radius: 1.6, priority: 1,
+      id: `leak_spot_${i}`, tag: 'leak_spot', pos: new THREE.Vector3(x, 0, z), radius: 1.8, priority: 1,
       enabled: () => !state.flag(`leak_spot_${i}`),
-      label: () => 'ตรวจพื้นเปียกตรงนี้',
+      label: () => 'ตรวจท่อน้ำรั่วตรงนี้',
       onInteract: () => {
-        if (!quests.isActive('side_drop_save')) { ctx.ui.info('💧 พื้นเปียก', '<p>มีน้ำหยดจากข้อต่อท่อ ถ้าเห็นแบบนี้ควรแจ้งซ่อม</p>'); return; }
+        if (!quests.isActive('side_drop_save')) { ctx.ui.info('💧 ท่อน้ำรั่ว', '<p>มีน้ำพุ่งออกจากรอยแตกของท่อ ถ้าเห็นแบบนี้ควรแจ้งซ่อม</p>'); return; }
         state.setFlag(`leak_spot_${i}`);
         bus.emit('interact', { tag: 'leak_spot', id: String(i) });
         ctx.ui.toast(`🔧 แจ้งซ่อมจุดน้ำรั่วแล้ว ${leakSpots.filter((_, k) => state.flag(`leak_spot_${k}`)).length}/3`, 'success');
       },
     });
-    return { pud, drop, y, i };
+    return { pud, drop, cone, y, i };
+  });
+  let leakModel = false;
+  void placeModels(env, 'leaking_pipe', leakSpots.map(([x, z, ry]) => ({ x, y: h(x, z) - 0.02, z, ry, s: LEAK_S })), { name: 'zoneF_leaking_pipes' }).then((m) => {
+    if (m) { leakModel = true; return; }
+    const mesh = leakL.build('zoneF_leak_legacy');
+    if (mesh) env.add(mesh);
+    for (const d of drips) { d.pud.visible = true; d.drop.visible = true; }
   });
 
   /* ---------- ชาวบ้านที่ต้องการคำแนะนำ (ภารกิจย่อย Water Conservation) ---------- */
@@ -422,7 +459,7 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- ป้ายและตกแต่ง ---------- */
   signs.push(createSign(sb, 'Zone F: ชุมชนผู้ใช้น้ำ', 'Customer Village', ZONE_F_FENCE_X + 6, h(ZONE_F_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#ef6c00', w: 3.8 }));
-  for (const [x, z] of [[384, 24.6], [404, 24.6], [426, 24.6], [446, 24.6], [398, 39.6], [426, 39.6], [446, 39.6]]) lampPost(sb, col, x, h(x, z), z);
+  streetLamps(scene, col, [[384, 24.6], [404, 24.6], [426, 24.6], [446, 24.6], [398, 39.6], [426, 39.6], [446, 39.6]], h, 'zoneF_lamps');
   benchSpots.push([414, 19.0, 0], [418.5, 26.2, Math.PI]);
   // ม้านั่งไม้ (โมเดล Meshy) collider เท่าม้านั่งเดิม ถ้าโหลดไม่ได้ใช้ม้านั่งเดิม
   const benchL = legacy('zoneF_bench_legacy');
@@ -634,6 +671,8 @@ export function buildZoneF(ctx: ZoneContext) {
     }
     for (const dr of drips) {
       const off = state.flag(`leak_spot_${dr.i}`);
+      dr.cone.visible = off;
+      if (leakModel) continue;
       dr.drop.visible = !off;
       dr.pud.material.opacity = off ? 0.2 : 0.55;
       if (!off) { const u = (t * 1.3 + dr.i * 0.37) % 1; dr.drop.position.y = dr.y + 0.45 - u * u * 0.42; }

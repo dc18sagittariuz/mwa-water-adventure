@@ -10,13 +10,14 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { createWaterMaterial } from '../world/WaterShader';
 import { distToPolyline, mulberry32, smoothstep } from '../core/math';
 import { SEA_LEVEL, TERRAIN_BOUNDS, zoneDef, type ZoneId } from '../world/config/worldLayout';
-import { WORLD_RIVERS, WATERFALLS, PIPELINES } from '../world/config/waterNetwork';
+import { WORLD_RIVERS, WATERFALLS, PIPELINES, FALL_MODEL_ASPECT } from '../world/config/waterNetwork';
 import { NAV_POLYLINES, HUB, type WorldBridge } from '../world/config/navigationPaths';
 import type { ZoneContext } from './ZoneContext';
 import { buildWildAreas, nearWildSite } from './WildAreas';
 import { placeMeshyProp, measureDeck } from '../world/MeshyProps';
 import { buildMeshyDecor } from '../world/MeshyDecor';
 import { assetUrl } from '../assets/GLBAssets';
+import { placeModels } from '../world/MeshyModels';
 
 function roadTexture(dirt: boolean) {
   const cv = document.createElement('canvas');
@@ -256,10 +257,19 @@ export function buildBaseWorld(ctx: ZoneContext) {
     water.addRiver(r.path, (r.halfWidth + 3.5) * 2, r.y, worldHeight, { flow: [0, 0.75], ...look });
     water.addFlowArrows(r.path.slice(1, -1), r.y + 0.05, 12, 2.2, 1.2);
   }
-  // น้ำตกซ่อน
+  // น้ำตกซ่อน: โมเดล Meshy "Modular River Waterfall" (หน้าผาหินมีมอส น้ำตก 2 ชั้นลงแอ่ง น้ำไหลออกทาง +Z)
+  // ฝังด้านหลังเข้าไปในหน้าผาของภูมิประเทศ แอ่งน้ำด้านหน้าต่อกับต้นลำธารใส ถ้าโหลดไม่ได้ใช้แผ่นน้ำตกแบบเดิม
   for (const f of WATERFALLS) {
-    water.addFall(f.top.x, f.top.z, f.bottom.z, f.top.y, f.bottom.y + 0.1, f.width);
-    sb.box(f.width + 3, 1.2, 3, '#8d8f86', f.top.x, f.top.y - 0.9, f.top.z - 1.5);
+    const M = f.model, cx = f.bottom.x + M.dx, cz = f.bottom.z + M.dz, by = f.bottom.y + M.dy;
+    void placeModels(scene, 'waterfall', [{ x: cx, y: by, z: cz, ry: 0, s: M.s }], { name: `waterfall_${f.id}` }).then((m) => {
+      // หน้าผาชั้นกลางและชั้นบนเป็นหินทึบ (แอ่งน้ำด้านหน้ากันไว้ด้วยตัวกั้นแม่น้ำอยู่แล้ว)
+      if (m) { col.addBox(cx - 0.42 * M.s, by - 1, cz - 0.54 * M.s, cx + 0.42 * M.s, by + FALL_MODEL_ASPECT * M.s, cz + 0.12 * M.s); return; }
+      water.addFall(f.top.x, f.top.z, f.bottom.z, f.top.y, f.bottom.y + 0.1, f.width);
+      const fb = new StaticBuilder();
+      fb.box(f.width + 3, 1.2, 3, '#8d8f86', f.top.x, f.top.y - 0.9, f.top.z - 1.5);
+      const mesh = fb.build(`waterfall_${f.id}_legacy`);
+      if (mesh) scene.add(mesh);
+    });
   }
 
   // ทางเดินเชื่อมโซน

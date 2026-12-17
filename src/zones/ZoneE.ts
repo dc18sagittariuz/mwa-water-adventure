@@ -5,7 +5,8 @@ import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass } from '../world/Props';
-import { building, bench, lampPost, signColliders } from './buildings';
+import { streetLamps } from './streetLamps';
+import { building, bench, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, waterTower, wavingFlag } from '../world/Decor';
 import { zoneGate } from './gate';
@@ -355,7 +356,7 @@ export function buildZoneE(ctx: ZoneContext) {
   });
 
   /* ---------- ตกแต่ง ---------- */
-  for (const [x, z] of [[318, 22.5], [346, 22.5], [372, 22.5], [330, 38], [366, 38]]) lampPost(sb, col, x, h(x, z), z);
+  streetLamps(scene, col, [[318, 22.5], [346, 22.5], [372, 22.5], [330, 38], [366, 38]], h, 'zoneE_lamps');
   bench(sb, col, 350, 0, 26.4, Math.PI);
   sb.cyl(0.07, 6, '#cfd8dc', ST.x0 - 1.5, 0, ST.z1 + 2.5, 10);
   col.addCyl(ST.x0 - 1.5, ST.z1 + 2.5, 0.15, -1, 6);
