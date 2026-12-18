@@ -1,5 +1,6 @@
 import { openModal } from './Modal';
 import { el, button, escapeHtml } from './dom';
+import { loadCertificateConfig, buildCertificate, printCertificate } from './Certificate';
 import { QUESTS, CURRENT_PHASE } from '../config/quests';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { QuestManager } from '../quests/QuestManager';
@@ -77,17 +78,17 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     m.foot.append(button('▶ เล่นต่อ', 'green', () => m.close()));
     return;
   }
-  const cert = el('div', 'certificate final');
-  cert.innerHTML = `<div style="font-size:42px">${final ? '🏆' : '💧'}</div><div>MWA Water Adventure • ภารกิจพิทักษ์สายน้ำ</div><h3>${T.cert}</h3><div>มอบให้แก่</div>`;
-  const name = el('input') as HTMLInputElement;
-  name.placeholder = 'พิมพ์ชื่อเล่นของเธอ (ไม่บันทึก)';
-  name.maxLength = 40;
-  name.setAttribute('aria-label', 'ชื่อบนใบรับรอง');
-  cert.appendChild(name);
-  cert.appendChild(el('div', '', `<p>ผ่านการเรียนรู้ภารกิจ ${T.learned}<br>ระดับ: <b>${prog.level.title} (${prog.level.titleTh})</b></p><small>${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })} • ${final ? 'เกมเพื่อการศึกษา MWA Water Adventure • ค่าคุณภาพน้ำในเกมเป็นข้อมูลจำลอง' : `เกมเพื่อการศึกษา (ใบรับรองช่วง Phase ${phase})`}</small>`));
-  m.body.appendChild(cert);
+  // ใบประกาศ: หน้าตา ข้อความ ผู้อนุมัติ และลายเซ็น ตั้งค่าได้ที่ public/certificate/certificate.json
+  const slot = el('div', 'cert-slot');
+  m.body.appendChild(slot);
+  let page: HTMLElement | null = null;
+  void loadCertificateConfig().then((cfg) => {
+    const c = buildCertificate(cfg);
+    page = c.page;
+    slot.appendChild(c.root);
+  });
   m.foot.append(
-    button('🖨️ พิมพ์ใบรับรอง', 'white no-print', () => window.print()),
+    button('🖨️ พิมพ์ / บันทึก PDF', 'white no-print', () => { if (page) printCertificate(page); }),
     button('▶ สำรวจต่อ', 'green no-print', () => m.close()),
   );
 }

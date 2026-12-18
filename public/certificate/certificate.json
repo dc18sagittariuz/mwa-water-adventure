@@ -1,0 +1,44 @@
+{
+  "_คำแนะนำ": "ไฟล์ตั้งค่าใบประกาศ แก้เฉพาะข้อความในเครื่องหมาย \"...\" ทางขวา อ่านวิธีแก้ทีละขั้นได้ที่ README.md ในโฟลเดอร์นี้",
+
+  "logo": "logo.png",
+  "organization": "การประปานครหลวง",
+  "gameName": "MWA Water Adventure",
+  "tagline": "ภารกิจพิทักษ์สายน้ำ",
+
+  "title": "ใบประกาศเกียรติคุณ",
+  "subtitle": "ผู้พิทักษ์สายน้ำ (Water Guardian)",
+  "presentedTo": "มอบให้แก่",
+  "namePlaceholder": "พิมพ์ชื่อของเธอ",
+  "body": [
+    "ผ่านการเรียนรู้และสำเร็จภารกิจหลักครบทั้ง 12 ภารกิจ",
+    "ตั้งแต่ Save the River จนถึง Water for Everyone"
+  ],
+  "badge": "ระดับ Water Guardian (ผู้พิทักษ์สายน้ำ)",
+
+  "dateLabel": "ให้ไว้ ณ วันที่",
+  "approvers": [
+    {
+      "heading": "ลายเซ็นผู้อนุมัติ",
+      "signature": "",
+      "name": "",
+      "position": ""
+    }
+  ],
+
+  "footer": "เกมเพื่อการศึกษา MWA Water Adventure",
+
+  "background": {
+    "style": "waves",
+    "image": "",
+    "showBorder": true
+  },
+  "colors": {
+    "primary": "#0b5fa5",
+    "accent": "#94661b",
+    "text": "#173a5e",
+    "border": "#0b5fa5",
+    "innerBorder": "#d4b062",
+    "wave": "#bfe3f7"
+  }
+}
