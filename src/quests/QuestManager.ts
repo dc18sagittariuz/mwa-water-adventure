@@ -66,9 +66,10 @@ export class QuestManager {
    * - ภารกิจที่ต้องกลับไปรายงาน → เปลี่ยนเป็น 'ready' ให้ส่งกับ NPC ได้
    * - ภารกิจที่ไม่มีขั้นรายงาน → จบภารกิจและรับรางวัลที่ยังไม่ได้
    */
-  /** จำนวนจุดของเป้าหมายที่ตั้งธงแล้ว (เป้าหมายที่ไม่มี flags ได้ 0) */
+  /** จำนวนที่ทำไปแล้วตามข้อมูลในเซฟ: ธงของแต่ละจุด หรือ credit ของเป้าหมาย (ไม่มีทั้งสองอย่างได้ 0) */
   private flaggedCount(o: ObjectiveDef) {
-    return o.flags?.filter((f) => this.state.flag(f)).length ?? 0;
+    const flags = o.flags?.filter((f) => this.state.flag(f)).length ?? 0;
+    return Math.max(flags, o.credit?.(this.state) ?? 0);
   }
 
   /**
@@ -80,7 +81,7 @@ export class QuestManager {
       const r = this.state.data.quests[q.id];
       if (!r || r.state !== 'active') continue;
       for (const o of q.objectives) {
-        if (!o.flags) continue;
+        if (!o.flags && !o.credit) continue;
         const n = Math.min(o.count ?? 1, this.flaggedCount(o));
         if (n > (r.progress[o.id] ?? 0)) r.progress[o.id] = n;
       }

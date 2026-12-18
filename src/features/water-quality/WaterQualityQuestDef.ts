@@ -2,7 +2,7 @@ import type { QuestDef } from '../../config/quests';
 import { assess, findCriteria } from './WaterQualityCriteria';
 import { paramDef } from './WaterQualityParameters';
 import { BOARD_CONFIG } from './WaterQualityConfig';
-import { QUEST_ID, SCENARIO, resultsFor, scenarioOutcome, type SampleRecord } from './WaterQualityScenario';
+import { LEARN_TOPIC_IDS, QUEST_ID, SCENARIO, resultsFor, scenarioOutcome, type SampleRecord } from './WaterQualityScenario';
 
 /** ผลประเมินของฉาก (คำนวณจากค่าในไฟล์ scenario + เกณฑ์ตัวอย่างในเกม ไม่ได้เขียนคำตอบไว้ตายตัว) */
 const fullRecord = (locationId: string): SampleRecord => ({
@@ -44,7 +44,12 @@ export const COMMUNITY_WQ_QUEST: QuestDef = {
   summary: 'ช่วยป้าสมศรีตรวจคุณภาพน้ำ 3 บ้านในชุมชน ตั้งแต่เรียนรู้ที่ป้ายแผนที่ เก็บตัวอย่าง ตรวจภาคสนาม ส่งห้องปฏิบัติการ อัปเดตแผนที่จำลอง และรายงานผล (ไม่บังคับ • ข้อมูลจำลอง)',
   startItems: [{ id: 'sample_bottle', count: 3 }, { id: 'water_passport', count: 1 }],
   objectives: [
-    { id: 'board', type: 'interact', target: 'wq_board_learn', count: 1, text: 'อ่านความรู้บนป้ายแผนที่คุณภาพน้ำให้ครบ', hint: 'ป้ายแผนที่คุณภาพน้ำตั้งอยู่กลางลานชุมชน กด E (หรือแตะ) แล้วเปิดอ่านหัวข้อความรู้ให้ครบทุกหัวข้อ', markers: [boardFront] },
+    { id: 'board', type: 'interact', target: 'wq_board_learn', count: 1, text: 'อ่านความรู้บนป้ายแผนที่คุณภาพน้ำให้ครบ', hint: 'ป้ายแผนที่คุณภาพน้ำตั้งอยู่กลางลานชุมชน กด E (หรือแตะ) แล้วเปิดอ่านหัวข้อความรู้ให้ครบทุกหัวข้อ', markers: [boardFront],
+      // อ่านครบไปก่อนรับภารกิจก็นับ (ไม่เช่นนั้นจะค้าง เพราะหัวข้อที่อ่านแล้วกดซ้ำไม่ได้)
+      credit: (st) => {
+        const learned = (st.data as { waterQuality?: { learned?: string[] } }).waterQuality?.learned ?? [];
+        return LEARN_TOPIC_IDS.every((id) => learned.includes(id)) ? 1 : 0;
+      } },
     { id: 'samples', type: 'interact', target: 'wq_house_sample', count: 3, text: 'เก็บตัวอย่างน้ำจากก๊อก', hint: 'ใช้ขวดเก็บตัวอย่างที่ก๊อกหน้าบ้านป้าสมศรี บ้านป้าฝน และบ้านป้าน้อย (ดูจุดบนแผนที่)', markers: taps },
     { id: 'field', type: 'interact', target: 'wq_field_test', count: 3, text: 'ตรวจภาคสนามด้วย Water Scanner', hint: 'หลังเก็บตัวอย่าง ตรวจภาคสนามที่ก๊อกเดิมด้วย Water Scanner (เครื่องมือสมมติในเกม)', markers: taps },
     { id: 'deliver', type: 'interact', target: 'wq_lab_deliver', count: 1, text: 'ส่งตัวอย่างให้คุณต้นที่ห้องปฏิบัติการ (Zone D)', hint: 'คุณต้นอยู่ในห้องจุลชีววิทยา ฝั่งขวาสุดของศูนย์ห้องปฏิบัติการ Zone D', markers: [[292.6, 16.5]] },
