@@ -39,10 +39,15 @@ export const WORLD_RIVERS: WorldRiver[] = [
   { id: 'crystal', name: 'ลำธารใส', kind: 'natural', path: smoothPath(CRYSTAL, 6), halfWidth: 4.2, y: -0.6 },
 ];
 
-/** น้ำตก: จุดบนหน้าผา (บน) ลงแอ่งน้ำ (ล่าง) */
+/**
+ * น้ำตก: จุดบนหน้าผา (บน) ลงแอ่งน้ำ (ล่าง)
+ * model: โมเดล Meshy หน้าผาน้ำตก วางกึ่งกลางที่ bottom + (dx, dy, dz) กว้างแกน X = s เมตร สูง 0.668 s
+ * (ภูมิประเทศเว้าเป็นร่องตามขั้นหน้าผาของโมเดล ดู Terrain.ts)
+ */
 export const WATERFALLS = [
-  { id: 'hidden_falls', name: 'น้ำตกซ่อน', top: { x: 72, y: 9.5, z: -168 }, bottom: { x: 72, y: -0.6, z: -157 }, width: 7 },
+  { id: 'hidden_falls', name: 'น้ำตกซ่อน', top: { x: 72, y: 9.5, z: -168 }, bottom: { x: 72, y: -0.6, z: -157 }, width: 7, model: { dx: 0, dy: -1.5, dz: -10, s: 22 } },
 ];
+export const FALL_MODEL_ASPECT = 0.668;
 
 /**
  * ท่อประปาหลักในโลก (ภาพจำลอง): ถังเก็บน้ำใส (C) → สถานีสูบจ่าย (E) → ชุมชน (F)

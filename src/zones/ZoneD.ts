@@ -11,7 +11,8 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, createTextSprite } from '../world/Props';
 import { lerpColor } from '../minigames/common';
-import { bench, lampPost, signColliders } from './buildings';
+import { streetLamps } from './streetLamps';
+import { bench, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { wqTable } from './ZoneA';
@@ -367,7 +368,7 @@ export function buildZoneD(ctx: ZoneContext) {
   for (const x of [252, 262, 286, 296]) { sb.rbox(1.6, 0.5, 1.0, '#b0bec5', x, 0, 29.0, 0, 0.12); sb.sphere(0.55, '#66bb6a', x - 0.3, 0.75, 29.0, 1, 0.75, 1); sb.sphere(0.45, '#81c784', x + 0.35, 0.7, 29.0, 1, 0.8, 1); col.addBox(x - 0.8, -1, 28.5, x + 0.8, 0.9, 29.5); }
   bench(sb, col, 268, 0, 29.2, 0);
   bench(sb, col, 281, 0, 29.2, 0);
-  for (const [x, z] of [[246, 22.5], [302, 22.5], [270, 37], [292, 37]]) lampPost(sb, col, x, h(x, z), z);
+  streetLamps(scene, col, [[246, 22.5], [302, 22.5], [270, 37], [292, 37]], h, 'zoneD_lamps');
   sb.cyl(0.07, 6, '#cfd8dc', B.x0 - 1.8, 0, B.z1 + 1.6, 10);
   sb.sphere(0.12, '#ffca28', B.x0 - 1.8, 6.05, B.z1 + 1.6);
   col.addCyl(B.x0 - 1.8, B.z1 + 1.6, 0.15, -1, 6);

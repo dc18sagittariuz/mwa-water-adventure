@@ -6,7 +6,8 @@ import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, addFence } from '../world/Props';
-import { building, bench, lampPost, signColliders } from './buildings';
+import { streetLamps } from './streetLamps';
+import { building, bench, signColliders } from './buildings';
 import { scatterTrees, scatterSimple } from './common';
 import { decorateRoadside, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
@@ -95,7 +96,7 @@ export function buildZoneB(ctx: ZoneContext) {
   });
   ctx.npcs.spawn('somchai');
   bench(sb, col, 26, h(26, 18.5), 18.5, 0);
-  for (const [x, z] of [[20, 27.5], [60, 23.5], [100, 27]] as [number, number][]) lampPost(sb, col, x, h(x, z), z);
+  streetLamps(scene, col, [[20, 27.5], [60, 23.5], [100, 27]], h, 'zoneB_lamps');
 
   /* ---------- สะพานข้ามคลอง ---------- */
   const br = BRIDGES[1];
