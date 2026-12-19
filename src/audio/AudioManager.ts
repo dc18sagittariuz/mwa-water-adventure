@@ -109,9 +109,13 @@ export class AudioManager {
     }
   }
 
+  /** ปิดเสียงเกมชั่วคราว (เช่น ตอนเล่นคัตซีน) */
+  ducked = false;
+  setDucked(on: boolean) { this.ducked = on; this.applyVolumes(); }
+
   applyVolumes() {
     if (!this.ctx) return;
-    const m = this.volumes.muted ? 0 : this.volumes.master;
+    const m = this.volumes.muted || this.ducked ? 0 : this.volumes.master;
     this.master.gain.setTargetAtTime(m, this.ctx.currentTime, 0.05);
     this.music.gain.setTargetAtTime(this.volumes.music * 0.35, this.ctx.currentTime, 0.05);
     this.sfx.gain.setTargetAtTime(this.volumes.sfx, this.ctx.currentTime, 0.05);

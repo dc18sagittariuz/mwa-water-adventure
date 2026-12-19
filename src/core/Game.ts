@@ -38,6 +38,7 @@ import { Discovery } from '../world/Discovery';
 import { WaypointSystem, type WaypointTarget } from '../world/Waypoint';
 import { LANDMARKS } from '../world/config/landmarks';
 import { openCompletionScreen } from '../ui/CompletionScreen';
+import { playCinematic, cinematicOpen, skipCinematic, type CinematicId } from '../ui/Cinematic';
 import { MobileControls } from '../ui/MobileControls';
 import { openModal, anyModalOpen, closeTopModal } from '../ui/Modal';
 import { el, uiRoot } from '../ui/dom';
@@ -257,7 +258,8 @@ export class Game {
     this.zoneLoader.show(`กำลังเข้าสู่ ${info.nameTh}`);
     // V3: บันทึกพื้นที่ที่ค้นพบแล้ว (ใช้กับหมอกบนแผนที่ใน Phase 4)
     const disc = (this.state.data.discovered ??= []);
-    if (!disc.includes(id)) disc.push(id);
+    const firstVisit = !disc.includes(id);
+    if (firstVisit) disc.push(id);
     const t0 = performance.now();
     try {
       await nextFrame(); await nextFrame();
@@ -274,6 +276,21 @@ export class Game {
     }
     this.zoneLoader.hide();
     this.zoneLoading = false;
+    // คัตซีนแนะนำโซน: เล่นครั้งแรกที่เข้าโซนนั้น (โซน A เล่นต่อจากคัตซีนเปิดเกม)
+    if (firstVisit && id !== 'A') void this.cinematic(`zone_${id.toLowerCase()}` as CinematicId);
+  }
+
+  /** เล่นคัตซีน (วิดีโอ + เสียงพากย์) ครั้งเดียวต่อเซฟ ระหว่างเล่นปิดเสียงเกมไว้ */
+  private async cinematic(id: CinematicId, force = false) {
+    const key = `cine_${id}`;
+    if ((!force && this.state.flag(key)) || cinematicOpen()) return;
+    this.state.setFlag(key);
+    this.input.releasePointer();
+    this.aqua.hideBubble();
+    this.audio.setDucked(true);
+    const s = this.settings;
+    await playCinematic(id, { volume: s.muted ? 0 : Math.min(1, s.master * 1.1) });
+    this.audio.setDucked(false);
   }
 
   /* ---------------------------- โหมดเกม ---------------------------- */
@@ -313,7 +330,11 @@ export class Game {
     this.saveGame('new');
     let i = 0;
     const next = () => { if (i < AQUA.greeting.length && this.mode === 'playing') { this.aqua.say(AQUA.greeting[i++], 5.5); setTimeout(next, 5600); } };
-    setTimeout(next, 600);
+    void (async () => {
+      await this.cinematic('intro', true);
+      await this.cinematic('zone_a', true);
+      setTimeout(next, 600);
+    })();
   }
 
   continueGame() {
@@ -403,7 +424,7 @@ export class Game {
       if (phase && !this.state.flag(`completion_p${phase}`)) {
         this.state.setFlag(`completion_p${phase}`);
         this.saveGame('quest');
-        if (phase === 4) setTimeout(() => this.playEnding(() => this.showCompletion(4)), 2600);
+        if (phase === 4) setTimeout(() => this.playEnding(() => void this.cinematic('ending', true).then(() => this.showCompletion(4))), 2600);
         else setTimeout(() => this.showCompletion(phase), 2600);
       } else {
         setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
@@ -773,6 +794,10 @@ export class Game {
   /* ---------------------------- ลูปหลัก ---------------------------- */
   private handleKeys() {
     const i = this.input;
+    if (cinematicOpen()) {
+      if (i.wasPressed('Escape') || i.wasPressed('Enter') || i.wasPressed('Space')) skipCinematic();
+      return;
+    }
     if (i.wasPressed('Escape')) {
       if (this.dialogue.open) this.dialogue.close();
       else if (!closeTopModal()) this.openPause();
@@ -807,7 +832,7 @@ export class Game {
       this.updateEnding(dt);
     } else if (this.mode === 'playing') {
       this.handleKeys();
-      const blocked = this.dialogue.open || anyModalOpen() || this.respawning || this.zoneLoading;
+      const blocked = this.dialogue.open || anyModalOpen() || cinematicOpen() || this.respawning || this.zoneLoading;
       if (!blocked) {
         this.cam.rotate(this.input.lookDX, this.input.lookDY);
         this.state.data.playTime += dt;
@@ -851,7 +876,7 @@ export class Game {
     const pumpOn = this.state.flag('pump_running');
     this.audio.update(dt, 1 - clamp(dRiver / 30, 0, 1), pumpOn ? 1 - clamp(dPump / 45, 0, 1) : 0, lp.zone.id === 'A' ? 1 : 0.5, this.mode !== 'playing');
 
-    this.world.render();
+    if (!cinematicOpen()) this.world.render(); // ระหว่างคัตซีนจอถูกวิดีโอบังทั้งหมด: พักการเรนเดอร์ 3D ให้เครื่องเบาลง
     this.input.endFrame();
   }
 
