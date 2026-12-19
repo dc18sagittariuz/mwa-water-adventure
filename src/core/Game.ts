@@ -280,7 +280,7 @@ export class Game {
     if (firstVisit && id !== 'A') void this.cinematic(`zone_${id.toLowerCase()}` as CinematicId);
   }
 
-  /** เล่นคัตซีน (วิดีโอ + เสียงพากย์) ครั้งเดียวต่อเซฟ ระหว่างเล่นปิดเสียงเกมไว้ */
+  /** เล่นคัตซีน (วิดีโอ + ซับไทย) ครั้งเดียวต่อเซฟ ระหว่างเล่นปิดเสียงเกมไว้ */
   private async cinematic(id: CinematicId, force = false) {
     const key = `cine_${id}`;
     if ((!force && this.state.flag(key)) || cinematicOpen()) return;
