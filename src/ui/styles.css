@@ -965,3 +965,11 @@ body.touch .icon-btn .key { display: none; }
 .slot .art-ic { width: 82%; height: 82%; }
 .inv-item .ic .art-ic { width: 1.5em; height: 1.5em; }
 .badge .ic .art-ic { width: 1.9em; height: 1.9em; }
+
+/* ---------- วิดีโอ cinematic ---------- */
+.cinematic { position: fixed; inset: 0; z-index: 60; background: #0b1f3a; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .35s; }
+.cinematic.show { opacity: 1; }
+.cinematic video { width: 100%; height: 100%; object-fit: contain; background: #0b1f3a; }
+.cine-sub { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b, 0px)); transform: translateX(-50%); width: min(880px, 88vw); text-align: center; color: #fff; font-size: 19px; line-height: 1.5; padding: 8px 16px; border-radius: 14px; background: rgba(8, 30, 66, 0.62); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.cine-skip { position: absolute; top: calc(14px + var(--safe-t, 0px)); right: calc(14px + var(--safe-r, 0px)); opacity: .9; }
+@media (max-height: 500px) { .cine-sub { font-size: 14px; bottom: 8px; padding: 5px 12px; } }
