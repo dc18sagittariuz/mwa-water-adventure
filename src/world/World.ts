@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GRAPHICS_PRESETS, type GraphicsQuality } from '../config/settings';
 import { setDetailQuality, applyAnisotropy } from './detail';
+import { installToonShading, ToonOutlinePass, TOON_ENABLED } from './ToonShading';
 
 /** Renderer, Scene, แสง, ท้องฟ้า และหมอก */
 export class World {
@@ -14,9 +15,12 @@ export class World {
   baseFov = 55;
   private clouds: THREE.InstancedMesh;
   private cloudData: { x: number; y: number; z: number; s: number; v: number }[] = [];
+  /** เส้นขอบ toon (null = render ลงจอตรง ๆ เช่น กราฟิกต่ำ หรือ ?toon=0) */
+  private outline: ToonOutlinePass | null = null;
 
   constructor(canvas: HTMLCanvasElement, quality: GraphicsQuality) {
     this.quality = quality;
+    installToonShading();
     const p = GRAPHICS_PRESETS[quality];
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: p.antialias, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -137,11 +141,16 @@ export class World {
     this.camera.far = p.drawDistance + 200;
     this.camera.updateProjectionMatrix();
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
+    // เส้นขอบ toon: กลาง/สูงเท่านั้น (MSAA ทำใน render target แทน antialias ของ canvas)
+    this.outline?.dispose();
+    this.outline = TOON_ENABLED && q !== 'low' ? new ToonOutlinePass(this.renderer, p.antialias ? 4 : 0) : null;
+    this.outline?.setSize();
   }
 
   resize() {
     const w = window.innerWidth, h = window.innerHeight;
     this.renderer.setSize(w, h, false);
+    this.outline?.setSize();
     this.camera.aspect = w / h;
     // แนวตั้ง (มือถือ) ใช้ FOV กว้างกว่าเพื่อให้เห็นรอบตัว ตัวละครยังสูง ~22–25% ของจอ
     this.camera.fov = w / h < 1.2 ? 64 : 55;
@@ -169,5 +178,8 @@ export class World {
   }
 
   update(dt: number) { this.updateClouds(dt); }
-  render() { this.renderer.render(this.scene, this.camera); }
+  render() {
+    if (this.outline) this.outline.render(this.scene, this.camera);
+    else this.renderer.render(this.scene, this.camera);
+  }
 }
