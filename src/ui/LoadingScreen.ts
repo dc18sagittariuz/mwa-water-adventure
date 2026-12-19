@@ -1,5 +1,9 @@
 import { el, uiRoot } from './dom';
 import { t } from '../localization/i18n';
+import { assetUrl } from '../assets/GLBAssets';
+
+/** ภาพสีน้ำ "การเดินทางของน้ำ" ใช้เป็นพื้นหลังหน้าโหลด (Nano Banana 3) */
+const LOADING_ART = assetUrl('assets/ui/home/loading_journey.webp');
 
 const TIPS = [
   'น้ำใสไม่ได้แปลว่าปลอดภัยเสมอไป ต้องตรวจวิเคราะห์และฆ่าเชื้อก่อน',
@@ -9,10 +13,11 @@ const TIPS = [
 ];
 
 export class LoadingScreen {
-  root = el('div', 'loading');
+  root = el('div', 'loading painted');
   private bar: HTMLDivElement;
   private label: HTMLDivElement;
   constructor() {
+    this.root.style.setProperty('--loading-art', `url("${LOADING_ART}")`);
     this.root.appendChild(el('div', 'drop'));
     this.root.appendChild(el('h2', '', t('loading.title')));
     const b = el('div', 'bar'); this.bar = el('div'); b.appendChild(this.bar);
@@ -28,12 +33,13 @@ export class LoadingScreen {
 
 /** หน้าโหลดตอนเดินข้ามโซน: สร้างโซนข้างเคียงแบบความละเอียดต่ำ และโหลดโมเดลของโซนใหม่ให้ครบ */
 export class ZoneLoadingScreen {
-  root = el('div', 'loading zone-loading hidden');
+  root = el('div', 'loading zone-loading painted hidden');
   private title: HTMLHeadingElement;
   private bar: HTMLDivElement;
   private label: HTMLDivElement;
   private tip: HTMLDivElement;
   constructor() {
+    this.root.style.setProperty('--loading-art', `url("${LOADING_ART}")`);
     this.root.appendChild(el('div', 'drop'));
     this.title = el('h2');
     this.root.appendChild(this.title);

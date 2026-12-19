@@ -7,6 +7,7 @@ import { CHECKPOINTS, type WorldCheckpoint } from '../world/config/checkpointLoc
 import { MAP_WORLD, MAP_PX_PER_M } from '../world/config/mapProjection';
 import { NPCS } from '../config/npcs';
 import { QUESTS, CURRENT_PHASE, type QuestDef } from '../config/quests';
+import { hasPortrait, portraitUrl } from './portraits';
 import type { WaypointTarget } from '../world/Waypoint';
 
 /** ภารกิจที่ต้องสำเร็จก่อนเข้าโซน (ใช้ทั้งข้อความของ Aqua และแผนที่) */
@@ -282,7 +283,7 @@ export function openWorldAtlas(host: AtlasHost) {
       const n = NPCS.find((x) => x.id === h.id)!;
       const w = npcWorldPos(n.id);
       const mk = d.npcMarks[n.id];
-      body.innerHTML = `<div class="atlas-card-band" style="background:#6a1b9a">${n.portrait} ${escapeHtml(n.name)}</div>
+      body.innerHTML = `<div class="atlas-card-band" style="background:#6a1b9a">${hasPortrait(n.id) ? `<img class="atlas-portrait" src="${portraitUrl(n.id)}" alt="">` : n.portrait} ${escapeHtml(n.name)}</div>
         <p class="atlas-card-sub">${escapeHtml(n.role)} • ${escapeHtml(zoneDef(w.zone).nameTh)}</p>
         <p>${mk === '!' ? '❗ มีภารกิจใหม่ให้เธอ' : mk === '?' ? '❓ ส่งภารกิจได้แล้ว' : 'แวะไปคุยได้ทุกเมื่อ'}</p>`;
       btns.appendChild(waypointBtn({ x: w.x, z: w.z, label: n.name, kind: 'npc' }));
