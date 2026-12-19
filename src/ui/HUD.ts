@@ -4,6 +4,7 @@ import { ITEMS } from '../config/items';
 import type { WQStage } from '../config/waterQuality';
 import type { QuestDef } from '../config/quests';
 import { t } from '../localization/i18n';
+import { itemArt } from './gameArt';
 import { ICON } from './icons';
 
 export interface HUDData {
@@ -172,7 +173,7 @@ export class HUD {
       this.hotbar.innerHTML = '';
       d.hotbar.forEach((it, i) => {
         const def = ITEMS[it.id];
-        const s = el('div', `slot${i === d.selected ? ' sel' : ''}`, `<span class="k">${i + 1}</span>${def.icon}${it.count > 1 ? `<span class="n">${it.count}</span>` : ''}`);
+        const s = el('div', `slot${i === d.selected ? ' sel' : ''}`, `<span class="k">${i + 1}</span>${itemArt(def.id, def.icon)}${it.count > 1 ? `<span class="n">${it.count}</span>` : ''}`);
         s.title = `${def.name} — ${def.description}`;
         s.addEventListener('click', () => this.onSelectSlot?.(i));
         this.hotbar.appendChild(s);

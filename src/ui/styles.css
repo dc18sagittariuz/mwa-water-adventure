@@ -298,6 +298,8 @@ button { font-family: var(--font); cursor: pointer; }
 /* ---------- Dialogue ---------- */
 .dialogue { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(760px, 96vw); background: var(--panel); border-radius: 22px; box-shadow: var(--shadow); padding: 12px 16px; display: flex; gap: 14px; z-index: 10; border: 3px solid #90caf9; }
 .dlg-portrait { width: 74px; height: 74px; border-radius: 18px; background: linear-gradient(135deg, #e3f2fd, #bbdefb); font-size: 44px; display: flex; align-items: center; justify-content: center; flex: none; }
+.dlg-portrait.has-img { background: radial-gradient(circle at 50% 38%, #fffdf6 0%, #fdf3dc 55%, #e6f1f8 100%); box-shadow: inset 0 0 0 3px #fff, 0 2px 6px rgba(13, 71, 161, 0.18); overflow: hidden; width: 96px; height: 96px; }
+.dlg-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
 .dlg-main { flex: 1; min-width: 0; }
 .dlg-name { font-weight: 700; color: var(--blue-d); font-size: 18px; }
 .dlg-name small { font-weight: 400; color: #607d8b; font-size: 14px; margin-left: 6px; }
@@ -405,7 +407,7 @@ body.touch .crosshair-hint { display: none; }
   .hud-buttons { max-width: 210px; }
   .wq-card { display: none; }
   .dialogue { bottom: 6px; padding: 8px 10px; }
-  .dlg-portrait { width: 52px; height: 52px; font-size: 32px; }
+  .dlg-portrait, .dlg-portrait.has-img { width: 64px; height: 64px; font-size: 32px; }
   .dlg-text { font-size: 15px; min-height: 40px; }
   .joy { width: 110px; height: 110px; }
   .tbtn { width: 56px; height: 56px; font-size: 13px; }
@@ -834,7 +836,7 @@ body.touch .icon-btn .key { display: none; }
 
   /* ---- กล่องสนทนา: แคบลงและเตี้ยลง เห็นฉากด้านบน ---- */
   .dialogue { width: min(620px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); bottom: calc(4px + var(--safe-b)); padding: 6px 10px; gap: 8px; border-width: 2px; border-radius: 16px; max-height: 58vh; overflow: auto; background: rgba(255,255,255,.93); }
-  .dlg-portrait { width: 38px; height: 38px; font-size: 24px; border-radius: 10px; }
+  .dlg-portrait, .dlg-portrait.has-img { width: 48px; height: 48px; font-size: 24px; border-radius: 10px; }
   .dlg-name { font-size: 14px; line-height: 1.2; }
   .dlg-name small { font-size: 11px; }
   .dlg-text { font-size: 13.5px; min-height: 0; margin: 2px 0 4px; line-height: 1.4; }
@@ -951,3 +953,15 @@ body.touch .icon-btn .key { display: none; }
 .cert-preview { position: fixed; inset: 0; overflow: auto; background: #dfeaf5; padding: 16px; box-sizing: border-box; user-select: text; }
 .cert-preview-inner { max-width: 1123px; margin: 0 auto; }
 .cert-preview-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 14px 0; color: #173a5e; font-size: 14px; }
+
+/* ภาพหน้าตัวละครสีน้ำบนการ์ดแผนที่ */
+.atlas-portrait { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: center 25%; background: #fdf3dc; vertical-align: middle; margin-right: 6px; border: 2px solid #fff; }
+
+/* ---------- ภาพสีน้ำ: หน้าโหลด เหรียญรางวัล ไอคอนไอเทม ---------- */
+.loading.painted { background: linear-gradient(180deg, rgba(13, 71, 161, 0.55) 0%, rgba(13, 71, 161, 0.15) 38%, rgba(13, 71, 161, 0.55) 100%), var(--loading-art) center / cover no-repeat, radial-gradient(circle at 50% 35%, #4fc3f7, #0d47a1); }
+.loading.painted h2, .loading.painted .tip { text-shadow: 0 2px 6px rgba(0, 30, 80, 0.75); }
+.loading.painted .tip { background: rgba(13, 50, 110, 0.45); padding: 4px 12px; border-radius: 12px; }
+.art-ic { width: 1.35em; height: 1.35em; object-fit: contain; vertical-align: middle; display: inline-block; pointer-events: none; }
+.slot .art-ic { width: 82%; height: 82%; }
+.inv-item .ic .art-ic { width: 1.5em; height: 1.5em; }
+.badge .ic .art-ic { width: 1.9em; height: 1.9em; }

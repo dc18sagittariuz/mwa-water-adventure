@@ -4,6 +4,7 @@ import { ITEMS } from '../config/items';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { Inventory } from '../inventory/Inventory';
 import type { Progression } from '../core/Progression';
+import { badgeArt, itemArt } from './gameArt';
 import { t } from '../localization/i18n';
 
 /** กระเป๋า + เหรียญรางวัล */
@@ -28,7 +29,7 @@ export function openInventoryPanel(inv: Inventory, prog: Progression, onUse: (id
       for (const it of inv.items) {
         const def = ITEMS[it.id];
         if (!def) continue;
-        const c = el('div', `inv-item${sel === it.id ? ' sel' : ''}`, `<div class="ic">${def.icon}</div><div class="nm">${escapeHtml(def.name)}</div><div>x${it.count}</div>`);
+        const c = el('div', `inv-item${sel === it.id ? ' sel' : ''}`, `<div class="ic">${itemArt(def.id, def.icon)}</div><div class="nm">${escapeHtml(def.name)}</div><div>x${it.count}</div>`);
         c.addEventListener('click', () => { sel = it.id; render(); });
         grid.appendChild(c);
       }
@@ -50,7 +51,7 @@ export function openInventoryPanel(inv: Inventory, prog: Progression, onUse: (id
       const grid = el('div', 'badges');
       for (const a of ACHIEVEMENTS) {
         const got = prog.hasAchievement(a.id);
-        grid.appendChild(el('div', `badge${got ? ' got' : ''}`, `<div class="ic">${a.icon}</div><b>${escapeHtml(a.name)}</b><div>${escapeHtml(a.description)}</div>`));
+        grid.appendChild(el('div', `badge${got ? ' got' : ''}`, `<div class="ic">${badgeArt(a.id, a.icon)}</div><b>${escapeHtml(a.name)}</b><div>${escapeHtml(a.description)}</div>`));
       }
       content.appendChild(grid);
     }

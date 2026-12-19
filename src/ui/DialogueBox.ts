@@ -2,11 +2,13 @@ import { el, uiRoot, escapeHtml } from './dom';
 import type { DialoguePlan, DialogueAction } from '../quests/QuestManager';
 import type { QuestDef } from '../config/quests';
 import { t } from '../localization/i18n';
+import { hasPortrait, moodFor, portraitUrl, preloadPortraits } from './portraits';
 
 /** กล่องบทสนทนาภาษาไทย: ข้อความทีละบรรทัด + ปุ่มรับภารกิจ/ขอคำใบ้/ส่งภารกิจ */
 export class DialogueBox {
   private root = el('div', 'dialogue hidden');
   private portrait = el('div', 'dlg-portrait');
+  private portraitImg: HTMLImageElement | null = null;
   private name = el('div', 'dlg-name');
   private text = el('div', 'dlg-text');
   private extra = el('div');
@@ -37,7 +39,7 @@ export class DialogueBox {
     this.open = true;
     this.root.classList.remove('hidden');
     document.body.classList.add('dialogue-open');
-    this.portrait.textContent = plan.portrait;
+    this.setPortrait(plan);
     this.name.innerHTML = `${escapeHtml(plan.name)}<small>${escapeHtml(plan.role)}</small>`;
     this.extra.innerHTML = '';
     this.startLine();
@@ -52,9 +54,28 @@ export class DialogueBox {
     this.onClose?.();
   }
 
+  /** ภาพสีน้ำของ NPC (ถ้ามี) ไม่งั้นใช้อีโมจิ */
+  private setPortrait(plan: DialoguePlan) {
+    this.portrait.textContent = '';
+    this.portraitImg = null;
+    this.portrait.classList.toggle('has-img', hasPortrait(plan.npcId));
+    if (!hasPortrait(plan.npcId)) { this.portrait.textContent = plan.portrait; return; }
+    preloadPortraits(plan.npcId);
+    const img = document.createElement('img');
+    img.alt = plan.name;
+    img.decoding = 'async';
+    img.onerror = () => { this.portrait.classList.remove('has-img'); this.portrait.textContent = plan.portrait; this.portraitImg = null; };
+    this.portrait.appendChild(img);
+    this.portraitImg = img;
+  }
+
   private startLine() {
     if (!this.plan) return;
     this.full = this.plan.lines[this.line] ?? '';
+    if (this.portraitImg) {
+      const src = portraitUrl(this.plan.npcId, moodFor(this.full));
+      if (!this.portraitImg.src.endsWith(src)) this.portraitImg.src = src;
+    }
     this.typed = 0;
     clearInterval(this.timer);
     this.timer = window.setInterval(() => {
