@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGLB } from '../assets/GLBAssets';
+import { loadGLB, toFloatGeometry } from '../assets/GLBAssets';
 import { worldHeight, worldReserved, worldRiverDistance, zoneWeightAt, islandShape } from './Terrain';
 import { NAV_POLYLINES, HUB } from './config/navigationPaths';
 import { SEA_LEVEL, TERRAIN_BOUNDS } from './config/worldLayout';
@@ -37,7 +37,7 @@ function unitModel(n: DecorName) {
       g.scene.traverse((c) => { if (!mesh && (c as THREE.Mesh).isMesh) mesh = c as THREE.Mesh; });
       if (!mesh) throw new Error(`no mesh in ${n}`);
       const m = mesh as THREE.Mesh;
-      const geo = m.geometry.clone().applyMatrix4(m.matrixWorld);
+      const geo = toFloatGeometry(m.geometry).applyMatrix4(m.matrixWorld);
       geo.computeBoundingBox();
       const b = geo.boundingBox!;
       const k = 1 / Math.max(1e-6, b.max.x - b.min.x);

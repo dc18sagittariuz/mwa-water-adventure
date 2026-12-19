@@ -283,7 +283,7 @@ export class Game {
   /** เล่นคัตซีน (วิดีโอ + ซับไทย) ครั้งเดียวต่อเซฟ ระหว่างเล่นปิดเสียงเกมไว้ */
   private async cinematic(id: CinematicId, force = false) {
     const key = `cine_${id}`;
-    if ((!force && this.state.flag(key)) || cinematicOpen()) return;
+    if ((!force && this.state.flag(key)) || cinematicOpen() || this.settings.cinematics === false) return;
     this.state.setFlag(key);
     this.input.releasePointer();
     this.aqua.hideBubble();

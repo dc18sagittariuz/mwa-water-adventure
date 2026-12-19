@@ -63,6 +63,7 @@ export function measureDeck(root: THREE.LOD, size: number, samples = 41, axis: '
   lvl.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const rc = new THREE.Raycaster();
+  rc.layers.enableAll(); // วัดได้แม้ชิ้นนั้นถูกซ่อนด้วย layer (ไกลเกินระยะมองเห็น/ความละเอียดต่ำ)
   const out: number[] = [];
   for (let i = 0; i < samples; i++) {
     const lx = -size / 2 + (i / (samples - 1)) * size;

@@ -1,3 +1,4 @@
+import { toFloatGeometry } from '../assets/GLBAssets';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -36,7 +37,8 @@ export class StaticBuilder {
   }
 
   add(geo: THREE.BufferGeometry, color: string | number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, order: THREE.EulerOrder = 'XYZ') {
-    let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    let g = toFloatGeometry(geo);
+    if (g.index) g = g.toNonIndexed();
     g.deleteAttribute('uv');
     if (g.getAttribute('uv1')) g.deleteAttribute('uv1');
     tmpEuler.set(rx, ry, rz, order);

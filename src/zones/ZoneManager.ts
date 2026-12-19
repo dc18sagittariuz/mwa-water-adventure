@@ -15,6 +15,9 @@ import { pendingAssetLoads } from '../assets/GLBAssets';
 
 /** layer สำหรับรายละเอียดที่ซ่อนในโซนความละเอียดต่ำ (กล้องและเงาวาดเฉพาะ layer 0) */
 export const LOW_DETAIL_LAYER = 1;
+/** layer ของวัตถุที่อยู่ไกลเกินหมอก (มองไม่เห็นอยู่แล้ว) กล้องจึงข้ามการวาด */
+export const FAR_CULL_LAYER = 2;
+const _c = new THREE.Vector3();
 /** วัตถุที่เล็กกว่านี้ (รัศมี เมตร) ถือเป็นรายละเอียด: ของประดับ หญ้า พุ่มไม้ ป้าย ตัวละคร */
 const DETAIL_RADIUS = 2.5;
 /** ระยะกันสลับโซนไปมาที่แนวเขต (เมตร) */
@@ -106,6 +109,9 @@ export class ZoneManager {
   /** โซนที่แสดงแบบความละเอียดเต็ม (null = ยังไม่ได้เข้าโซนใด) */
   current: string | null = null;
   private lowTimer = 0;
+  private farTimer = 0;
+  private farX = 0;
+  private farZ = 0;
 
   /** ขนาดโดยประมาณ (รัศมี เมตร) ของวัตถุ 1 ชิ้น สำหรับ InstancedMesh ใช้ขนาดต่อ 1 instance */
   private static radius(o: THREE.Object3D) {
@@ -213,12 +219,53 @@ export class ZoneManager {
     }
     const far = GRAPHICS_PRESETS[this.ctx.quality].drawDistance + 20;
     for (const [id, g] of this.groups) g.visible = this.showAllZones || distToRect(ZONE_WORLD_RECTS[id as ZoneId], px, pz) < far;
+    this.farTimer -= dt;
+    // วาร์ป/เกิดใหม่ไกล ๆ: คำนวณใหม่ทันที ไม่ให้ของใกล้ตัวหายไปครู่หนึ่ง
+    if (Math.hypot(px - this.farX, pz - this.farZ) > 15) this.farTimer = 0;
+    if (this.farTimer <= 0 && !this.showAllZones) {
+      this.farTimer = 0.5; this.farX = px; this.farZ = pz;
+      this.cullFar(this.ctx.scene, px, pz, far);
+    }
+  }
+
+  /**
+   * วัตถุทั้งชิ้นที่อยู่ไกลเกินหมอก (ขอบใกล้สุดเลยระยะ far) ย้ายไป FAR_CULL_LAYER เพื่อไม่ต้องวาด
+   * ทั้งฉาก (โซน พื้นที่ป่า ของกลาง) เพราะโซนที่ผู้เล่นอยู่มักกว้างกว่าระยะหมอก การซ่อนทั้งโซนจึงไม่พอ
+   * ใช้ layer แทน .visible เหมือน setLow จึงไม่กระทบสถานะเกม
+   */
+  private cullFar(root: THREE.Object3D, px: number, pz: number, far: number) {
+    root.traverseVisible((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.geometry || m.frustumCulled === false) return;
+      const im = o as THREE.InstancedMesh;
+      let sphere: THREE.Sphere | null;
+      if (im.isInstancedMesh) { if (!im.boundingSphere) im.computeBoundingSphere(); sphere = im.boundingSphere; }
+      else { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); sphere = m.geometry.boundingSphere; }
+      if (!sphere || !Number.isFinite(sphere.radius)) return;
+      _c.copy(sphere.center).applyMatrix4(o.matrixWorld);
+      const d = Math.hypot(_c.x - px, _c.z - pz) - sphere.radius * o.matrixWorld.getMaxScaleOnAxis();
+      if (d > far) {
+        if (o.layers.mask === 1) { o.layers.set(FAR_CULL_LAYER); o.userData.farCull = true; }
+      } else if (o.userData.farCull) {
+        if (o.layers.mask === 1 << FAR_CULL_LAYER) o.layers.set(0);
+        o.userData.farCull = false;
+      }
+    });
+  }
+
+  /** คืนวัตถุที่ถูกซ่อนเพราะอยู่ไกล (ก่อนฉากที่กล้องบินไปไกลจากผู้เล่น) */
+  private uncullAll() {
+    this.ctx.scene.traverse((o) => {
+      if (!o.userData.farCull) return;
+      if (o.layers.mask === 1 << FAR_CULL_LAYER) o.layers.set(0);
+      o.userData.farCull = false;
+    });
   }
 
   /** แสดงทุกโซน (ใช้ในฉากจบที่กล้องเคลื่อนผ่านทั้งเส้นทาง) */
   showAll(on: boolean) {
     this.showAllZones = on;
-    if (on) for (const g of this.groups.values()) g.visible = true;
+    if (on) { this.uncullAll(); for (const g of this.groups.values()) g.visible = true; }
     this.setFocus(this.current);
   }
 
