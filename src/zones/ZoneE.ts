@@ -1,5 +1,6 @@
 import { meshyForest } from '../world/MeshyForest';
 import * as THREE from 'three';
+import { vfxSprite } from '../world/PaintedVFX';
 import { DIST, ZONE_E_FENCE_X, ZONE_E_GATE, ZONE_F_FENCE_X, ZONE_F_GATE, type Rect } from '../config/worldLayout';
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
@@ -258,6 +259,13 @@ export function buildZoneE(ctx: ZoneContext) {
   puddle.rotation.x = -Math.PI / 2;
   puddle.position.set(L.x, ly + 0.04, L.z);
   spray.add(puddle);
+  // เฟส 2: น้ำพุ่งและน้ำกระเซ็นวาดมือ (sprite) ซ้อนกับหยดน้ำเดิม ขยับเบา ๆ ให้ดูมีชีวิต
+  const jet = vfxSprite('splash', 3, 2.2);
+  jet.position.set(L.x, ly + 1.0, L.z);
+  const crown = vfxSprite('splash', 0, 1.6);
+  crown.position.set(L.x + 0.6, ly + 0.45, L.z + 0.4);
+  jet.onBeforeRender = () => { const t = performance.now() / 1000; jet.scale.set(2.2 + Math.sin(t * 9) * 0.12, 2.2 + Math.sin(t * 7) * 0.18, 1); crown.scale.setScalar(1.6 + Math.sin(t * 6 + 1) * 0.15); };
+  spray.add(jet, crown);
   scene.add(spray);
   const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.7, 12), new THREE.MeshStandardMaterial({ color: '#b0bec5', metalness: 0.6, roughness: 0.3 }));
   clamp.rotation.z = Math.PI / 2;

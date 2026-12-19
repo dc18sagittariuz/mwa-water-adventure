@@ -200,14 +200,17 @@ function legacyPathDist(lx: number, lz: number) {
 /**
  * พื้นหญ้าจากโมเดล Meshy "Verdant Square" ของผู้ใช้: ภาพมุมบนของโมเดล (1.9 ล้านสามเหลี่ยม) ถูก bake เป็น texture
  * ที่ความละเอียด 50% ของต้นฉบับ (1024 จาก 2048) และทำให้ต่อกันได้ไร้รอย (grass_top.jpg)
+ * เฟส 2 (Art Bible แบบ C): เปลี่ยนเป็นหญ้าวาดมือจาก Nano Banana 3 (painted/grass_painted.jpg) ปูแบบกลับด้านสลับ (mirrored) จึงไม่มีรอยต่อ
  * ใช้พิกัดโลก (ปูซ้ำทุก GRASS_TILE เมตร) ผสมเฉพาะส่วนที่เป็นหญ้า (attribute grassW) ทราย หิน ดิน ไม่โดน
  */
 const GRASS_TILE = 6;
-const GRASS_MEAN = [33.2 / 255, 88.7 / 255, 14.3 / 255];
+const GRASS_MEAN = [0.5595, 0.6647, 0.3743];
+/** ตัวคูณสีเขียวของ texture ให้ได้ความสว่างเท่าค่าที่ปรับไว้กับ texture เดิม (ความสว่างเฉลี่ยเดิม × 1.9) */
+const GRASS_BOOST = (0.253 * 1.9) / (GRASS_MEAN[0] * 0.3 + GRASS_MEAN[1] * 0.6 + GRASS_MEAN[2] * 0.1);
 function applyGrassTexture(m: THREE.MeshStandardMaterial) {
   const uni = { grassMap: { value: null as THREE.Texture | null }, grassOn: { value: 0 } };
-  new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/environment/meshy_decor/grass_top.jpg`, (t) => {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/environment/painted/grass_painted.jpg`, (t) => {
+    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
     t.colorSpace = THREE.NoColorSpace;
     t.anisotropy = anisoLevel();
     uni.grassMap.value = t; uni.grassOn.value = 1;
@@ -226,10 +229,10 @@ function applyGrassTexture(m: THREE.MeshStandardMaterial) {
           vec3 gm = vec3(${GRASS_MEAN.map((v) => v.toFixed(4)).join(', ')});
           float lum = dot(gt, vec3(0.3, 0.6, 0.1)) / dot(gm, vec3(0.3, 0.6, 0.1));
           vec3 detail = mix(vec3(lum), gt / gm, 0.25);
-          detail = 1.0 + (detail - 1.0) * 1.8; // เพิ่มคอนทราสต์ของลายใบหญ้า
+          detail = 1.0 + (detail - 1.0) * 1.1; // ลายพู่กันของหญ้าวาดมือ (ภาพมีคอนทราสต์ในตัวแล้ว)
           vec3 tinted = diffuseColor.rgb * clamp(detail, 0.45, 1.8);
           // ดึงสีเขียวของโมเดลเข้ามาบางส่วน
-          tinted = mix(tinted, gt * 1.9, 0.22);
+          tinted = mix(tinted, gt * ${GRASS_BOOST.toFixed(3)}, 0.06);
           diffuseColor.rgb = mix(diffuseColor.rgb, tinted, vGrassW);
         }`);
   };

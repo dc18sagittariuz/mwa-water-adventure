@@ -61,8 +61,10 @@ const cobble = () => {
   if (cobbleMat) return cobbleMat;
   // ทางหินอยู่เหนือทางดินเสมอตรงจุดที่ทางเดินมาบรรจบกัน (ไม่ให้ z-fighting)
   const m = new THREE.MeshStandardMaterial({ map: mats().dirtMat.map, color: '#ffffff', roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  new THREE.TextureLoader().load(assetUrl('assets/environment/meshy_decor/cobble_top.jpg'), (t) => {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // เฟส 2: ทางหินวาดมือ (Nano Banana 3) ก้อนหินเล็กกว่าภาพเดิม จึงขยาย 2.5 เท่า (repeat 0.4) ปูแบบกลับด้านสลับไม่มีรอยต่อ
+  new THREE.TextureLoader().load(assetUrl('assets/environment/painted/cobble_painted.jpg'), (t) => {
+    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+    t.repeat.set(0.4, 0.4);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = anisoLevel();
     m.map = t; m.needsUpdate = true;

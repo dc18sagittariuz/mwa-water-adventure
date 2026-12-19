@@ -5,6 +5,7 @@ import type { Inventory } from '../inventory/Inventory';
 import { bus } from '../core/EventBus';
 import { createGlowMarker } from './Props';
 import { loadStaticGeometry, vcMaterial } from '../assets/GLBAssets';
+import { vfxSprite, spawnBurst, updateBursts } from './PaintedVFX';
 
 /** V2: เปลี่ยนรูปทรงเป็นโมเดลจาก Asset Pack V2 เมื่อโหลดสำเร็จ (ถ้าไม่สำเร็จใช้รูปทรงเดิมต่อ) */
 function swapToGLB(old: THREE.Object3D, path: string, place: (m: THREE.Mesh) => void) {
@@ -130,6 +131,8 @@ export class CollectibleSystem {
   }
 
   private collect(item: Item) {
+    // เฟส 2: ประกายวาดมือตอนเก็บ (กลุ่มดาว)
+    spawnBurst(this.scene, item.group.position.clone().add(new THREE.Vector3(0, 1.1, 0)), 'sparkle', 2, { size: 2.2 });
     this.state.markCollected(item.id);
     item.group.removeFromParent();
     this.items = this.items.filter((i) => i !== item);
@@ -139,10 +142,17 @@ export class CollectibleSystem {
 
   update(dt: number, player: THREE.Vector3) {
     const t = performance.now() / 1000;
+    updateBursts(dt);
     for (const it of [...this.items]) {
       const vis = it.visible();
       it.group.visible = vis;
       if (!vis) continue;
+      if (it.kind === 'drop' || it.kind === 'tool') {
+        // เฟส 2: ประกายดาววาดมือกระพริบเหนือไอเทมลับ ช่วยให้หาเจอ
+        let glint = it.group.getObjectByName('glint') as THREE.Sprite | undefined;
+        if (!glint) { glint = vfxSprite('sparkle', 0, 0.9); glint.name = 'glint'; glint.position.set(0.25, 1.55, 0); it.group.add(glint); }
+        glint.scale.setScalar(0.55 + 0.35 * Math.abs(Math.sin(t * 2.2 + it.base)));
+      }
       it.group.rotation.y += dt * (it.kind === 'drop' || it.kind === 'tool' ? 1.8 : 0.4);
       const m = it.group.getObjectByName('marker');
       if (m) m.position.y = 1.6 + Math.sin(t * 4) * 0.15;

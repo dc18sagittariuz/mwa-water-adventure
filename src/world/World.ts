@@ -14,6 +14,8 @@ export class World {
   quality: GraphicsQuality = 'medium';
   baseFov = 55;
   private clouds: THREE.InstancedMesh;
+  /** เฟส 2: เมฆวาดมือ (sprite) แทนเมฆทรงกลม เมื่อโหลดภาพเสร็จ */
+  private cloudSprites: THREE.Sprite[] = [];
   private cloudData: { x: number; y: number; z: number; s: number; v: number }[] = [];
   /** เส้นขอบ toon (null = render ลงจอตรง ๆ เช่น กราฟิกต่ำ หรือ ?toon=0) */
   private outline: ToonOutlinePass | null = null;
@@ -94,6 +96,24 @@ export class World {
       far.renderOrder = -1;
       far.onBeforeRender = () => far.position.set(this.camera.position.x, 0, this.camera.position.z);
       this.scene.add(far);
+
+      // เฟส 2: ภูเขาขอบฟ้าวาดมือ (Nano Banana 3) รอบทิศ ปูซ้ำ 4 รอบแบบกลับด้านสลับจึงไม่มีรอยต่อ
+      // โหลดเสร็จแล้วจึงซ่อนกรวยด้านบน (ถ้าโหลดไม่ได้ ยังเห็นกรวยเดิม)
+      new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/environment/painted/horizon_hills.webp`, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.wrapS = THREE.MirroredRepeatWrapping;
+        t.repeat.set(4, 1);
+        const R = 330, H = (2 * Math.PI * R / 4) * (t.image.height / t.image.width);
+        const g = new THREE.CylinderGeometry(R, R, H, 96, 1, true);
+        g.translate(0, H / 2 - 9, 0);
+        const ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, color: '#eef4f6', side: THREE.BackSide, transparent: true, alphaTest: 0.02, depthWrite: false, fog: false }));
+        ring.name = 'horizon_painted';
+        ring.frustumCulled = false;
+        ring.renderOrder = -1;
+        ring.onBeforeRender = () => ring.position.set(this.camera.position.x, 0, this.camera.position.z);
+        this.scene.add(ring);
+        far.visible = false;
+      });
     }
 
     // เมฆ low-poly
@@ -115,6 +135,25 @@ export class World {
     }
     this.clouds.frustumCulled = false;
     this.scene.add(this.clouds);
+    // เฟส 2: เมฆสีน้ำ 4 แบบ (Nano Banana 3) ในภาพเดียว 2x2 แต่ละก้อนหันหาผู้เล่นเสมอ
+    new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/environment/painted/clouds_atlas.webp`, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      const mats = [0, 1, 2, 3].map((k) => {
+        const tex = t.clone();
+        tex.repeat.set(0.5, 0.5);
+        tex.offset.set((k % 2) * 0.5, k < 2 ? 0.5 : 0);
+        return new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false, color: '#f4f8fb' });
+      });
+      this.cloudSprites = this.cloudData.map((_, i) => {
+        const sp = new THREE.Sprite(mats[i % 4]);
+        sp.frustumCulled = false;
+        sp.renderOrder = -1;
+        this.scene.add(sp);
+        return sp;
+      });
+      this.clouds.visible = false;
+      this.updateClouds(0);
+    });
     this.updateClouds(0);
 
     this.applyQuality(quality);
@@ -173,6 +212,8 @@ export class World {
       d.scale.set(c.s * 1.5, c.s * 0.85, c.s);
       d.updateMatrix();
       this.clouds.setMatrixAt(i, d.matrix);
+      const sp = this.cloudSprites[i];
+      if (sp) { sp.position.set(c.x, c.y, c.z); sp.scale.set(c.s * 5.2, c.s * 2.6, 1); }
     });
     this.clouds.instanceMatrix.needsUpdate = true;
   }
