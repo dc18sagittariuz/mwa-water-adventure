@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { placeInstances, vcMaterial, loadStaticGeometry, type Placement } from '../assets/GLBAssets';
-import { createForest, windMaterial, type TreeSpot } from './Foliage';
+import { createForest, treeMaterialFor, type TreeSpot } from './Foliage';
 
 /**
  * ป่าจากโมเดล Meshy "Enchanted Forest Trees" ของผู้ใช้
@@ -45,16 +45,16 @@ export function meshyForest(spots: TreeSpot[], opts: { far?: boolean } = {}): TH
     e.spots.push(s);
     lists.set(name, e);
   }
-  const treeMat = windMaterial('#ffffff', 0.012, 2.5, 0.85);
-  const bushMat = windMaterial('#ffffff', 0.03, 0.3, 0.85);
   lists.forEach((e, name) => {
     const kind = KIND[name] ?? 'tree';
-    void placeInstances(g, P(name, far), e.p, {
-      name: `meshy_${far ? 'far_' : ''}${name}`,
-      material: kind === 'tree' ? treeMat : kind === 'bush' ? bushMat : vcMaterial(),
-      castShadow: kind === 'tree' && !far,
-      onFail: () => g.add(createForest(e.spots)),
-    });
+    // โหลด geometry ก่อน (cache ร่วมกับ placeInstances) เพื่อสร้างวัสดุตามขนาดพุ่มจริง
+    loadStaticGeometry(P(name, far)).then((geo) => {
+      void placeInstances(g, P(name, far), e.p, {
+        name: `meshy_${far ? 'far_' : ''}${name}`,
+        material: kind === 'still' ? vcMaterial() : treeMaterialFor(geo, kind),
+        castShadow: kind === 'tree' && !far,
+      });
+    }).catch(() => g.add(createForest(e.spots)));
   });
   return g;
 }
@@ -89,14 +89,12 @@ export function meshyForestLOD(spots: TreeSpot[], lodDist: number) {
     (near.get(nn) ?? near.set(nn, []).get(nn)!).push(i);
     if (kind === 'tree') { const fn = FAR_MIX[s.type].find(([, c]) => v < c)![0]; (far.get(fn) ?? far.set(fn, []).get(fn)!).push(i); }
   });
-  const treeMat = windMaterial('#ffffff', 0.012, 2.5, 0.85);
-  const bushMat = windMaterial('#ffffff', 0.03, 0.3, 0.85);
   const meshes: { mesh: THREE.InstancedMesh; idx: number[]; near: boolean }[] = [];
   const m4 = new THREE.Matrix4();
   const make = (name: string, idx: number[], isNear: boolean) => {
     const kind = KIND[name] ?? 'tree';
     loadStaticGeometry(P(name, !isNear)).then((geo) => {
-      const mesh = new THREE.InstancedMesh(geo, kind === 'tree' ? treeMat : kind === 'bush' ? bushMat : vcMaterial(), idx.length);
+      const mesh = new THREE.InstancedMesh(geo, kind === 'still' ? vcMaterial() : treeMaterialFor(geo, kind), idx.length);
       mesh.name = `meshy_lod_${isNear ? '' : 'far_'}${name}`;
       idx.forEach((k, j) => { mesh.setMatrixAt(j, m4.fromArray(mats, k * 16)); mesh.setColorAt(j, cols[k]); });
       mesh.computeBoundingSphere();

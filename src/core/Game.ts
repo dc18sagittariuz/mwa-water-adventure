@@ -324,7 +324,7 @@ export class Game {
     this.discovery.reload();
     this.waypoint.set(null);
     this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
-    this.cam.yaw = SPAWN.yaw + Math.PI; this.cam.pitch = 0.3; this.cam.snap();
+    this.cam.yaw = SPAWN.yaw + Math.PI; this.cam.pitch = 0.25; this.cam.snap();
     this.aqua.place(this.player.pos);
     this.beginPlay();
     this.saveGame('new');
