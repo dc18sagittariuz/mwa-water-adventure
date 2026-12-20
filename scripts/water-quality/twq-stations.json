@@ -1,0 +1,627 @@
+{
+ "source": "การประปานครหลวง ระบบ TWQMS https://twqonline.mwa.co.th/TWQMSServicepublic/api/public/getstations",
+ "retrievedAt": "2026-12-20",
+ "note": "พิกัด WGS84 จาก API สาธารณะของ TWQMS ไม่เก็บชื่อผู้ติดต่อ/เบอร์โทร เขตแก้ด้วยมือ: S006, S033 (ที่อยู่ในระบบไม่ตรงตำแหน่ง)",
+ "stations": [
+  {
+   "stationId": "S001",
+   "stationName": "โรงเรียนเตรียมอุดมศึกษาน้อมเกล้า นนทบุรี",
+   "stationNameEn": "Triamudom Suksa Nomklao Nonthaburi",
+   "latitude": 13.926307,
+   "longitude": 100.480934,
+   "district": "ปากเกร็ด",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S002",
+   "stationName": "โรงเรียนทหารขนส่ง กรมการขนส่งทหารบก",
+   "stationNameEn": "Army Transportation School,Transportation Department",
+   "latitude": 13.931563,
+   "longitude": 100.5322,
+   "district": "ปากเกร็ด",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S003",
+   "stationName": "กองพันทหารสื่อสาร กองบัญชาการกองทัพไทย",
+   "stationNameEn": "Signal Battalion",
+   "latitude": 13.93261,
+   "longitude": 100.58014,
+   "district": "ดอนเมือง",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S004",
+   "stationName": "โรงพยาบาลภูมิพลอดุลยเดช",
+   "stationNameEn": "Bhumibol Adulyadej Hospital",
+   "latitude": 13.909108,
+   "longitude": 100.61698,
+   "district": "สายไหม",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S005",
+   "stationName": "โรงพยาบาลซีจีเอช สายไหม",
+   "stationNameEn": "CGH Hospital Saimai",
+   "latitude": 13.924336,
+   "longitude": 100.68404,
+   "district": "สายไหม",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S006",
+   "stationName": "สวนจิตรลดา",
+   "stationNameEn": "Chitralada Royal Villa",
+   "latitude": 13.77254,
+   "longitude": 100.52097,
+   "district": "ดุสิต",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S007",
+   "stationName": "โรงพยาบาลศิริราช",
+   "stationNameEn": "Siriraj Hospital",
+   "latitude": 13.759399,
+   "longitude": 100.48442,
+   "district": "บางกอกน้อย",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S008",
+   "stationName": "บริษัท โอสถสภา จำกัด (มหาชน)",
+   "stationNameEn": "Osotspa Company",
+   "latitude": 13.760925,
+   "longitude": 100.63109,
+   "district": "บางกะปิ",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S009",
+   "stationName": "สถานคุ้มครองและพัฒนาอาชีพบ้านเกร็ดตระการ",
+   "stationNameEn": "Kredtrakarn  Protection  and  Occupational  Development  Centre",
+   "latitude": 13.80942,
+   "longitude": 100.615715,
+   "district": "ลาดพร้าว",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S010",
+   "stationName": "ศูนย์วิทยาศาสตร์เพื่อการศึกษาแห่งชาติ",
+   "stationNameEn": "Science Center for Education",
+   "latitude": 13.720083,
+   "longitude": 100.58243,
+   "district": "คลองเตย",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S011",
+   "stationName": "บริษัท ศิครินทร์ จำกัด (มหาชน) (โรงพยาบาลศิครินทร์)",
+   "stationNameEn": "Sikarin Hospital",
+   "latitude": 13.655181,
+   "longitude": 100.64576,
+   "district": "บางนา",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S012",
+   "stationName": "โรงเรียนหาดอมราอักษรลักษณ์วิทยา",
+   "stationNameEn": "Hadammara Aksornlukwittaya School",
+   "latitude": 13.560314,
+   "longitude": 100.59005,
+   "district": "เมืองสมุทรปราการ",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S013",
+   "stationName": "บริษัท เอจีซี แฟลทกลาส (ประเทศไทย) จำกัด (มหาชน)",
+   "stationNameEn": "AGC Flat Glass (Thailand)",
+   "latitude": 13.604611,
+   "longitude": 100.555855,
+   "district": "พระสมุทรเจดีย์",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S014",
+   "stationName": "โรงไฟฟ้าพระนครใต้",
+   "stationNameEn": "South Bangkok Power Plant",
+   "latitude": 13.620921,
+   "longitude": 100.561646,
+   "district": "เมืองสมุทรปราการ",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S015",
+   "stationName": "บริษัท มหาจักรออโตพาร์ท จำกัด",
+   "stationNameEn": "Mahajak Autoparts Company",
+   "latitude": 13.83018,
+   "longitude": 100.84997,
+   "district": "หนองจอก",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S016",
+   "stationName": "นิคมอุตสาหกรรมบางชัน",
+   "stationNameEn": "Bangchan Industrial Estate",
+   "latitude": 13.801554,
+   "longitude": 100.70511,
+   "district": "มีนบุรี",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S017",
+   "stationName": "ศูนย์ไตเทียมเทียนฟ้าประชาการุณย์",
+   "stationNameEn": "Thianfah center",
+   "latitude": 13.828346,
+   "longitude": 100.72002,
+   "district": "มีนบุรี",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S018",
+   "stationName": "นิคมอุตสาหกรรมลาดกระบัง",
+   "stationNameEn": "Latkrabang Pumping Station",
+   "latitude": 13.758024,
+   "longitude": 100.79126,
+   "district": "ลาดกระบัง",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S019",
+   "stationName": "บริษัท ท่าอากาศยานไทย มหาชน จำกัด (สุวรรณภูมิ)",
+   "stationNameEn": "Suwannabhumi Airport",
+   "latitude": 13.713374,
+   "longitude": 100.76257,
+   "district": "บางพลี",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S020",
+   "stationName": "มหาวิทยาลัยหัวเฉียวเฉลิมพระเกียรติ (วิทยาเขตบางพลี)",
+   "stationNameEn": "Huachiew Chalermprakiet University",
+   "latitude": 13.612905,
+   "longitude": 100.756516,
+   "district": "บางพลี",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S021",
+   "stationName": "นิคมอุตสาหกรรมบางพลี",
+   "stationNameEn": "BangPhee Industrial Estate",
+   "latitude": 13.565099,
+   "longitude": 100.7915,
+   "district": "บางเสาธง",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S022",
+   "stationName": "สถานีตำรวจภูธรคลองด่าน",
+   "stationNameEn": "Khlongdan Police Station",
+   "latitude": 13.502919,
+   "longitude": 100.83608,
+   "district": "บางบ่อ",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S023",
+   "stationName": "นิคมอุตสาหกรรมบางปู",
+   "stationNameEn": "Bang Poo Industrial Estate",
+   "latitude": 13.54155,
+   "longitude": 100.66235,
+   "district": "เมืองสมุทรปราการ",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S024",
+   "stationName": "ศูนย์พัฒนาการจัดสวัสดิการสังคมผู้สูงอายุบ้านบางแค (บ้านพักคนชราบางแค)",
+   "stationNameEn": "Ban Bang Khae Social Welfare Development Center for Older Persons",
+   "latitude": 13.711507,
+   "longitude": 100.426575,
+   "district": "ภาษีเจริญ",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S025",
+   "stationName": "ศูนย์กีฬาเฉลิมพระเกียรติ",
+   "stationNameEn": "Chaloem Phrakiat Sport Center",
+   "latitude": 13.648373,
+   "longitude": 100.49335,
+   "district": "ทุ่งครุ",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S026",
+   "stationName": "ม.เทคโนโลยีพระจอมเกล้าธนบุรี (วิทยาเขตบางขุนเทียน)",
+   "stationNameEn": "KMUTT Bangkhuntien",
+   "latitude": 13.574889,
+   "longitude": 100.43854,
+   "district": "บางขุนเทียน",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S027",
+   "stationName": "มหาวิทยาลัยเอเชียอาคเนย์",
+   "stationNameEn": "Southeast Asia University",
+   "latitude": 13.706699,
+   "longitude": 100.35524,
+   "district": "บางขุนเทียน",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S028",
+   "stationName": "เรือนจำพิเศษธนบุรี",
+   "stationNameEn": "Thonburi Remand Prison",
+   "latitude": 13.645822,
+   "longitude": 100.38519,
+   "district": "บางบอน",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S029",
+   "stationName": "โรงเรียนบดินทรเดชา (สิงห์ สิงหเสนี) นนทบุรี",
+   "stationNameEn": "Bodindecha (Sing Singhaseni) Nonthaburi School",
+   "latitude": 13.806157,
+   "longitude": 100.478714,
+   "district": "บางกรวย",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S030",
+   "stationName": "โรงเรียนราชวินิต นนทบุรี",
+   "stationNameEn": "Rajavinit Nonthaburi School",
+   "latitude": 13.839914,
+   "longitude": 100.348274,
+   "district": "บางใหญ่",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S031",
+   "stationName": "สถานีตำรวจภูธรไทรน้อย",
+   "stationNameEn": "Sai Noi Police Station",
+   "latitude": 13.98311,
+   "longitude": 100.32341,
+   "district": "ไทรน้อย",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S032",
+   "stationName": "โรงเรียนตั้งพิรุฬห์ธรรม",
+   "stationNameEn": "Tangpiroontham School",
+   "latitude": 13.780158,
+   "longitude": 100.344284,
+   "district": "ทวีวัฒนา",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "S033",
+   "stationName": "โรงพยาบาลสมเด็จพระปิ่นเกล้า กรมแพทย์ทหารเรือ",
+   "stationNameEn": "Somdech Phra Pinklao Hospital",
+   "latitude": 13.710496,
+   "longitude": 100.48732,
+   "district": "ธนบุรี",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SM01",
+   "stationName": "สำนักงานประปาสาขานนทบุรี",
+   "stationNameEn": "Nonthaburi Branch Office",
+   "latitude": 13.87789,
+   "longitude": 100.51404,
+   "district": "เมืองนนทบุรี",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SM02",
+   "stationName": "สำนักงานประปาสาขาทุ่งมหาเมฆ",
+   "stationNameEn": "Thungmahamek Branch Office",
+   "latitude": 13.71571,
+   "longitude": 100.53941,
+   "district": "สาทร",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SM03",
+   "stationName": "สำนักงานประปาสาขาสุขุมวิท-พระโขนง",
+   "stationNameEn": "Sukhumvit-Phra Khanong  Branch Office",
+   "latitude": 13.708,
+   "longitude": 100.59941,
+   "district": "คลองเตย",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SM04",
+   "stationName": "สำนักงานประปาสาขาสมุทรปราการ",
+   "stationNameEn": "Samut Prakan Branch Office",
+   "latitude": 13.604564,
+   "longitude": 100.59843,
+   "district": "เมืองสมุทรปราการ",
+   "province": "สมุทรปราการ",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SM05",
+   "stationName": "สำนักงานประปาสาขามีนบุรี",
+   "stationNameEn": "Minburi Pumping Station",
+   "latitude": 13.814991,
+   "longitude": 100.74118,
+   "district": "มีนบุรี",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SM06",
+   "stationName": "สำนักงานประปาสาขาบางบัวทอง",
+   "stationNameEn": "Nonthaburi Branch Office",
+   "latitude": 13.911923,
+   "longitude": 100.42452,
+   "district": "บางบัวทอง",
+   "province": "นนทบุรี",
+   "sampleType": "tap_water"
+  },
+  {
+   "stationId": "SP01",
+   "stationName": "สถานีสูบส่งน้ำบางเขน 1 (TR1)",
+   "stationNameEn": "Bangkhen Transmission 1 (TR1)",
+   "latitude": 13.87858,
+   "longitude": 100.55298,
+   "district": "หลักสี่",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP02",
+   "stationName": "สถานีสูบส่งน้ำบางเขน 2 (TR2)",
+   "stationNameEn": "Bangkhen Transmission 2 (TR2)",
+   "latitude": 13.878268,
+   "longitude": 100.5544,
+   "district": "หลักสี่",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP03",
+   "stationName": "สถานีสูบส่งน้ำบางเขน 3 (TR3)",
+   "stationNameEn": "Bangkhen Transmission 3 (TR3)",
+   "latitude": 13.877851,
+   "longitude": 100.55593,
+   "district": "หลักสี่",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP04",
+   "stationName": "สถานีสูบจ่ายน้ำบางเขน 1 (Dis1)",
+   "stationNameEn": "Bangkhen Distribution 1 (DS1)",
+   "latitude": 13.877877,
+   "longitude": 100.55349,
+   "district": "หลักสี่",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP05",
+   "stationName": "สถานีสูบจ่ายน้ำบางเขน 2 (Dis2)",
+   "stationNameEn": "Bangkhen Distribution 2 (DS2)",
+   "latitude": 13.877606,
+   "longitude": 100.554955,
+   "district": "หลักสี่",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP06",
+   "stationName": "โรงงานผลิตน้ำธนบุรี",
+   "stationNameEn": "Thonburi Distribution",
+   "latitude": 13.759008,
+   "longitude": 100.47099,
+   "district": "บางกอกน้อย",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP07",
+   "stationName": "โรงงานผลิตน้ำสามเสน 1",
+   "stationNameEn": "Samsen Distribution 1",
+   "latitude": 13.773751,
+   "longitude": 100.5303,
+   "district": "พญาไท",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP08",
+   "stationName": "โรงงานผลิตน้ำสามเสน 2",
+   "stationNameEn": "Samsen Distribution 2",
+   "latitude": 13.774175,
+   "longitude": 100.53128,
+   "district": "พญาไท",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP09",
+   "stationName": "โรงงานผลิตน้ำสามเสน 3",
+   "stationNameEn": "Samsen Distribution 3",
+   "latitude": 13.775821,
+   "longitude": 100.52958,
+   "district": "พญาไท",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP10",
+   "stationName": "โรงงานผลิตน้ำสามเสน 4",
+   "stationNameEn": "Samsen Distribution 4",
+   "latitude": 13.77449,
+   "longitude": 100.52874,
+   "district": "พญาไท",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP11",
+   "stationName": "สถานีสูบส่งน้ำมหาสวัสดิ์",
+   "stationNameEn": "Mahasawat Transmission",
+   "latitude": 13.809139,
+   "longitude": 100.40854,
+   "district": "บางกรวย",
+   "province": "นนทบุรี",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SP12",
+   "stationName": "สถานีสูบจ่ายน้ำมหาสวัสดิ์",
+   "stationNameEn": "Mahasawat Distribution",
+   "latitude": 13.807434,
+   "longitude": 100.409775,
+   "district": "บางกรวย",
+   "province": "นนทบุรี",
+   "sampleType": "treated_water"
+  },
+  {
+   "stationId": "SW01",
+   "stationName": "สถานีสูบจ่ายน้ำลุมพินี",
+   "stationNameEn": "Lumpini Pumping Station",
+   "latitude": 13.734649,
+   "longitude": 100.53785,
+   "district": "ปทุมวัน",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW02",
+   "stationName": "สถานีสูบจ่ายน้ำลาดพร้าว",
+   "stationNameEn": "Lad Phrao Pumping Station",
+   "latitude": 13.766959,
+   "longitude": 100.59763,
+   "district": "วังทองหลาง",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW03",
+   "stationName": "สถานีสูบจ่ายน้ำคลองเตย",
+   "stationNameEn": "Klongtoei Pumping Station",
+   "latitude": 13.715186,
+   "longitude": 100.58102,
+   "district": "คลองเตย",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW04",
+   "stationName": "สถานีสูบจ่ายน้ำสำโรง",
+   "stationNameEn": "Samrong Pumping Station",
+   "latitude": 13.662468,
+   "longitude": 100.59082,
+   "district": "พระประแดง",
+   "province": "สมุทรปราการ",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW05",
+   "stationName": "สถานีสูบจ่ายน้ำมีนบุรี",
+   "stationNameEn": "Minburi Pumping Station",
+   "latitude": 13.826229,
+   "longitude": 100.74055,
+   "district": "มีนบุรี",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW06",
+   "stationName": "สถานีสูบจ่ายน้ำลาดกระบัง",
+   "stationNameEn": "Ladkrabang Pumping Station",
+   "latitude": 13.724753,
+   "longitude": 100.741005,
+   "district": "ลาดกระบัง",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW07",
+   "stationName": "สถานีสูบจ่ายน้ำบางพลี",
+   "stationNameEn": "Bangphli Pumping Station",
+   "latitude": 13.598997,
+   "longitude": 100.713974,
+   "district": "บางพลี",
+   "province": "สมุทรปราการ",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW08",
+   "stationName": "สถานีสูบจ่ายน้ำราษฎร์บูรณะ",
+   "stationNameEn": "Ratburana Pumping Station",
+   "latitude": 13.675917,
+   "longitude": 100.467606,
+   "district": "จอมทอง",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW09",
+   "stationName": "สถานีสูบจ่ายน้ำเพชรเกษม",
+   "stationNameEn": "Petkasem Pumping Station",
+   "latitude": 13.72472,
+   "longitude": 100.40649,
+   "district": "บางแค",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW10",
+   "stationName": "สถานีสูบจ่ายน้ำท่าพระ",
+   "stationNameEn": "Tapra Pumping Station",
+   "latitude": 13.731417,
+   "longitude": 100.47622,
+   "district": "บางกอกใหญ่",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  },
+  {
+   "stationId": "SW11",
+   "stationName": "สถานีสูบจ่ายน้ำพหลโยธิน",
+   "stationNameEn": "Phahon Yothin Pumping Station",
+   "latitude": 13.787854,
+   "longitude": 100.55427,
+   "district": "พญาไท",
+   "province": "กรุงเทพมหานคร",
+   "sampleType": "distribution"
+  }
+ ]
+}
