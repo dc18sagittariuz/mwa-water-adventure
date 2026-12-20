@@ -8,7 +8,6 @@ import { LANDMARKS } from '../world/config/landmarks';
 import { WATERFALLS } from '../world/config/waterNetwork';
 import { wildSite } from '../world/config/wildAreas';
 import { SHORTCUTS } from '../world/config/navigationPaths';
-import { placeMeshyProp, PROP_ASPECT } from '../world/MeshyProps';
 
 /**
  * World Map V3 Phase 3 — พื้นที่ลับ จุดชมวิว และทางลัด (นอกเขตโซน สร้างพร้อมโลกหลัก พิกัดโลก)
@@ -299,51 +298,6 @@ export function buildWildAreas(ctx: ZoneContext) {
     void placeInstances(group, 'assets/environment/park_bench.glb', [{ x: x - 2, y: H(x - 2, z - 6), z: z - 6, ry: 0, s: 1 }]);
     col.addBox(x - 3, H(x - 2, z - 6) - 1, z - 6.4, x - 1, H(x - 2, z - 6) + 0.9, z - 5.6);
     knowledge('conservation_garden', x - 7.5, z + 1, -Math.PI / 2);
-  }
-
-  // ---------------- 9) เกาะลอยฟ้า (แฟนตาซี, โมเดล Meshy) ลอยเหนือป่าสงวน + ป้ายที่จุดชม ----------------
-  {
-    const l = lm('sky_island');
-    const hold = new THREE.Group();
-    hold.name = 'sky_island';
-    hold.position.set(-50, 66, -112);
-    group.add(hold);
-    void placeMeshyProp(hold, 'floating_island', { x: 0, y: 0, z: 0, size: 56, lodDist: 180, low: ctx.quality === 'low', name: 'sky_island_model' }).then((root) => {
-      if (!root) return;
-      root.position.y = -56 * PROP_ASPECT.floating_island[1] * 0.5;
-      // ลอยสูงอยู่ไกล: ไม่โดนหมอกให้สีชัด และไม่ทอดเงาลงพื้น
-      root.traverse((c) => { c.castShadow = false; const mm = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (mm && 'fog' in mm) { mm.fog = false; mm.metalness = 0; mm.metalnessMap = null; mm.emissiveMap = mm.map; mm.emissive?.set('#ffffff'); mm.emissiveIntensity = 0.35; } });
-    });
-    // ฐานหินใต้เกาะ (กรวยคว่ำ low-poly) ให้มองจากพื้นเห็นเป็นเกาะลอยฟ้า
-    {
-      const cone = new THREE.ConeGeometry(24, 30, 10, 4, true);
-      cone.rotateX(Math.PI);
-      const pa = cone.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < pa.count; i++) {
-        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
-        const n = Math.sin(x * 0.37 + z * 0.21) * 0.5 + Math.cos(z * 0.43 - y * 0.3) * 0.5;
-        const k = 1 + n * 0.16 * (y < 14 ? 1 : 0.3);
-        pa.setXYZ(i, x * k, y + n * 1.2, z * k);
-      }
-      const base = cone.toNonIndexed();
-      base.computeVertexNormals();
-      const rock = new THREE.Mesh(base, new THREE.MeshStandardMaterial({ color: '#a8927a', emissive: '#6b5844', emissiveIntensity: 0.55, roughness: 1, flatShading: true, fog: false }));
-      rock.position.y = -15.5;
-      rock.name = 'sky_island_rock';
-      hold.add(rock);
-      // รากไม้ห้อยใต้เกาะ
-      const rootMat = new THREE.MeshStandardMaterial({ color: '#7a6450', emissive: '#4a3b2c', emissiveIntensity: 0.5, roughness: 1, flatShading: true, fog: false });
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2 + 0.3, r = 10 + (i % 3) * 4;
-        const v = new THREE.Mesh(new THREE.ConeGeometry(0.5, 6 + (i % 4) * 2, 5), rootMat);
-        v.rotation.x = Math.PI;
-        v.position.set(Math.cos(a) * r, -3 - (i % 4), Math.sin(a) * r);
-        hold.add(v);
-      }
-    }
-    let t = 0;
-    animators.push((dt: number) => { t += dt; hold.position.y = 66 + Math.sin(t * 0.35) * 1.2; hold.rotation.y = t * 0.02; });
-    knowledge('sky_island', l.x, l.z, Math.PI / 2);
   }
 
   // ---------------- ทางลัดที่ปลดล็อกตามความคืบหน้า ----------------

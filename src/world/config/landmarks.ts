@@ -37,7 +37,7 @@ const ICONS: Record<string, string> = {
   dist_station: '🚰', water_tower: '🗼', solar_field: '☀️',
   village_square: '⛲', school: '🏫', hospital: '🏥', park: '🌳',
   hidden_falls: '💦', forest_tower: '🔭', riverside_camp: '⛺', lighthouse: '🗼', treasure_cove: '🧰',
-  old_waterworks: '🏛️', crystal_cave: '💎', conservation_garden: '🌻', sky_island: '☁️',
+  old_waterworks: '🏛️', crystal_cave: '💎', conservation_garden: '🌻',
 };
 
 type Raw = Omit<Landmark, 'x' | 'y' | 'z' | 'u' | 'v' | 'icon'> & ({ legacy: [number, number] } | { world: [number, number] });
@@ -83,7 +83,6 @@ const RAW: Raw[] = [
   { id: 'old_waterworks', zone: 'wild', world: [-40, -60], name: 'นิทรรศการโรงสูบน้ำเก่า', category: 'secret', radius: 10, unlock: null, built: true },
   { id: 'crystal_cave', zone: 'wild', world: [219, 42], name: 'ถ้ำคริสตัล', category: 'secret', radius: 8, unlock: null, built: true },
   { id: 'conservation_garden', zone: 'wild', world: [150, -10], name: 'สวนอนุรักษ์น้ำ', category: 'nature', radius: 12, unlock: null, built: true },
-  { id: 'sky_island', zone: 'wild', world: [-74, -104], name: 'จุดชมเกาะลอยฟ้า (แฟนตาซี)', category: 'viewpoint', radius: 10, unlock: null, built: true },
 ];
 
 export const LANDMARKS: Landmark[] = RAW.map((r) => {

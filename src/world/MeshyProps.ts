@@ -8,7 +8,7 @@ import { loadGLB } from '../assets/GLBAssets';
  *   *_lod1.glb: 4–14k สามเหลี่ยม texture 512 (ระยะไกล และกราฟิกระดับต่ำ)
  * โมเดลไม่มีหน่วยจริง (กรอบ ~±1) จึงปรับขนาดจากกรอบให้ความยาวแกน X เท่ากับ size เมตร และวางฐานที่ y = 0
  */
-export type MeshyPropName = 'stone_bridge' | 'hydro_plant' | 'floating_island' | 'dark_wood_dock';
+export type MeshyPropName = 'stone_bridge' | 'hydro_plant' | 'dark_wood_dock';
 const path = (n: MeshyPropName, lod: 0 | 1) => `assets/environment/meshy_props/${n}_lod${lod}.glb`;
 
 export interface PropPlacement { x: number; y: number; z: number; ry?: number; size: number; lodDist?: number; low?: boolean; name?: string }
@@ -49,7 +49,6 @@ export async function placeMeshyProp(parent: THREE.Object3D, n: MeshyPropName, p
 export const PROP_ASPECT: Record<MeshyPropName, [number, number, number]> = {
   stone_bridge: [1.904, 1.166, 0.558],
   hydro_plant: [1.899, 1.055, 1.530],
-  floating_island: [1.884, 0.297, 1.894],
   /** ไฟล์เดียว (dark_wood_dock_lod1.glb 11k tris) ใช้ low: true เสมอ */
   dark_wood_dock: [1.331, 0.851, 1.9],
 };

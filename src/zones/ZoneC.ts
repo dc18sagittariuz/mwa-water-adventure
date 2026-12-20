@@ -3,7 +3,7 @@ import { PLANT, CLARIFIER_TANKS, ZONE_D_FENCE_X, ZONE_D_GATE, GATE_WING, type Re
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createGrass, addFence } from '../world/Props';
+import { createSign, createGrass, addFence, THAI_FONT } from '../world/Props';
 import type { WaterLook } from '../world/WaterShader';
 import { streetLamps } from './streetLamps';
 import { building, signColliders } from './buildings';
@@ -324,15 +324,53 @@ export function buildZoneC(ctx: ZoneContext) {
       },
     });
   }
+  // จอแสดงสถานะบนแผงควบคุม (ภาพจำลอง): วาดลง canvas แล้ววางทับผิวจอที่เอียงหาผู้เล่น วาดใหม่เมื่อสถานะเปลี่ยน
+  type ScreenLine = { text: string; color?: string };
+  const panelScreens: (() => void)[] = [];
+  const screenOn = (x: number, y: number, z: number, tilt: number, w: number, d: number, accent: string, title: string, lines: () => ScreenLine[]) => {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = Math.round(512 * d / w);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    // ผิวบนของแผ่นจอ (หนา 0.06) หันไปทาง (0, cos t, sin t): หมุนระนาบให้หันทางเดียวกัน แล้วยกขึ้นพ้นผิวเล็กน้อย
+    scr.rotation.x = tilt - Math.PI / 2;
+    scr.position.set(x, y + Math.cos(tilt) * 0.035, z + Math.sin(tilt) * 0.035);
+    scene.add(scr);
+    let sig = '';
+    const draw = () => {
+      const ls = lines();
+      const next = ls.map((l) => l.text + (l.color ?? '')).join('|');
+      if (next === sig) return;
+      sig = next;
+      const c = cv.getContext('2d')!, H = cv.height;
+      c.fillStyle = '#0b2533'; c.fillRect(0, 0, 512, H);
+      c.fillStyle = accent; c.fillRect(0, 0, 512, 10);
+      c.fillStyle = '#e0f7fa'; c.font = `700 34px ${THAI_FONT}`; c.textBaseline = 'middle';
+      c.fillText(title, 18, 40);
+      c.font = `500 30px ${THAI_FONT}`;
+      const step = (H - 72) / Math.max(ls.length, 1);
+      ls.forEach((l, i) => { c.fillStyle = l.color ?? '#b2ebf2'; c.fillText(l.text, 18, 72 + step * (i + 0.5)); });
+      tex.needsUpdate = true;
+    };
+    draw();
+    void document.fonts?.ready.then(() => { sig = ''; draw(); });
+    panelScreens.push(draw);
+  };
+  const OK = '#69f0ae', WAIT = '#ffb74d';
   // แผงควบคุมถังตกตะกอน
   const panel = (x: number, z: number, color: string) => {
     sb.box(1.8, 1.1, 0.6, '#eceff1', x, 0, z);
-    sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', x, 1.35, z - 0.15, -0.5, 0, 0, 1.6, 0.06, 0.5);
+    sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', x, 1.35, z - 0.05, 0.5, 0, 0, 1.6, 0.06, 0.5); // จอเอียงหันหน้าไปทางจุดยืนใช้งาน (+z)
     sb.box(1.6, 0.06, 0.06, color, x, 1.1, z + 0.31);
     col.addBox(x - 0.9, -1, z - 0.3, x + 0.9, 1.4, z + 0.3);
   };
   const SED_PANEL_X = OUT_X - 3;
   panel(SED_PANEL_X, 23.6, '#ab47bc');
+  screenOn(SED_PANEL_X, 1.35, 23.55, 0.5, 1.5, 0.44, '#ab47bc', 'ถังตกตะกอน (จำลอง)', () => (state.flag('sed_done')
+    ? [{ text: '● ทำงานปกติ', color: OK }, { text: 'ความขุ่นน้ำออก 4.5 NTU' }]
+    : [{ text: '● รอทดลองการตกตะกอน', color: WAIT }, { text: 'ความขุ่นน้ำเข้า 30 NTU' }]));
   inter.add({
     id: 'sed_panel', tag: 'sed_panel', pos: new THREE.Vector3(SED_PANEL_X, 0, 24.6), radius: 2.2, priority: 1,
     label: () => (quests.isActive('q06') && !quests.isObjectiveDone('q06', 'sim') ? 'ใช้แผงควบคุมถังตกตะกอน' : 'ดูสถานะถังตกตะกอน'),
@@ -350,6 +388,9 @@ export function buildZoneC(ctx: ZoneContext) {
     },
   });
   panel(194.5, 25.0, '#fb8c00');
+  screenOn(194.5, 1.35, 24.95, 0.5, 1.5, 0.44, '#fb8c00', 'ถังกรอง (จำลอง)', () => (state.flag('filter_built')
+    ? [{ text: '● ถังกรองทำงานครบทุกใบ', color: OK }, { text: 'ความขุ่นหลังกรอง 0.4 NTU' }]
+    : [{ text: '● รอประกอบชั้นวัสดุกรอง', color: WAIT }, { text: 'แอนทราไซต์ · ทราย · กรวด' }]));
   inter.add({
     id: 'filter_panel', tag: 'filter_panel', pos: new THREE.Vector3(194.5, 0, 26), radius: 2.2, priority: 1,
     label: () => (quests.isActive('q07') && !quests.isObjectiveDone('q07', 'build') ? 'ประกอบชั้นวัสดุกรอง' : 'ดูสถานะถังกรอง'),
@@ -358,6 +399,9 @@ export function buildZoneC(ctx: ZoneContext) {
 
   /* ---------- Quest 08: แผงควบคุมการเติมคลอรีน ---------- */
   panel(224, 23.6, '#c0ca33');
+  screenOn(224, 1.35, 23.55, 0.5, 1.5, 0.44, '#c0ca33', 'การเติมคลอรีน (จำลอง)', () => (state.flag('chlorine_ok')
+    ? [{ text: '● คลอรีนคงเหลือ 0.8 mg/L', color: OK }, { text: 'อยู่ในเกณฑ์ ฆ่าเชื้อได้ดี' }]
+    : [{ text: '● ยังไม่ได้ปรับปริมาณคลอรีน', color: WAIT }, { text: 'เป้าหมาย 0.2–1.0 mg/L' }]));
   inter.add({
     id: 'chlorine_panel', tag: 'chlorine_panel', pos: new THREE.Vector3(224, 0, 24.6), radius: 2.2, priority: 1,
     label: () => (quests.isActive('q08') && !quests.isObjectiveDone('q08', 'dose') ? 'ควบคุมการเติมคลอรีน' : 'ดูสถานะการฆ่าเชื้อ'),
@@ -404,8 +448,11 @@ export function buildZoneC(ctx: ZoneContext) {
   // แผงควบคุมถังเก็บน้ำใส
   const kX = 231, kZ = -11.15;
   sb.rbox(1.6, 1.1, 0.7, '#eceff1', kX, 0, kZ, 0, 0.08);
-  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', kX, 1.3, kZ + 0.05, -0.55, 0, 0, 1.4, 0.06, 0.6);
+  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', kX, 1.3, kZ + 0.05, 0.55, 0, 0, 1.4, 0.06, 0.6); // จอหันไปทางจุดยืนใช้งาน (+z)
   sb.box(1.4, 0.05, 0.05, '#0277bd', kX, 1.1, kZ + 0.36);
+  screenOn(kX, 1.3, kZ + 0.05, 0.55, 1.3, 0.52, '#0277bd', 'ถังเก็บน้ำใส (จำลอง)', () => (state.flag('clear_released')
+    ? [{ text: '● อนุมัติส่งน้ำแล้ว', color: OK }, { text: 'คลอรีนคงเหลือ 0.7 mg/L' }, { text: 'ส่งต่อไปสถานีสูบจ่าย' }]
+    : [{ text: '● รอตรวจก่อนส่งน้ำ', color: WAIT }, { text: 'คลอรีนคงเหลือ 0.15 mg/L' }, { text: 'ต่ำกว่าเกณฑ์ ต้องปรับก่อน' }]));
   col.addBox(kX - 0.8, -1, kZ - 0.35, kX + 0.8, 1.4, kZ + 0.35);
   const relLampMat = new THREE.MeshBasicMaterial({ color: '#ffb300' });
   const relLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), relLampMat);
@@ -497,6 +544,7 @@ export function buildZoneC(ctx: ZoneContext) {
 
   /* ---------- Animation ---------- */
   ctx.animators.push((_dt, t) => {
+    for (const d of panelScreens) d();
     const built = state.flag('filter_built');
     if (layers[0].visible !== built) { layers.forEach((l) => (l.visible = built)); repairWater.visible = built; cones.forEach((c) => (c.visible = !built)); }
     clLamp.color.set(state.flag('chlorine_ok') ? '#00e676' : (Math.sin(t * 2.5) > 0 ? '#ffb300' : '#ff6f00'));
