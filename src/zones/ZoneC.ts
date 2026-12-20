@@ -327,7 +327,7 @@ export function buildZoneC(ctx: ZoneContext) {
   // แผงควบคุมถังตกตะกอน
   const panel = (x: number, z: number, color: string) => {
     sb.box(1.8, 1.1, 0.6, '#eceff1', x, 0, z);
-    sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', x, 1.35, z - 0.15, -0.5, 0, 0, 1.6, 0.06, 0.5);
+    sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', x, 1.35, z - 0.05, 0.5, 0, 0, 1.6, 0.06, 0.5); // จอเอียงหันหน้าไปทางจุดยืนใช้งาน (+z)
     sb.box(1.6, 0.06, 0.06, color, x, 1.1, z + 0.31);
     col.addBox(x - 0.9, -1, z - 0.3, x + 0.9, 1.4, z + 0.3);
   };
@@ -404,7 +404,7 @@ export function buildZoneC(ctx: ZoneContext) {
   // แผงควบคุมถังเก็บน้ำใส
   const kX = 231, kZ = -11.15;
   sb.rbox(1.6, 1.1, 0.7, '#eceff1', kX, 0, kZ, 0, 0.08);
-  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', kX, 1.3, kZ + 0.05, -0.55, 0, 0, 1.4, 0.06, 0.6);
+  sb.add(new THREE.BoxGeometry(1, 1, 1), '#263238', kX, 1.3, kZ + 0.05, 0.55, 0, 0, 1.4, 0.06, 0.6); // จอหันไปทางจุดยืนใช้งาน (+z)
   sb.box(1.4, 0.05, 0.05, '#0277bd', kX, 1.1, kZ + 0.36);
   col.addBox(kX - 0.8, -1, kZ - 0.35, kX + 0.8, 1.4, kZ + 0.35);
   const relLampMat = new THREE.MeshBasicMaterial({ color: '#ffb300' });
