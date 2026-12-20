@@ -15,6 +15,8 @@ export interface GameSettings {
   mapFog: boolean;
   /** เล่นคัตซีนวิดีโอ (ปิดได้สำหรับเน็ตช้า/ประหยัดเน็ต) */
   cinematics?: boolean;
+  /** แสดงตัวเลข FPS มุมจอ (ช่วยดูว่าเครื่องลื่นแค่ไหน) */
+  showFps?: boolean;
   /** มินิแมปหมุนตามกล้อง (false = ทิศเหนืออยู่ด้านบนเสมอ) */
   minimapRotate: boolean;
   /** ระยะที่มินิแมปแสดง (เมตร) */

@@ -822,7 +822,24 @@ export class Game {
     if (i.wasPressed('KeyV')) this.hud.toast(this.cam.toggleWide() ? '🔭 กล้องมุมกว้าง (กด V อีกครั้งเพื่อกลับ)' : '🎥 กล้องมุมปกติ', 'info');
   }
 
+  /** ตัวนับ FPS (เปิดในหน้าตั้งค่า) */
+  private fpsEl: HTMLElement | null = null;
+  private fpsFrames = 0;
+  private fpsT0 = 0;
+  private updateFps() {
+    if (!this.settings.showFps) { if (this.fpsEl) { this.fpsEl.remove(); this.fpsEl = null; } return; }
+    if (!this.fpsEl) { this.fpsEl = el('div', 'fps-meter', '-- FPS'); uiRoot().appendChild(this.fpsEl); this.fpsT0 = performance.now(); this.fpsFrames = 0; }
+    this.fpsFrames++;
+    const now = performance.now();
+    if (now - this.fpsT0 >= 1000) {
+      const fps = (this.fpsFrames * 1000) / (now - this.fpsT0);
+      this.fpsEl.textContent = `${fps.toFixed(0)} FPS • ${this.settings.graphics}`;
+      this.fpsT0 = now; this.fpsFrames = 0;
+    }
+  }
+
   private frame() {
+    this.updateFps();
     this.clock.update();
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;

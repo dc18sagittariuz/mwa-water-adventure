@@ -185,8 +185,11 @@ export class HUD {
       const touch = document.body.classList.contains('touch');
       if (d.prompt) this.prompt.innerHTML = touch ? `👆 แตะ: ${escapeHtml(d.prompt)}` : `${t('hud.press')} <span class="kbd">E</span> ${escapeHtml(d.prompt)}`;
     });
-    this.drawMinimap(d.map);
+    // มินิแมปวาดด้วย canvas 2D ทุกเฟรมหนักสำหรับมือถือ: จำกัดที่ ~15 ครั้ง/วินาที (คอม ~30)
+    const now = performance.now();
+    if (now - this.mmLast >= (document.body.classList.contains('touch') ? 66 : 33)) { this.mmLast = now; this.drawMinimap(d.map); }
   }
+  private mmLast = -1e9;
 
   private drawMinimap(d: MapDynamic) {
     const c = this.mapCanvas.getContext('2d')!;

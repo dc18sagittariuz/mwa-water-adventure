@@ -973,3 +973,6 @@ body.touch .icon-btn .key { display: none; }
 .cine-sub { position: absolute; left: 50%; bottom: calc(18px + var(--safe-b, 0px)); transform: translateX(-50%); width: min(880px, 88vw); text-align: center; color: #fff; font-size: 19px; line-height: 1.5; padding: 8px 16px; border-radius: 14px; background: rgba(8, 30, 66, 0.62); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); pointer-events: none; }
 .cine-skip { position: absolute; top: calc(14px + var(--safe-t, 0px)); right: calc(14px + var(--safe-r, 0px)); opacity: .9; }
 @media (max-height: 500px) { .cine-sub { font-size: 14px; bottom: 8px; padding: 5px 12px; } }
+
+/* ตัวนับ FPS (ตั้งค่า > แสดง FPS) */
+.fps-meter { position: fixed; left: 50%; top: calc(4px + var(--safe-t, 0px)); transform: translateX(-50%); z-index: 70; background: rgba(11,31,58,.7); color: #fff; font: 700 12px/1.2 system-ui, sans-serif; padding: 3px 8px; border-radius: 8px; pointer-events: none; }
