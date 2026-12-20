@@ -15,7 +15,9 @@ type Kind = 'tree' | 'bush' | 'still';
 const MIX: Record<0 | 1 | 2, [string, number][]> = {
   0: [['pine', 0.6], ['palm', 1]],
   1: [['round_tree', 0.22], ['green_tree', 0.44], ['big_rain_tree', 0.58], ['pink_trumpet', 0.7], ['palm', 0.84], ['flame_tree', 0.9], ['willow', 0.96], ['sapling', 1]],
-  2: [['bush_round', 0.3], ['bush_leafy', 0.58], ['flower_bush', 0.83], ['stump', 0.91], ['fallen_log', 0.96], ['sapling', 1]],
+  // พุ่มไม้ทุกพุ่มใช้โมเดล Meshy "Compact Stylized Forest Bush" ของผู้ใช้ (meshy_compact_bush.glb: ลดรูปทรงเหลือ ~3.9k สามเหลี่ยม
+  // bake สีจาก texture เป็นสีต่อ vertex สูง 1.1 m) แทน bush_round / bush_leafy / flower_bush ของชุด Enchanted Forest เดิม
+  2: [['compact_bush', 0.83], ['stump', 0.91], ['fallen_log', 0.96], ['sapling', 1]],
 };
 /** ป่าบนเขารอบนอก (ไกลจากผู้เล่น): ใช้ไฟล์ LOD ต่ำ meshy_far_* 200–550 สามเหลี่ยม ไม่มีพุ่มไม้ */
 const FAR_MIX: Record<0 | 1 | 2, [string, number][]> = {
@@ -23,7 +25,7 @@ const FAR_MIX: Record<0 | 1 | 2, [string, number][]> = {
   1: [['round_tree', 0.3], ['green_tree', 0.55], ['big_rain_tree', 0.68], ['pink_trumpet', 0.78], ['palm', 0.9], ['flame_tree', 1]],
   2: [['green_tree', 1]],
 };
-const KIND: Record<string, Kind> = { stump: 'still', fallen_log: 'still', bush_round: 'bush', bush_leafy: 'bush', flower_bush: 'bush' };
+const KIND: Record<string, Kind> = { stump: 'still', fallen_log: 'still', compact_bush: 'bush', bush_round: 'bush', bush_leafy: 'bush', flower_bush: 'bush' };
 
 const hash = (x: number, z: number) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 

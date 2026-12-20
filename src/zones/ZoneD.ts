@@ -18,7 +18,7 @@ import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '..
 import { wqTable } from './ZoneA';
 import { placeInstances, type Placement } from '../assets/GLBAssets';
 import type { ZoneContext, MinigameId } from './ZoneContext';
-import { placeModels } from '../world/MeshyModels';
+import { placeModels, modelDims, type ModelPlacement } from '../world/MeshyModels';
 
 const WALL_H = 3.4;
 const WALL_T = 0.3;
@@ -369,7 +369,16 @@ export function buildZoneD(ctx: ZoneContext) {
 
   /* ---------- ประตูทางเข้า Zone D และตกแต่งลาน ---------- */
   signs.push(createSign(sb, 'Zone D: ศูนย์ห้องปฏิบัติการ', 'Water Quality Laboratory', ZONE_D_FENCE_X + 6, h(ZONE_D_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#00838f', w: 3.8 }));
-  for (const x of [252, 262, 286, 296]) { sb.rbox(1.6, 0.5, 1.0, '#b0bec5', x, 0, 29.0, 0, 0.12); sb.sphere(0.55, '#66bb6a', x - 0.3, 0.75, 29.0, 1, 0.75, 1); sb.sphere(0.45, '#81c784', x + 0.35, 0.7, 29.0, 1, 0.8, 1); col.addBox(x - 0.8, -1, 28.5, x + 0.8, 0.9, 29.5); }
+  // กระถางยาวหน้าอาคาร: พุ่มไม้ Meshy (Compact Stylized Forest Bush) 2 พุ่มต่อกระถาง ถ้าโหลดไม่ได้ใช้พุ่มทรงกลมเดิม
+  const potBushes: ModelPlacement[] = [], potL = new StaticBuilder();
+  for (const x of [252, 262, 286, 296]) {
+    sb.rbox(1.6, 0.5, 1.0, '#b0bec5', x, 0, 29.0, 0, 0.12);
+    sb.box(1.42, 0.02, 0.82, '#6d4c41', x, 0.47, 29.0);
+    potL.sphere(0.55, '#66bb6a', x - 0.3, 0.75, 29.0, 1, 0.75, 1); potL.sphere(0.45, '#81c784', x + 0.35, 0.7, 29.0, 1, 0.8, 1);
+    potBushes.push({ x: x - 0.36, y: 0.44, z: 29.0, ry: x * 0.9, s: 0.86 }, { x: x + 0.38, y: 0.44, z: 29.02, ry: x * 1.7 + 2, s: 0.76 });
+    col.addBox(x - 0.8, -1, 28.5, x + 0.8, 0.9, 29.5);
+  }
+  void placeModels(env, 'round_bush', potBushes, { name: 'zoneD_planter_bushes' }).then((m) => { if (!m) { const mesh = potL.build('zoneD_planter_bushes_legacy'); if (mesh) env.add(mesh); } });
   parkBenches(scene, col, [{ x: 268, y: 0, z: 29.2 }, { x: 281, y: 0, z: 29.2 }], 'zoneD_benches');
   streetLamps(scene, col, [[246, 22.5], [302, 22.5], [270, 37], [292, 37]], h, 'zoneD_lamps');
   sb.cyl(0.07, 6, '#cfd8dc', B.x0 - 1.8, 0, B.z1 + 1.6, 10);
@@ -382,14 +391,21 @@ export function buildZoneD(ctx: ZoneContext) {
   /* ---------- สวนและลานจอดรถฝั่งใต้ถนน ---------- */
   sb.rbox(16, 0.08, 10, '#cfd8dc', 300, h(300, 46) - 0.04, 46, 0, 0.04); // ลานจอดรถ
   for (let x = 293.5; x < 308; x += 3) sb.box(0.08, 0.01, 4, '#ffffff', x, h(x, 44) + 0.05, 44);
-  // รถตรวจคุณภาพน้ำเคลื่อนที่ (การ์ตูน)
+  // รถตรวจคุณภาพน้ำเคลื่อนที่: โมเดล Meshy รถตู้ Citroën สีขาว ยาว VAN_L m หัวรถหันไปทาง -x (เหมือนรถการ์ตูนเดิม)
+  // ถ้าโหลดไม่ได้ใช้รถการ์ตูนทรงกล่องเดิม
   const vy = h(298, 44);
-  sb.rbox(4.0, 1.5, 1.9, '#fafafa', 298, vy + 0.45, 44, 0, 0.35);
-  sb.rbox(1.4, 1.0, 1.9, '#fafafa', 296.4 - 0.2, vy + 0.45, 44, 0, 0.3);
-  sb.box(4.02, 0.25, 1.92, '#0288d1', 298, vy + 1.0, 44);
-  glass(0.04, 0.6, 1.6, 295.45, vy + 1.05, 44);
-  for (const [dx, dz] of [[-1.3, -0.95], [-1.3, 0.95], [1.3, -0.95], [1.3, 0.95]]) sb.cylR(0.38, 0.3, '#263238', 298 + dx, vy + 0.4, 44 + dz, Math.PI / 2, 0, 0, 16);
-  col.addBox(295.3, -1, 42.9, 300.1, vy + 2, 45.1);
+  const VAN_L = 5.0, [, VAN_H, VAN_D] = modelDims('van', VAN_L);
+  void placeModels(env, 'van', [{ x: 297.8, y: vy, z: 44, ry: 0, s: VAN_L }], { name: 'zoneD_van' }).then((m) => {
+    if (m) return;
+    const vl = new StaticBuilder();
+    vl.rbox(4.0, 1.5, 1.9, '#fafafa', 298, vy + 0.45, 44, 0, 0.35);
+    vl.rbox(1.4, 1.0, 1.9, '#fafafa', 296.4 - 0.2, vy + 0.45, 44, 0, 0.3);
+    vl.box(4.02, 0.25, 1.92, '#0288d1', 298, vy + 1.0, 44);
+    for (const [dx, dz] of [[-1.3, -0.95], [-1.3, 0.95], [1.3, -0.95], [1.3, 0.95]]) vl.cylR(0.38, 0.3, '#263238', 298 + dx, vy + 0.4, 44 + dz, Math.PI / 2, 0, 0, 16);
+    const mesh = vl.build('zoneD_van_legacy');
+    if (mesh) env.add(mesh);
+  });
+  col.addBox(297.8 - VAN_L / 2 + 0.1, -1, 44 - VAN_D / 2 + 0.05, 297.8 + VAN_L / 2 - 0.1, vy + VAN_H, 44 + VAN_D / 2 - 0.05);
   // บ่อน้ำในสวน
   const pondY = h(268, 52) - 0.25;
   sb.rbox(9.4, 0.4, 6.4, '#b0bec5', 268, pondY - 0.2, 52, 0, 0.3);

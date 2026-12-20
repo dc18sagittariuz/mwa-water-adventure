@@ -38,6 +38,7 @@ export function decorateRoadside(ctx: ZoneContext, sb: StaticBuilder, x0: number
   const rng = mulberry32(seed);
   const bushes: TreeSpot[] = [];
   const binSets: { x: number; y: number; z: number; ry: number }[] = [];
+  const potBushes: ModelPlacement[] = [], potL = new StaticBuilder();
   const h = terrainHeight;
   // ขอบถนนสีขาวเทา (เตี้ย ไม่ขวางทาง)
   for (let i = 0; i < ROAD_PATH.length - 1; i++) {
@@ -77,12 +78,18 @@ export function decorateRoadside(ctx: ZoneContext, sb: StaticBuilder, x0: number
       const y = h(x, z);
       const kind = Math.floor(dist / 14) % 3;
       if (kind === 0) binSets.push({ x, y, z, ry: Math.atan2(nx * s, nz * s) + Math.PI });
-      else planter(sb, x, y, z, rng);
+      else planter(sb, potL, potBushes, x, y, z, rng);
       ctx.col.addCyl(x, z, kind === 0 ? 0.75 : 0.6, y - 1, y + 1.1);
     }
   }
   if (bushes.length) ctx.scene.add(meshyForest(bushes));
   if (binSets.length) placeBins(ctx.scene, binSets);
+  if (potBushes.length) {
+    const g = new THREE.Group();
+    g.name = 'roadside_planter_bushes';
+    ctx.scene.add(g);
+    void placeModels(g, 'round_bush', potBushes).then((m) => { if (m) return; const mesh = potL.build('roadside_planter_bushes_legacy'); if (mesh) g.add(mesh); });
+  }
 }
 
 /** ถังขยะรีไซเคิล (โมเดล Meshy) ชุดละ 3 ใบเรียงแถว หันหน้าเข้าทางเดิน ถ้าโหลดไม่ได้ใช้ถัง 3 สีแบบเดิม */
@@ -116,15 +123,17 @@ function recyclingBins(sb: StaticBuilder, x: number, y: number, z: number, ry: n
   });
 }
 
-/** กระถางต้นไม้กลมมีดอกไม้ */
-function planter(sb: StaticBuilder, x: number, y: number, z: number, rng: () => number) {
+/** กระถางต้นไม้กลม + พุ่มไม้ Meshy (Compact Stylized Forest Bush) ถ้าโหลดไม่ได้ใช้พุ่มทรงกลมมีดอกไม้เดิม (legacy) */
+function planter(sb: StaticBuilder, legacy: StaticBuilder, bushes: ModelPlacement[], x: number, y: number, z: number, rng: () => number) {
   sb.cylR(0.55, 0.55, '#c9b8a2', x, y + 0.27, z, 0, 0, 0, 16);
   sb.cylR(0.6, 0.1, '#b5a48e', x, y + 0.55, z, 0, 0, 0, 16);
-  sb.sphere(0.5, '#4f9e45', x, y + 0.72, z, 1, 0.6, 1);
+  sb.cylR(0.5, 0.02, '#6d4c41', x, y + 0.6, z, 0, 0, 0, 16);
+  bushes.push({ x, y: y + 0.56, z, ry: x * 1.3 + z, s: 1.05 });
+  legacy.sphere(0.5, '#4f9e45', x, y + 0.72, z, 1, 0.6, 1);
   const pal = ['#ff80ab', '#ffeb3b', '#ffffff', '#ff8a65', '#b388ff'];
   for (let i = 0; i < 7; i++) {
     const a = rng() * Math.PI * 2, r = rng() * 0.38;
-    sb.sphere(0.08, pal[i % pal.length], x + Math.cos(a) * r, y + 0.9 + rng() * 0.08, z + Math.sin(a) * r);
+    legacy.sphere(0.08, pal[i % pal.length], x + Math.cos(a) * r, y + 0.9 + rng() * 0.08, z + Math.sin(a) * r);
   }
 }
 

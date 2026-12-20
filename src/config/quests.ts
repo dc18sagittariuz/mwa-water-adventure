@@ -27,6 +27,8 @@ export interface ObjectiveDef {
    * (เช่น อ่านหัวข้อบนป้ายแผนที่ครบก่อนรับภารกิจ) เมื่อรับภารกิจหรือโหลดเกมจะนับให้ทันที
    */
   credit?: (state: GameState) => number;
+  /** จุดที่ i ทำแล้วหรือยัง (ข้อมูลในเซฟที่ไม่ใช่ธง) จุดที่ทำแล้วจะหายจากแผนที่และมินิแมปทันที ไม่ต้องรอทำครบทุกจุด */
+  markerDone?: (state: GameState, i: number) => boolean;
 }
 
 export interface QuestRewards {
