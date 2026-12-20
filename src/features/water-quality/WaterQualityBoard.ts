@@ -5,7 +5,7 @@ import { THAI_FONT } from '../../world/Props';
 import { terrainHeight } from '../../world/Terrain';
 import type { ZoneContext } from '../../zones/ZoneContext';
 import { BOARD_CONFIG as B } from './WaterQualityConfig';
-import { WaterQualityMap } from './WaterQualityMap';
+import { WaterQualityMap, onVillageArt } from './WaterQualityMap';
 import type { WaterQualityService } from './WaterQualityService';
 
 /**
@@ -139,6 +139,7 @@ export function buildWaterQualityBoard(ctx: ZoneContext, service: WaterQualitySe
   service.onChange((st) => { if (st.mode === 'simulation') redraw(); });
   void service.load('simulation');
   document.fonts?.ready.then(redraw).catch(() => undefined);
+  onVillageArt(redraw);
 
   /* ---------- ป้ายชื่อ "แผนที่คุณภาพน้ำ" (ตัวอักษรจริง ทับตัวอักษรที่ Meshy สร้างไว้ในภาพ) ---------- */
   const P = B.plaque;

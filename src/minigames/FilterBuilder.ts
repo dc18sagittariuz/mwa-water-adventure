@@ -1,19 +1,24 @@
 import { openModal } from '../ui/Modal';
 import { el, button } from '../ui/dom';
 import { feedbackBox, quiz, type Sfx } from './common';
+import { assetUrl } from '../assets/GLBAssets';
+import { filterCutawayFigure } from '../ui/filterCutaway';
 
 /**
  * Quest 07: ประกอบถังกรอง
  * ลาก (หรือแตะเลือกแล้วแตะช่อง) วัสดุกรองลงช่อง 3 ชั้น จากบนลงล่าง
  */
-interface Mat { id: string; name: string; desc: string; color: string; pattern: string }
+/** tex = เนื้อวัสดุตัดจากภาพตัดขวางสีน้ำ (filter_cutaway.webp) ใช้เป็นพื้นหลังแบบปูซ้ำ */
+interface Mat { id: string; name: string; desc: string; color: string; pattern: string; tex?: string }
 const MATS: Mat[] = [
-  { id: 'sand', name: 'ทรายกรอง', desc: 'เม็ดเล็ก ค่อนข้างหนัก', color: '#e6c98f', pattern: 'radial-gradient(#c9a86a 1px, transparent 1.5px) 0 0/6px 6px' },
+  { id: 'sand', name: 'ทรายกรอง', desc: 'เม็ดเล็ก ค่อนข้างหนัก', color: '#e6c98f', pattern: 'radial-gradient(#c9a86a 1px, transparent 1.5px) 0 0/6px 6px', tex: 'filter_sand' },
   { id: 'clay', name: 'ดินเหนียว', desc: 'เนื้อละเอียดมาก เหนียว', color: '#a1887f', pattern: 'none' },
-  { id: 'anthracite', name: 'แอนทราไซต์', desc: 'เม็ดใหญ่ แต่น้ำหนักเบา', color: '#37474f', pattern: 'radial-gradient(#607d8b 2px, transparent 2.5px) 0 0/12px 12px' },
-  { id: 'gravel', name: 'กรวดรองรับ', desc: 'เม็ดใหญ่มาก หนัก', color: '#9e9e9e', pattern: 'radial-gradient(#757575 4px, transparent 4.5px) 0 0/16px 16px' },
+  { id: 'anthracite', name: 'แอนทราไซต์', desc: 'เม็ดใหญ่ แต่น้ำหนักเบา', color: '#37474f', pattern: 'radial-gradient(#607d8b 2px, transparent 2.5px) 0 0/12px 12px', tex: 'filter_anthracite' },
+  { id: 'gravel', name: 'กรวดรองรับ', desc: 'เม็ดใหญ่มาก หนัก', color: '#9e9e9e', pattern: 'radial-gradient(#757575 4px, transparent 4.5px) 0 0/16px 16px', tex: 'filter_gravel' },
 ];
 const ANSWER = ['anthracite', 'sand', 'gravel'];
+/** พื้นหลังของวัสดุ: ภาพเนื้อวัสดุสีน้ำ (ถ้ามี) ทับสีพื้น */
+const matBg = (m: Mat) => (m.tex ? `url("${assetUrl(`assets/ui/minigames/${m.tex}.webp`)}") center/auto 100% repeat-x, ` : m.pattern === 'none' ? '' : `${m.pattern}, `) + m.color;
 const SLOT_NAMES = ['ชั้นบน', 'ชั้นกลาง', 'ชั้นล่าง'];
 
 export function openFilterBuilder(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
@@ -50,7 +55,7 @@ export function openFilterBuilder(onComplete: () => void, onHint: (t: string) =>
   const chips = MATS.map((m) => {
     const c = el('div', 'filter-chip');
     c.dataset.mat = m.id;
-    c.innerHTML = `<span class="sw" style="background:${m.pattern === 'none' ? '' : m.pattern + ','}${m.color}"></span><b>${m.name}</b><small>${m.desc}</small>`;
+    c.innerHTML = `<span class="sw" style='background:${matBg(m)}'></span><b>${m.name}</b><small>${m.desc}</small>`;
     palette.appendChild(c);
     // ลากด้วย pointer (รองรับเมาส์และนิ้ว) หรือแตะเพื่อเลือก
     c.addEventListener('pointerdown', (e) => startDrag(e, m, c));
@@ -65,7 +70,7 @@ export function openFilterBuilder(onComplete: () => void, onHint: (t: string) =>
     const move = (ev: PointerEvent) => {
       if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) {
         ghost = el('div', 'filter-ghost', m.name);
-        ghost.style.background = m.color;
+        ghost.style.background = matBg(m);
         document.body.appendChild(ghost);
       }
       if (ghost) { ghost.style.left = `${ev.clientX}px`; ghost.style.top = `${ev.clientY}px`; highlight(ev.clientX, ev.clientY); }
@@ -125,9 +130,9 @@ export function openFilterBuilder(onComplete: () => void, onHint: (t: string) =>
   function render() {
     slotEls.forEach((s, i) => {
       const m = MATS.find((x) => x.id === slots[i]);
-      s.style.background = m ? `${m.pattern === 'none' ? '' : m.pattern + ','}${m.color}` : '';
+      s.style.background = m ? matBg(m) : '';
       s.classList.toggle('filled', !!m);
-      s.innerHTML = `<small>${SLOT_NAMES[i]}</small>${m ? `<b style="color:${m.id === 'anthracite' ? '#fff' : '#263238'}">${m.name}</b>` : '<span>วางวัสดุที่นี่</span>'}`;
+      s.innerHTML = `<small>${SLOT_NAMES[i]}</small>${m ? `<b class="fs-name">${m.name}</b>` : '<span>วางวัสดุที่นี่</span>'}`;
     });
     renderChips();
     testBtn.disabled = !slots.every(Boolean) || built;
@@ -156,6 +161,7 @@ export function openFilterBuilder(onComplete: () => void, onHint: (t: string) =>
     setTimeout(() => {
       sfx('success');
       say('🎉 <b>ถังกรองทำงานได้!</b> ความขุ่นลดจากประมาณ 4.5 NTU เหลือประมาณ 0.4 NTU (ข้อมูลจำลอง) ตอบคำถามสุดท้ายเพื่อจบภารกิจ');
+      quizArea.insertAdjacentHTML('beforebegin', filterCutawayFigure('ถังกรองจริงเรียงชั้นแบบเดียวกับที่ประกอบ: น้ำไหลจากบนลงล่าง (ภาพประกอบ)'));
       quiz(quizArea, {
         text: 'ใช้งานไปหลายวัน น้ำไหลผ่านถังกรองช้าลงมากเพราะสิ่งสกปรกสะสม ควรทำอย่างไร?',
         options: ['เปิดน้ำจากด้านบนให้แรงขึ้น', 'ล้างย้อน (Backwash) ดันน้ำสะอาดขึ้นจากด้านล่าง', 'เติมสารสร้างตะกอนลงในถังกรอง'],
