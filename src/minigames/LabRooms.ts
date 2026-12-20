@@ -33,7 +33,7 @@ function readingTable(ids: LabParamId[], filled: Set<string>) {
     }).join('');
     return `<tr><th>${c.name}${c.unit ? ` <small>(${c.unit})</small>` : ''}</th>${cells}<td class="crit">${c.label}</td></tr>`;
   }).join('');
-  return `<table class="lab-table"><thead><tr><th>ค่าที่ตรวจ</th>${S.map((s) => `<th>ขวด ${s.code}</th>`).join('')}<th>เกณฑ์ตัวอย่าง</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="lab-table"><thead><tr><th>ค่าที่ตรวจ</th>${S.map((s) => `<th>ขวด ${s.code}</th>`).join('')}<th>เกณฑ์ กปน.</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function samplesLegend() {

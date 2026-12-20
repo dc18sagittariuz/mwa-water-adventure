@@ -1,4 +1,4 @@
-import { LAB_CRITERIA } from '../../config/labCriteria';
+import { CRITERIA_SOURCE, LAB_CRITERIA } from '../../config/labCriteria';
 import type { Assessment, DataMode, ParameterId, WaterQualityResult } from './WaterQualityTypes';
 import REAL_CRITERIA_FILE from './data/real-criteria.json';
 import { isParameterId } from './WaterQualityParameters';
@@ -40,10 +40,10 @@ const LAB_TO_PARAM: Record<string, ParameterId> = {
 };
 
 /**
- * เกณฑ์ตัวอย่างในเกม: ใช้ค่าเดียวกับห้องปฏิบัติการ Zone D (src/config/labCriteria.ts)
- * เป็นเกณฑ์จำลองเพื่อการเรียนรู้ ไม่ใช่มาตรฐานที่ได้รับการรับรอง ใช้กับข้อมูลจำลองเท่านั้น
+ * เกณฑ์สำหรับข้อมูลจำลองในเกม: ใช้ค่าเดียวกับห้องปฏิบัติการ Zone D (src/config/labCriteria.ts = เกณฑ์ กปน. 2565)
+ * พารามิเตอร์ที่ไม่มีเกณฑ์กำหนด (เช่น การนำไฟฟ้า) จะไม่มีเกณฑ์ → ผลเป็น "ยังไม่ได้ประเมิน"
  */
-export const SIMULATION_CRITERIA: ParameterCriteria[] = LAB_CRITERIA.map((c) => {
+export const SIMULATION_CRITERIA: ParameterCriteria[] = LAB_CRITERIA.filter((c) => c.room === 'micro' || c.min !== undefined || c.max !== undefined).map((c) => {
   const parameterId = LAB_TO_PARAM[c.id];
   const rule: CriteriaRule = c.room === 'micro' ? { kind: 'not_detected' }
     : c.min !== undefined && c.max !== undefined ? { kind: 'range', min: c.min, max: c.max }
@@ -51,7 +51,7 @@ export const SIMULATION_CRITERIA: ParameterCriteria[] = LAB_CRITERIA.map((c) => 
   return {
     criteriaId: `GAME_TAP_${parameterId.toUpperCase()}`, parameterId, sampleTypes: ['tap_water', 'distribution', 'treated_water'] as SampleType[],
     treatmentStage: 'after_treatment', rule, unit: c.unit, label: c.label,
-    reference: 'เกณฑ์ตัวอย่างในเกม (จำลองเพื่อการเรียนรู้ ไม่ใช่มาตรฐานทางการ)',
+    reference: CRITERIA_SOURCE,
     criteriaVersion: 'game-example-1', effectiveDate: null, verified: false, appliesTo: ['simulation'] as DataMode[],
   };
 });

@@ -99,7 +99,10 @@ export function openWaterQualityMapUI(o: MapUIOptions): ModalHandle {
   // จอเล็ก: เริ่มแบบพับไว้ ไม่ให้บังแผนที่
   if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) { legend.classList.add('collapsed'); legend.querySelector('button')!.setAttribute('aria-expanded', 'false'); }
   legend.querySelector('button')!.addEventListener('click', (e) => { e.stopPropagation(); const c = legend.classList.toggle('collapsed'); (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(!c)); });
-  mapPane.append(canvas, msg, zoom, legend);
+  // เครดิตแผนที่ฐาน (เงื่อนไขของ OpenStreetMap: ต้องเห็นได้ชัดเมื่อแสดงแผนที่)
+  const attrib = el('div', 'wq-attrib', '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors');
+  attrib.addEventListener('pointerdown', (e) => e.stopPropagation());
+  mapPane.append(canvas, msg, zoom, legend, attrib);
 
   const panel = el('aside', 'wq-panel');
   const grip = el('button', 'wq-grip', '<span></span>รายละเอียด');
@@ -115,7 +118,10 @@ export function openWaterQualityMapUI(o: MapUIOptions): ModalHandle {
   if (window.innerWidth < 760) panel.classList.add('collapsed');
 
   /* ---------- สถานะ ---------- */
-  const map = new WaterQualityMap(canvas, { cluster: true });
+  const map = new WaterQualityMap(canvas, { cluster: true, basemap: true });
+  let tileRaf = 0;
+  map.onBasemap = () => { if (!tileRaf) tileRaf = requestAnimationFrame(() => { tileRaf = 0; map.draw(); }); };
+  cleanups.push(() => { map.onBasemap = null; cancelAnimationFrame(tileRaf); });
   let mode: DataMode = 'simulation';
   let pid: ParameterId = 'free_residual_chlorine';
   let day: string | 'latest' = 'latest';

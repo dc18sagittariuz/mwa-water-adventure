@@ -60,6 +60,10 @@
 .wq-topic > div { padding: 0 10px 8px; }
 .wq-refresh.hidden { display: none; }
 .wq-modal.real .wq-map { background: #e8eef1; }
+.wq-attrib { display: none; position: absolute; right: 0; bottom: 0; z-index: 2; background: rgba(255,255,255,.85); color: #333; font: 11px/1.4 sans-serif; padding: 1px 6px; border-top-left-radius: 6px; }
+.wq-attrib a { color: #0b57a4; }
+.wq-modal.real .wq-attrib { display: block; }
+.wq-modal.real .wq-zoom { bottom: 26px; }
 /* มือถือแนวตั้ง: แผงรายละเอียดเป็น Bottom Sheet */
 @media (max-width: 760px) {
   .wq-modal .modal-head h2 { font-size: 16px; }
@@ -74,6 +78,8 @@
   .wq-grip { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; background: transparent; border: 0; color: #6d5a43; font-weight: 700; font-size: 13px; padding: 0 0 6px; }
   .wq-grip span { width: 46px; height: 5px; border-radius: 3px; background: #c9a86b; }
   .wq-legend { bottom: 62px; }
+  .wq-attrib { bottom: 52px; }
+  .wq-modal.real .wq-zoom { bottom: 80px; }
   .wq-zoom { bottom: 62px; }
 }
 /* มือถือแนวนอน (จอเตี้ย): แผงด้านขวาแบบพับได้ */

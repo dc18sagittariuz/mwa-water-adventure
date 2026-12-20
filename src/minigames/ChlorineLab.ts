@@ -25,7 +25,7 @@ export function openChlorineLab(onComplete: () => void, onHint: (t: string) => v
   let raf = 0;
 
   const modal = openModal('🛡️ Germ Defender: แผงควบคุมการเติมคลอรีน (จำลอง)', { wide: true, onClose: () => cancelAnimationFrame(raf) });
-  modal.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> ปรับ <b>ปริมาณคลอรีน</b> และ <b>เวลาสัมผัส</b> ให้ (1) เชื้อโรคหมดฤทธิ์อย่างน้อย 99% และ (2) <b>คลอรีนอิสระคงเหลือ</b> ที่ทางออกอยู่ในแถบสีเขียว ${C.residualMin}–${C.residualMax} mg/L ทำให้ผ่าน 2 สถานการณ์<br><span class="sim-tag">⚠️ สูตรและช่วงเป้าหมายเป็นค่าจำลองในเกม ไม่ใช่เกณฑ์หรือค่าควบคุมการผลิตจริง</span>`));
+  modal.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> ปรับ <b>ปริมาณคลอรีน</b> และ <b>เวลาสัมผัส</b> ให้ (1) เชื้อโรคหมดฤทธิ์อย่างน้อย 99% และ (2) <b>คลอรีนอิสระคงเหลือ</b> ที่ทางออกอยู่ในแถบสีเขียว ${C.residualMin}–${C.residualMax} mg/L ทำให้ผ่าน 2 สถานการณ์<br><span class="sim-tag">⚠️ ช่วงเป้าหมายตามเกณฑ์น้ำประปา กปน. 2565 ส่วนสูตรการฆ่าเชื้อเป็นแบบจำลองในเกม ไม่ใช่ค่าควบคุมการผลิตจริง</span>`));
   const scen = el('div', 'cl-scen');
   modal.body.appendChild(scen);
   const box = el('div', 'cl-box');
@@ -84,10 +84,10 @@ export function openChlorineLab(onComplete: () => void, onHint: (t: string) => v
   raf = requestAnimationFrame(loop);
 
   function meterHtml(residual: number, kill: number | null) {
-    const max = 2;
+    const max = Math.max(2, C.residualMax * 1.5);
     const pos = Math.min(100, (residual / max) * 100);
     const g0 = (C.residualMin / max) * 100, g1 = (C.residualMax / max) * 100;
-    return `<div class="cl-bar"><div class="cl-green" style="left:${g0}%;width:${g1 - g0}%"></div><div class="cl-needle" style="left:${pos}%"></div></div><div class="cl-scale"><span>0</span><span>คลอรีนอิสระคงเหลือที่ทางออก: <b>${residual.toFixed(2)} mg/L</b></span><span>2</span></div>${kill === null ? '' : `<div>เชื้อหมดฤทธิ์: <b>${kill >= 99.95 ? '>99.9' : kill.toFixed(1)}%</b></div>`}`;
+    return `<div class="cl-bar"><div class="cl-green" style="left:${g0}%;width:${g1 - g0}%"></div><div class="cl-needle" style="left:${pos}%"></div></div><div class="cl-scale"><span>0</span><span>คลอรีนอิสระคงเหลือที่ทางออก: <b>${residual.toFixed(2)} mg/L</b></span><span>${max}</span></div>${kill === null ? '' : `<div>เชื้อหมดฤทธิ์: <b>${kill >= 99.95 ? '>99.9' : kill.toFixed(1)}%</b></div>`}`;
   }
   function preview() {
     if (running) return;

@@ -81,12 +81,13 @@ describe('criteria', () => {
     expect(assess(res({ value: 0.5, unit: 'FTU' }), max)).toBe('not_assessed');
     expect(assess(res({ value: 0.5 }), null)).toBe('not_assessed');
   });
-  it('real criteria start empty and only verified, complete entries are accepted', () => {
-    expect(findCriteria('real', 'turbidity', 'tap_water')).toBeNull();
+  it('real criteria load from data/real-criteria.json and only verified, complete entries are accepted', () => {
+    expect(findCriteria('real', 'turbidity', 'tap_water')?.criteriaId).toBe('MWA_1110_65_TURBIDITY');
+    expect(findCriteria('real', 'turbidity', 'raw_water')).toBeNull();
     expect(isValidCriteria({ ...max, reference: '' })).toBe(false);
     expect(registerCriteria([{ ...max, criteriaId: 'U', verified: false }, { ...max, criteriaId: 'S', appliesTo: ['simulation'] }])).toBe(0);
     expect(registerCriteria([max, max])).toBe(1);
-    expect(findCriteria('real', 'turbidity', 'tap_water')?.criteriaId).toBe('T');
+    expect(findCriteria('real', 'turbidity', 'tap_water', 'T')?.criteriaId).toBe('T');
     expect(criteriaFor('simulation').every((c) => !c.verified && c.appliesTo.includes('simulation'))).toBe(true);
   });
 });

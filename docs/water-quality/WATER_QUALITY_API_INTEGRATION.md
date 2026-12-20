@@ -1,6 +1,6 @@
 # Real Data Mode: integration guide
 
-Real Data Mode is **off by default**. No official MWA endpoint is configured, and none is invented here. Turn it on only when an authorised agency gives you a public HTTPS data source that is approved for publication.
+Real Data Mode is **on in the GitHub Pages build** using the TWQMS sheet pipeline below. Local `npm run dev` keeps it off unless you set the `VITE_*` variables.
 
 ## Configuration (build-time, `VITE_*`)
 
@@ -57,3 +57,22 @@ npm test      # validator, criteria, provider and cache tests
 ## Criteria for real data
 
 Add verified criteria to `src/features/water-quality/data/real-criteria.json` (the Apps Script exporter produces this file). Entries without `verified: true`, a `reference` and a `criteriaVersion` are ignored. Without verified criteria, real results are displayed as "not assessed".
+
+## Current source: TWQMS sheet (GitHub Pages build)
+
+`.github/workflows/deploy.yml` runs on every push to `main` and every 30 minutes (`7,37 * * * *`; GitHub may delay scheduled runs). Before `vite build` it runs:
+
+```
+node scripts/water-quality/build-real-dataset.mjs public/data/water-quality-real.json
+```
+
+- **Values** come from the `Tap` tab of the Google Sheet `datalog_board_esp32` (gid `1395136671`), which logs MWA TWQMS readings every 15 minutes. It is read as CSV through the public `gviz` endpoint, so the sheet must stay shared as "anyone with the link can view". Override with `WQ_SHEET_ID` / `WQ_SHEET_GID`.
+- **Coordinates, district and province** come from `scripts/water-quality/twq-stations.json`, taken from the public TWQMS API (`/TWQMSServicepublic/api/public/getstations`). Contact names and phone numbers are not copied. Districts for S006 and S033 were corrected by hand because their TWQMS addresses do not match their locations. Re-check this file if the sheet gains new station codes: unknown codes are dropped.
+- Mapped parameters: `Cl2` → free_residual_chlorine (mg/L), `Turb` → turbidity (NTU), `pH` → ph, `Cond` → conductivity (µS/cm). `Salt`, `Temp` and the sheet's `levels` alarm flags are not exported.
+- A row with pH = 0 is treated as a sensor fault and all its values are `invalid`. Conductivity = 0 is `invalid` on its own. Empty cells are left out.
+- The dataset keeps the latest reading per station per day for the last 7 days, so the date filter works.
+- If the fetch fails, the step is `continue-on-error`: the site still deploys, without the file, and the real tab shows "ยังไม่สามารถเรียกดูข้อมูลคุณภาพน้ำจริงได้ในขณะนี้". Players with a cached copy see it marked stale.
+- Points are coloured with the MWA tap water criteria announced 11 Oct 2565 (`data/real-criteria.json`): free chlorine 0.2–2.0 mg/L, turbidity ≤ 1.0 NTU, pH 6.5–8.5 (plus TDS, colour, coliform and E. coli for future data). Conductivity has no criterion there, so it stays "not assessed". The criteria apply to treated, distribution and tap water, which covers every TWQMS station.
+- The real map draws OpenStreetMap tiles (`tile.openstreetmap.org`) under the stations, with the required "© OpenStreetMap contributors" link in the corner. Only visible tiles are loaded and they are cached in memory, per the OSM tile usage policy. For heavy traffic, switch `OSM_TILE_URL` in `WaterQualityMap.ts` to a commercial tile provider.
+
+Test locally: `node scripts/water-quality/build-real-dataset.mjs public/data/water-quality-real.json`, then `VITE_REAL_DATA_ENABLED=true VITE_WATER_QUALITY_DATA_URL=data/water-quality-real.json npm run dev`. The generated file is git-ignored.

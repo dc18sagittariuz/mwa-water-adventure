@@ -246,7 +246,7 @@ function openMapUpdate(ctx: Ctx, redraw: () => void) {
 /** ตารางผลตรวจ 3 จุด (ใช้ใน Passport และหน้าอัปเดตแผนที่) */
 export function resultsTableHtml(s: WaterQualitySave) {
   const params = [...LAB_ROOMS.physical, ...LAB_ROOMS.chemical, ...LAB_ROOMS.micro];
-  const head = `<tr><th>พารามิเตอร์</th>${SCENARIO.locations.map((l) => `<th>${escapeHtml(l.name)}<br><small>${escapeHtml(s.samples[l.locationId]?.sampleId ?? l.code)}</small></th>`).join('')}<th>เกณฑ์ตัวอย่าง</th></tr>`;
+  const head = `<tr><th>พารามิเตอร์</th>${SCENARIO.locations.map((l) => `<th>${escapeHtml(l.name)}<br><small>${escapeHtml(s.samples[l.locationId]?.sampleId ?? l.code)}</small></th>`).join('')}<th>เกณฑ์ กปน.</th></tr>`;
   const rows = params.map((pid) => {
     const p = paramDef(pid)!;
     const c = findCriteria('simulation', pid, SCENARIO.sampleType);
@@ -261,7 +261,7 @@ export function resultsTableHtml(s: WaterQualitySave) {
     return `<td>${{ not_tested: 'ยังไม่ได้ตรวจ', pending: '⏳ รอผล', detected: '⚠️ พบ', not_detected: '✔ ไม่พบ' }[st]}</td>`;
   }).join('')}<td></td></tr>`;
   return `<div style="overflow-x:auto"><table class="wq-table">${head}${rows}${micro}</table></div>
-    <p class="sim-tag">ข้อมูลจำลองเพื่อการเรียนรู้ • เกณฑ์ตัวอย่างในเกม ไม่ใช่มาตรฐานทางการ • ผลประเมินเป็นรายพารามิเตอร์ ไม่สรุปความปลอดภัยของน้ำจากบางค่า</p>`;
+    <p class="sim-tag">ค่าผลตรวจเป็นข้อมูลจำลองเพื่อการเรียนรู้ • เกณฑ์ตามเกณฑ์กำหนดคุณภาพน้ำประปา กปน. (11 ต.ค. 2565) • ผลประเมินเป็นรายพารามิเตอร์ ไม่สรุปความปลอดภัยของน้ำจากบางค่า</p>`;
 }
 
 /* ================================ Zone D ================================ */

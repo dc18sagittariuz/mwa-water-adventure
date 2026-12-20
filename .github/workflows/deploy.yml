@@ -1,9 +1,13 @@
 # Deploy เกมขึ้น GitHub Pages อัตโนมัติเมื่อ push เข้า branch main
+# และทุก 30 นาที เพื่ออัปเดตข้อมูลคุณภาพน้ำจริง (ดู docs/water-quality/WATER_QUALITY_API_INTEGRATION.md)
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  schedule:
+    # GitHub อาจเลื่อนเวลารันตามรอบได้หลายนาทีเมื่อระบบมีคิวมาก
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +29,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # ดึงค่าคุณภาพน้ำล่าสุดจากชีทเป็นไฟล์ในเว็บเดียวกัน ถ้าดึงไม่ได้ เกมยัง deploy ได้ และแท็บข้อมูลจริงจะขึ้นว่าเรียกดูไม่ได้
+      - name: Build real water quality dataset
+        continue-on-error: true
+        run: node scripts/water-quality/build-real-dataset.mjs public/data/water-quality-real.json
       - run: npm run build
+        env:
+          VITE_REAL_DATA_ENABLED: 'true'
+          VITE_WATER_QUALITY_PROVIDER: static-json
+          VITE_WATER_QUALITY_DATA_URL: data/water-quality-real.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

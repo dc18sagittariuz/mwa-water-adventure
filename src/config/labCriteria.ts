@@ -1,11 +1,13 @@
 /**
  * เกณฑ์คุณภาพน้ำและตัวอย่างน้ำสำหรับห้องปฏิบัติการ (Phase 3)
  *
- * ⚠️ ข้อมูลทั้งหมดในไฟล์นี้เป็น "ข้อมูลจำลองเพื่อการเรียนรู้" ยังไม่ใช่มาตรฐานที่ได้รับการรับรอง
- * ผู้ดูแลระบบสามารถแก้ไขตัวเลขเกณฑ์ได้ที่ไฟล์นี้ไฟล์เดียว เกมจะคำนวณผล "ผ่าน/ไม่ผ่าน" ใหม่จากค่าที่แก้ไขเอง
- * ก่อนใช้งานจริงต้องแทนที่ด้วยเกณฑ์จากมาตรฐานคุณภาพน้ำประปาที่ได้รับการรับรองและผ่านการตรวจจากผู้เชี่ยวชาญ
+ * เกณฑ์ (LAB_CRITERIA, POLLUTION_SIM.guide) ใช้ตาม "เกณฑ์กำหนดคุณภาพน้ำประปา การประปานครหลวง ประกาศ ณ วันที่ 11 ตุลาคม 2565"
+ * ส่วนค่าผลตรวจของตัวอย่างน้ำทุกขวดยังเป็น "ข้อมูลจำลองเพื่อการเรียนรู้" ไม่ใช่ผลตรวจจริง
+ * ถ้า กปน. ประกาศเกณฑ์ใหม่ แก้ตัวเลขที่ไฟล์นี้ไฟล์เดียว เกมจะคำนวณผล "ผ่าน/ไม่ผ่าน" ใหม่เอง
+ * (เกณฑ์ชุดเดียวกันสำหรับข้อมูลจริงบนแผนที่อยู่ที่ src/features/water-quality/data/real-criteria.json)
  */
-export const LAB_CRITERIA_IS_SIMULATED = true;
+export const LAB_CRITERIA_IS_SIMULATED = false;
+export const CRITERIA_SOURCE = 'เกณฑ์กำหนดคุณภาพน้ำประปา กปน. (ประกาศ 11 ต.ค. 2565)';
 
 export type LabParamId = 'turbidity' | 'color' | 'ph' | 'conductivity' | 'tds' | 'chlorine' | 'coliform' | 'ecoli';
 export type LabRoom = 'physical' | 'chemical' | 'micro';
@@ -26,13 +28,13 @@ export interface LabCriterion {
   why: string;
 }
 
-/** เกณฑ์ตัวอย่าง (จำลอง) — แก้ไขค่า min/max และ label ได้ */
+/** เกณฑ์ กปน. 2565 — ไม่มี min/max = ไม่มีเกณฑ์กำหนด (ตรวจเพื่อเฝ้าระวังเท่านั้น ไม่ตัดสินผ่าน/ไม่ผ่าน) */
 export const LAB_CRITERIA: LabCriterion[] = [
   { id: 'turbidity', name: 'ความขุ่น', short: 'ขุ่น', unit: 'NTU', room: 'physical', max: 1, label: 'ไม่เกิน 1 NTU', why: 'น้ำขุ่นอาจมีอนุภาคที่ช่วยให้เชื้อโรคหลบจากคลอรีนได้' },
   { id: 'color', name: 'สี', short: 'สี', unit: 'Pt-Co', room: 'physical', max: 15, label: 'ไม่เกิน 15 หน่วย Pt-Co', why: 'สีบอกถึงสารอินทรีย์หรือสนิมเหล็กที่ละลายในน้ำ ทำให้ผู้ใช้ไม่มั่นใจ' },
   { id: 'ph', name: 'ความเป็นกรด-ด่าง (pH)', short: 'pH', unit: '', room: 'chemical', min: 6.5, max: 8.5, label: '6.5 – 8.5', why: 'น้ำที่เป็นกรดมากจะกัดกร่อนท่อ น้ำที่เป็นด่างมากทำให้คลอรีนฆ่าเชื้อได้ไม่ดี' },
-  { id: 'conductivity', name: 'การนำไฟฟ้า (Conductivity)', short: 'EC', unit: 'µS/cm', room: 'chemical', max: 1500, label: 'ไม่เกิน 1,500 µS/cm', why: 'ช่วยเฝ้าระวังเกลือแร่และน้ำเค็มรุกล้ำ' },
-  { id: 'tds', name: 'ของแข็งละลายน้ำ (TDS)', short: 'TDS', unit: 'mg/L', room: 'chemical', max: 500, label: 'ไม่เกิน 500 mg/L', why: 'สารละลายที่มองไม่เห็น การกรองทั่วไปลดค่านี้ได้น้อย' },
+  { id: 'conductivity', name: 'การนำไฟฟ้า (Conductivity)', short: 'EC', unit: 'µS/cm', room: 'chemical', label: 'ไม่มีเกณฑ์กำหนด (ใช้เฝ้าระวัง)', why: 'ช่วยเฝ้าระวังเกลือแร่และน้ำเค็มรุกล้ำ (เกณฑ์ กปน. ไม่ได้กำหนดค่านี้ไว้)' },
+  { id: 'tds', name: 'ของแข็งละลายน้ำ (TDS)', short: 'TDS', unit: 'mg/L', room: 'chemical', max: 1000, label: 'ไม่เกิน 1,000 mg/L', why: 'สารละลายที่มองไม่เห็น การกรองทั่วไปลดค่านี้ได้น้อย' },
   { id: 'chlorine', name: 'คลอรีนอิสระคงเหลือ', short: 'คลอรีน', unit: 'mg/L', room: 'chemical', min: 0.2, max: 2, label: '0.2 – 2.0 mg/L', why: 'ต้องเหลือคลอรีนไว้ป้องกันเชื้อโรคระหว่างน้ำเดินทางในท่อ' },
   { id: 'coliform', name: 'โคลิฟอร์มแบคทีเรียทั้งหมด (Total Coliform)', short: 'โคลิฟอร์ม', unit: 'CFU/100 mL', room: 'micro', max: 0, label: 'ต้องไม่พบใน 100 mL', why: 'ถ้าพบแปลว่าการฆ่าเชื้อหรือระบบอาจมีปัญหา' },
   { id: 'ecoli', name: 'อี. โคไล (E. coli)', short: 'E. coli', unit: 'CFU/100 mL', room: 'micro', max: 0, label: 'ต้องไม่พบใน 100 mL', why: 'บ่งบอกการปนเปื้อนจากสิ่งขับถ่าย เป็นสัญญาณอันตราย' },
@@ -113,14 +115,14 @@ export const TAP_SIM = {
 };
 
 /**
- * ภารกิจย่อย Pollution Detective: ผลตรวจสารปนเปื้อนจากจุดเฝ้าระวัง (จำลองเพื่อการเรียนรู้เท่านั้น)
- * ค่า guide เป็นเกณฑ์ตัวอย่างในเกม ไม่ใช่มาตรฐานทางกฎหมาย
+ * ภารกิจย่อย Pollution Detective: ผลตรวจสารปนเปื้อนจากจุดเฝ้าระวัง (ค่าผลตรวจจำลองเพื่อการเรียนรู้)
+ * ค่า guide = เกณฑ์น้ำประปา กปน. 2565 (สารหนู/ตะกั่ว 0.01, ปรอทอนินทรีย์ 0.006 mg/L)
  */
 export const POLLUTION_SIM = {
   simulated: true,
   results: [
     { id: 'arsenic', name: 'สารหนู (Arsenic)', value: 0.018, guide: 0.01, unit: 'mg/L' },
     { id: 'lead', name: 'ตะกั่ว (Lead)', value: 0.004, guide: 0.01, unit: 'mg/L' },
-    { id: 'mercury', name: 'ปรอท (Mercury)', value: 0.0002, guide: 0.001, unit: 'mg/L' },
+    { id: 'mercury', name: 'ปรอท (Mercury)', value: 0.0002, guide: 0.006, unit: 'mg/L' },
   ],
 };
