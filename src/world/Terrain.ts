@@ -229,7 +229,7 @@ function applyGrassTexture(m: THREE.MeshStandardMaterial) {
           vec3 gm = vec3(${GRASS_MEAN.map((v) => v.toFixed(4)).join(', ')});
           float lum = dot(gt, vec3(0.3, 0.6, 0.1)) / dot(gm, vec3(0.3, 0.6, 0.1));
           vec3 detail = mix(vec3(lum), gt / gm, 0.25);
-          detail = 1.0 + (detail - 1.0) * 1.1; // ลายพู่กันของหญ้าวาดมือ (ภาพมีคอนทราสต์ในตัวแล้ว)
+          detail = 1.0 + (detail - 1.0) * 1.3; // ลายพู่กันของหญ้าวาดมือ (ภาพมีคอนทราสต์ในตัวแล้ว)
           vec3 tinted = diffuseColor.rgb * clamp(detail, 0.45, 1.8);
           // ดึงสีเขียวของโมเดลเข้ามาบางส่วน
           tinted = mix(tinted, gt * ${GRASS_BOOST.toFixed(3)}, 0.06);
@@ -272,7 +272,7 @@ export function buildTerrainMesh(segFactor: number): THREE.Mesh {
   const pos = g.getAttribute('position');
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const grassLight = new THREE.Color('#9cc47a'), grassMid = new THREE.Color('#84b56a'), grassDeep = new THREE.Color('#5d8d58'), grassWarm = new THREE.Color('#b6c27c');
+  const grassLight = new THREE.Color('#a8cf78'), grassMid = new THREE.Color('#94c26c'), grassDeep = new THREE.Color('#6c9c5e'), grassWarm = new THREE.Color('#c0d088');
   const sand = new THREE.Color('#eadbb6'), dirt = new THREE.Color('#c8ae84'), lawn = new THREE.Color('#8fbf70');
   const rock = new THREE.Color('#9c9d90'), rockDark = new THREE.Color('#7d8479'), mud = new THREE.Color('#9a8466'), slope = new THREE.Color('#567f55');
   const seabed = new THREE.Color('#c9b98f'), snow = new THREE.Color('#e9eee8');
@@ -287,7 +287,10 @@ export function buildTerrainMesh(segFactor: number): THREE.Mesh {
     const macro = fbm(x * 0.012 + 50, z * 0.012 - 20, 3);
     const micro = fbm(x * 0.09, z * 0.09, 2);
     c.copy(grassMid).lerp(grassDeep, smoothstep(0.45, 0.75, macro)).lerp(grassLight, smoothstep(0.55, 0.3, macro) * 0.7);
-    c.lerp(grassWarm, smoothstep(0.62, 0.8, micro) * 0.45);
+    c.lerp(grassWarm, smoothstep(0.62, 0.8, micro) * 0.5);
+    // v10: แต้มหญ้าอ่อน/เข้มเป็นหย่อม ๆ ขนาดกลาง ลานหญ้ากว้างจึงไม่เป็นสีเรียบเดียว
+    const patch = fbm(x * 0.045 - 13, z * 0.045 + 7, 2);
+    c.lerp(grassLight, smoothstep(0.52, 0.72, patch) * 0.4).lerp(grassDeep, smoothstep(0.42, 0.25, patch) * 0.3);
     c.multiplyScalar(0.94 + micro * 0.12);
     // ภายในโซน: สีพื้นตามผังเดิม (ลานอาคาร ถนน ทางเดิน คลอง)
     const { zone, w } = zoneWeightAt(x, z);

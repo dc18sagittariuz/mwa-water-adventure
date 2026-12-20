@@ -8,6 +8,8 @@ import * as THREE from 'three';
  *   ShaderMaterial ที่เขียนเอง (น้ำ ท้องฟ้า) ไม่ได้รับผล
  * - เส้นขอบ: post-process 1 รอบ ตรวจขอบจาก depth (ปิดในกราฟิก "ต่ำ")
  * - ปิดทั้งหมดได้ด้วย `?toon=0` ใน URL (ใช้ถ่ายภาพเทียบก่อน/หลัง)
+ * - v10 (ยกระดับงานภาพ): ขอบโทนนุ่มขึ้น เงาไม่ดำ เส้นขอบเป็นสีเข้มของวัตถุ + AO เบา ๆ ที่ซอก/โคนวัตถุ
+ *   bloom เล็กน้อยรอบจุดสว่างจัด และเกรดสีให้เงาอมฟ้า (ทั้งหมดอยู่ใน post-process รอบเดียวกับเส้นขอบ)
  */
 export const TOON_ENABLED = typeof location === 'undefined' || new URLSearchParams(location.search).get('toon') !== '0';
 
@@ -19,13 +21,14 @@ export function installToonShading() {
   patched = true;
   const C = THREE.ShaderChunk as unknown as Record<string, string>;
 
-  // 3 โทน: ด้านมืด 0, โทนกลาง 0.58, ด้านสว่าง 1 (smoothstep แคบ ๆ กันขอบหยัก)
+  // Soft cel (ปรับปรุงงานภาพ v10): ยังเป็น 3 โทน แต่ขอบระหว่างโทนนุ่มขึ้น และด้านมืดไม่ดำ (0.22)
+  // เดิมเป็นขั้นคม 0 / 0.58 / 1 ทำให้ภาพดูแข็งและมืด
   C.common += `
 float toonBand( const in float x ) {
-  return smoothstep( 0.0, 0.05, x ) * 0.58 + smoothstep( 0.42, 0.48, x ) * 0.42;
+  return 0.22 + smoothstep( -0.12, 0.22, x ) * 0.43 + smoothstep( 0.3, 0.62, x ) * 0.35;
 }
 float toonShadow( const in float s ) {
-  return mix( 0.35, 1.0, smoothstep( 0.4, 0.6, s ) );
+  return mix( 0.5, 1.0, smoothstep( 0.2, 0.8, s ) );
 }
 `;
   const dotLine = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
@@ -66,7 +69,7 @@ export class ToonOutlinePass {
         texel: { value: new THREE.Vector2() },
         cameraNear: { value: 0.1 },
         cameraFar: { value: 600 },
-        ink: { value: new THREE.Color('#1b2747') },
+        ink: { value: new THREE.Color('#2c3b52') },
         thickness: { value: 1 },
       },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -81,20 +84,40 @@ export class ToonOutlinePass {
           vec2 o = texel * thickness;
           float d = lin(vUv);
           float gap = 0.0; vec2 far = vUv;
+          // ระยะตัวอย่าง AO / แสงเรือง: กว้างขึ้นเมื่อของอยู่ใกล้ (ประมาณ 0.35 m บนวัตถุ)
+          float aoR = clamp(22.0 / max(d, 1.0), 2.5, 16.0) * thickness;
+          float occ = 0.0; vec3 glow = vec3(0.0);
           for (int i = 0; i < 8; i++) {
             float a = float(i) * 0.7853982;
-            vec2 uv = vUv + vec2(cos(a), sin(a)) * o;
+            vec2 dir = vec2(cos(a), sin(a));
+            vec2 uv = vUv + dir * o;
             float g = lin(uv) - d;
             if (g > gap) { gap = g; far = uv; }
+            // Ambient occlusion แบบเบา: เพื่อนบ้านที่ "ใกล้กล้องกว่า" ในระยะสั้น = มุมอับ (โคนต้นไม้ ฐานอาคาร ซอกผนัง)
+            vec2 uv2 = vUv + vec2(cos(a + 0.39), sin(a + 0.39)) * aoR * texel * (i < 4 ? 0.55 : 1.0);
+            float dz = d - lin(uv2);
+            occ += smoothstep(0.04, 0.35, dz) * (1.0 - smoothstep(0.9, 2.2, dz));
+            // Bloom เล็กน้อย: เฉพาะจุดที่สว่างจัด (ประกายแดดบนน้ำ ไฟ) เรืองออกมารอบ ๆ
+            vec3 cs = texture2D(tColor, vUv + dir * o * 3.5).rgb;
+            glow += max(cs - 0.92, 0.0);
           }
+          float ao = 1.0 - clamp(occ / 8.0, 0.0, 1.0) * 0.42 * (1.0 - smoothstep(30.0, 70.0, d));
+          col.rgb *= ao;
           // ขอบนอกเท่านั้น: เพื่อนบ้านที่ "ไกลกว่า" เรามาก (ไม่วาดเส้นบนพื้นเอียง)
-          float edge = smoothstep(0.05, 0.12, gap / max(d, 0.5));
+          float edge = smoothstep(0.06, 0.16, gap / max(d, 0.5));
           // จางลงตามระยะ กันเส้นยุบยับที่ไกล ๆ
-          edge *= 1.0 - smoothstep(40.0, 100.0, d);
+          edge *= 1.0 - smoothstep(25.0, 70.0, d);
           // ของล่องหน/โปร่งใสที่เขียน depth (จุดชน ทริกเกอร์) สีเหมือนพื้นหลัง: ไม่ต้องมีเส้น
           vec3 cf = texture2D(tColor, far).rgb;
           edge *= smoothstep(0.015, 0.06, length(col.rgb - cf) / (0.25 + max(max(col.r, col.g), col.b)));
-          col.rgb = mix(col.rgb, ink, edge * 0.85);
+          // v10: เส้นขอบนุ่มลง เป็นสีเข้มของวัตถุเอง (ไม่ใช่หมึกดำ) จึงกลืนกับงานศิลป์แบบ soft low poly
+          vec3 inkCol = mix(ink, col.rgb * 0.45, 0.55);
+          col.rgb = mix(col.rgb, inkCol, edge * 0.55);
+          col.rgb += glow * 0.14;
+          // เกรดสีขั้นสุดท้าย: ยกเงาให้อมฟ้าเล็กน้อย (แสงสะท้อนจากท้องฟ้า) และลดความสดลงนิดหน่อย
+          float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+          col.rgb = mix(vec3(lum), col.rgb, 0.94);
+          col.rgb += vec3(0.010, 0.022, 0.040) * (1.0 - smoothstep(0.0, 0.6, lum));
           gl_FragColor = vec4(col.rgb, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

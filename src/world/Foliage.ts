@@ -72,16 +72,64 @@ function strip(g: THREE.BufferGeometry) {
 }
 const merge = (list: THREE.BufferGeometry[]) => mergeGeometries(list.map(strip), false)!;
 
+/** ตำแหน่งที่กล้องมองอยู่ (ผู้เล่น) อัปเดตทุกเฟรมจาก World.followSun ใช้ทำต้นไม้โปร่งเมื่อบังกล้อง */
+export const foliageUniforms = {
+  uFocus: { value: new THREE.Vector3(0, -1000, 0) },
+  // ไล่เฉดใบไม้ 3 ระดับ (พาเลต v10): เงาเขียวอมฟ้า → เขียวธรรมชาติ → เขียวพาสเทล
+  uLeafShade: { value: new THREE.Color('#367d62') },
+  uLeafMid: { value: new THREE.Color('#65ae62') },
+  uLeafLight: { value: new THREE.Color('#a8cf78') },
+};
+
+export interface FoliageOpts {
+  /**
+   * ทำให้พุ่มใบดูกลมมน (soft low poly): ผสม normal ของผิวกับ normal ทรงกลมรอบจุดกลางพุ่ม
+   * ค่า = ความสูงจุดกลางพุ่มในพิกัดโมเดล (เมตร), 0 = ปิด
+   */
+  crown?: number;
+  /** ความแรงของการทำให้กลม 0..1 */
+  round?: number;
+  /** รัศมีพุ่มในพิกัดโมเดล: ต้นไม้ที่บังระหว่างกล้องกับผู้เล่นจะโปร่งลง (0 = ปิด) */
+  fadeRadius?: number;
+  /** ปรับสีเขียวของใบเข้าหาพาเลต 3 เฉด + ลดความสดลง ~20% (0 = ปิด) */
+  ramp?: number;
+}
+
 /** วัสดุใบไม้ที่ไหวตามลม (sway: ความแรง, above: เริ่มไหวที่ความสูง) */
-export function windMaterial(color: string, sway: number, above: number, roughness = 0.8) {
+export function windMaterial(color: string, sway: number, above: number, roughness = 0.8, opts: FoliageOpts = {}) {
   const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness });
+  const crown = opts.crown ?? 0, round = opts.round ?? 0.65, fadeR = opts.fadeRadius ?? 0, ramp = opts.ramp ?? 0;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = waterUniforms.uTime;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(sh.uniforms, foliageUniforms);
+    sh.uniforms.uCrown = { value: crown };
+    sh.uniforms.uRound = { value: round };
+    sh.uniforms.uFadeR = { value: fadeR };
+    sh.uniforms.uRamp = { value: ramp };
+    sh.vertexShader = 'uniform float uTime;\nuniform float uCrown;\nuniform float uRound;\nuniform float uFadeR;\nuniform vec3 uFocus;\nvarying float vFade;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      if (uCrown > 0.0) {
+        vec3 sp = position - vec3(0.0, uCrown, 0.0);
+        float sl = length(sp);
+        float k = uRound * smoothstep(uCrown * 0.35, uCrown * 0.8, position.y);
+        if (sl > 0.001) objectNormal = normalize(mix(objectNormal, sp / sl, k));
+      }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vFade = 0.0;
       {
         vec3 ip = vec3(0.0);
         #ifdef USE_INSTANCING
           ip = instanceMatrix[3].xyz;
+          // ต้นไม้บังกล้อง: ระยะแนวราบจากลำต้นถึงเส้นกล้อง→ผู้เล่น ถ้าใกล้กว่ารัศมีพุ่มและอยู่หน้าผู้เล่น จะโปร่ง
+          if (uFadeR > 0.0) {
+            vec2 c = (modelMatrix * vec4(ip, 1.0)).xz;
+            vec2 A = cameraPosition.xz, ab = uFocus.xz - A;
+            float L2 = max(dot(ab, ab), 0.01);
+            float t = dot(c - A, ab) / L2;
+            float dist = length(c - (A + ab * clamp(t, 0.0, 1.0)));
+            float r = uFadeR * length(instanceMatrix[0].xyz);
+            vFade = (1.0 - smoothstep(r * 0.75, r * 1.25, dist)) * (1.0 - smoothstep(0.82, 0.98, t)) * step(-0.2, t);
+          }
         #endif
         float h = max(0.0, position.y - ${above.toFixed(2)});
         float ph = ip.x * 0.37 + ip.z * 0.23;
@@ -89,8 +137,41 @@ export function windMaterial(color: string, sway: number, above: number, roughne
         transformed.x += w * ${sway.toFixed(3)} * h;
         transformed.z += cos(uTime * 1.3 + ph) * ${(sway * 0.6).toFixed(3)} * h;
       }`);
+    sh.fragmentShader = 'uniform float uRamp;\nuniform vec3 uLeafShade;\nuniform vec3 uLeafMid;\nuniform vec3 uLeafLight;\nvarying float vFade;\nfloat fBayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }\n' + sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      // โปร่งแบบ dither (ไม่ต้องเรียงลำดับวัตถุโปร่งใส เงายังอยู่ครบ)
+      if (vFade > 0.01) {
+        float b = fBayer2(0.5 * gl_FragCoord.xy) * 0.25 + fBayer2(gl_FragCoord.xy);
+        if (b < vFade * 0.82) discard;
+      }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (uRamp > 0.0) {
+        vec3 c0 = diffuseColor.rgb;
+        float l = dot(c0, vec3(0.299, 0.587, 0.114));
+        // ส่วนที่เป็นสีเขียว (ใบไม้) เท่านั้น ลำต้น/ดอกสีชมพู-ส้มคงสีเดิม
+        float green = smoothstep(0.0, 0.05, c0.g - max(c0.r, c0.b) * 0.95);
+        float t = smoothstep(0.015, 0.3, l);
+        vec3 rampC = t < 0.5 ? mix(uLeafShade, uLeafMid, t * 2.0) : mix(uLeafMid, uLeafLight, t * 2.0 - 1.0);
+        vec3 soft = mix(vec3(l), c0, 0.8);
+        diffuseColor.rgb = mix(soft, rampC, green * uRamp);
+      }`);
   };
   m.customProgramCacheKey = () => `wind-${sway}-${above}`;
+  return m;
+}
+
+/** วัสดุต้นไม้ตามขนาดโมเดลจริง (จุดกลางพุ่ม/รัศมีพุ่มจาก bounding box) ใช้ร่วมกันต่อ geometry */
+const treeMatCache = new WeakMap<THREE.BufferGeometry, THREE.MeshStandardMaterial>();
+export function treeMaterialFor(geo: THREE.BufferGeometry, kind: 'tree' | 'bush') {
+  let m = treeMatCache.get(geo);
+  if (m) return m;
+  geo.boundingBox ?? geo.computeBoundingBox();
+  const bb = geo.boundingBox!;
+  const h = bb.max.y - bb.min.y, r = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2;
+  m = kind === 'tree'
+    ? windMaterial('#ffffff', 0.014, 2.5, 0.85, { crown: bb.min.y + h * 0.66, round: 0.6, fadeRadius: Math.max(1.2, r * 0.85), ramp: 0.55 })
+    : windMaterial('#ffffff', 0.03, 0.3, 0.85, { crown: bb.min.y + h * 0.4, round: 0.5, ramp: 0.5 });
+  treeMatCache.set(geo, m);
   return m;
 }
 
@@ -140,10 +221,10 @@ export function createForest(spots: TreeSpot[]): THREE.Group {
   const S = shapes;
   const g = new THREE.Group();
   g.name = 'forest';
-  const trunkMat = windMaterial('#8a6446', 0.006, 1.5, 0.9);
-  const leafMat = windMaterial('#ffffff', 0.022, 2.0);
-  const pineMat = windMaterial('#ffffff', 0.016, 1.5);
-  const bushMat = windMaterial('#ffffff', 0.03, 0.3);
+  const trunkMat = windMaterial('#8a6446', 0.006, 1.5, 0.9, { fadeRadius: 1.8 });
+  const leafMat = windMaterial('#ffffff', 0.022, 2.0, 0.8, { crown: 3.3, round: 0.55, fadeRadius: 1.8, ramp: 0.45 });
+  const pineMat = windMaterial('#ffffff', 0.016, 1.5, 0.8, { crown: 3.2, round: 0.35, fadeRadius: 1.6, ramp: 0.45 });
+  const bushMat = windMaterial('#ffffff', 0.03, 0.3, 0.8, { ramp: 0.4 });
 
   const d = new THREE.Object3D();
   const color = new THREE.Color();

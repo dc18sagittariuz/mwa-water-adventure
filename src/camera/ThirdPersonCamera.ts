@@ -6,25 +6,25 @@ import { clamp, damp } from '../core/math';
 export class ThirdPersonCamera {
   yaw = 0;
   /**
-   * ค่ามาตรฐาน V2: ตัวละครสูงราว 25–30% ของความสูงจอ (ตัวละคร 2.0 m, ระยะ 6.6 m, FOV 55°)
-   * ก้มลง ~16° และโฟกัสที่ระดับอก-ไหล่
+   * v10: ซูมเข้า ~15% (ระยะ 5.6 m จากเดิม 6.6 m) ก้มน้อยลง (~14°) และโฟกัสสูงขึ้นเล็กน้อย
+   * ตัวละครจึงใหญ่ขึ้นและอยู่ต่ำกว่ากึ่งกลางจอเล็กน้อย เห็นฉากด้านหน้ามากขึ้น
    */
-  pitch = 0.28;
-  distance = 6.6;
+  pitch = 0.24;
+  distance = 5.6;
   /** ระยะของโหมดกล้องปกติ / โหมดสำรวจมุมกว้าง (กด V) */
-  static readonly NEAR = 6.6;
+  static readonly NEAR = 5.6;
   static readonly WIDE = 11.5;
   wide = false;
-  private curDist = 6.6;
+  private curDist = 5.6;
   sensitivity = 1;
   invertY = false;
   private target = new THREE.Vector3();
   private initialized = false;
-  private zoomDist = 6.6;
+  private zoomDist = 5.6;
   private run = 0;
   private sway = 0;
   /** ความสูงจุดโฟกัสเหนือเท้า (ประมาณระดับไหล่-ศีรษะของตัวละคร) */
-  focusHeight = 1.45;
+  focusHeight = 1.62;
   baseFov = 55;
 
   constructor(public camera: THREE.PerspectiveCamera, private col: CollisionWorld) {}
@@ -40,7 +40,7 @@ export class ThirdPersonCamera {
     this.wide = !this.wide;
     this.distance = this.wide ? ThirdPersonCamera.WIDE : ThirdPersonCamera.NEAR;
     if (this.wide && this.pitch < 0.4) this.pitch = 0.42;
-    if (!this.wide && this.pitch > 0.4) this.pitch = 0.28;
+    if (!this.wide && this.pitch > 0.4) this.pitch = 0.24;
     return this.wide;
   }
   /** 0..1 ความเร็วการวิ่ง ใช้ทำให้กล้องมีชีวิตชีวาเล็กน้อยตอนวิ่ง */
