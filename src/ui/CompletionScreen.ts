@@ -13,21 +13,21 @@ export function formatTime(sec: number) {
 
 const PHASE_TEXT: Record<number, { title: string; intro: string; cert: string; learned: string; next: string }> = {
   1: {
-    title: '🎉 สำเร็จภารกิจช่วงต้นน้ำ (Phase 1)!',
+    title: '🎉 สำเร็จภารกิจช่วงต้นน้ำ!',
     intro: 'ยอดเยี่ยม! เธอช่วยดูแล <b>น้ำดิบ</b> ตั้งแต่แหล่งน้ำ ผ่านคลองส่งน้ำ จนถึงสถานีสูบน้ำ เพื่อส่งต่อไปยังโรงงานผลิตน้ำแล้ว',
     cert: 'ใบรับรองการฝึกงาน ช่วงต้นน้ำ',
     learned: 'Save the River, Follow the Water และ Start the Pump',
-    next: 'ประตูไป <b>Zone C: โรงงานผลิตน้ำ</b> เปิดแล้ว! ภารกิจ 4–8 รออยู่ ส่วนภารกิจ 9–12 (ห้องปฏิบัติการ ระบบจ่ายน้ำ) จะเปิดใน Phase ถัดไป',
+    next: 'ประตูไป <b>Zone C: โรงงานผลิตน้ำ</b> เปิดแล้ว! ภารกิจ 4–8 รออยู่ จากนั้นจะต่อด้วยห้องปฏิบัติการ ระบบจ่ายน้ำ และชุมชนผู้ใช้น้ำ (ภารกิจ 9–12)',
   },
   2: {
-    title: '🎉 สำเร็จภารกิจโรงงานผลิตน้ำ (Phase 2)!',
+    title: '🎉 สำเร็จภารกิจโรงงานผลิตน้ำ!',
     intro: 'ยอดเยี่ยม! เธอติดตามน้ำตั้งแต่ตรวจน้ำดิบ ทดลอง Jar Test ควบคุมการตกตะกอน ประกอบถังกรอง จนถึงการฆ่าเชื้อด้วยคลอรีน',
     cert: 'ใบรับรองการฝึกงาน โรงงานผลิตน้ำ',
     learned: 'Raw Water Detective, Jar Test Challenge, Sedimentation Master, Filter Builder และ Germ Defender',
     next: 'ประตูไป <b>Zone D: ศูนย์ห้องปฏิบัติการ</b> เปิดแล้ว! น้ำที่ผลิตแล้วต้องตรวจยืนยันคุณภาพก่อนส่งจ่าย ภารกิจ 9–10 รออยู่ ใบประกาศ Water Guardian ฉบับเต็มจะได้รับเมื่อจบเกม',
   },
   3: {
-    title: '🎉 สำเร็จภารกิจห้องปฏิบัติการ (Phase 3)!',
+    title: '🎉 สำเร็จภารกิจห้องปฏิบัติการ!',
     intro: 'ยอดเยี่ยม! เธอตรวจวิเคราะห์ตัวอย่างน้ำทั้งทางกายภาพ เคมี และจุลชีววิทยา แปลผลเทียบกับเกณฑ์ และตรวจถังเก็บน้ำใสจนน้ำพร้อมส่งเข้าระบบจ่าย',
     cert: 'ใบรับรองการฝึกงาน ห้องปฏิบัติการคุณภาพน้ำ',
     learned: 'Water Quality Scientist และ Clear Water Ready',
@@ -69,7 +69,7 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     </div>
     <h4>🏅 เหรียญรางวัล (${badges.length}/${ACHIEVEMENTS.length})</h4>
     <p>${badges.map((b) => `${b.icon} ${escapeHtml(b.name)}`).join(' • ') || '-'}</p>
-    <h4>📚 ${final ? 'สรุปความรู้ตลอดเส้นทางของน้ำ' : `ความรู้ที่ได้รับใน Phase ${phase}`}</h4>
+    <h4>📚 ${final ? 'สรุปความรู้ตลอดเส้นทางของน้ำ' : 'ความรู้ที่ได้รับในช่วงนี้'}</h4>
     <ul>${knowledge.map((k) => `<li>${escapeHtml(k)}</li>`).join('')}</ul>
     <p class="sim-tag">คะแนนเกมแยกจากค่าคุณภาพน้ำ ค่าคุณภาพน้ำทั้งหมดในเกมเป็นข้อมูลจำลอง</p>
     <p>${T.next}</p>`;
