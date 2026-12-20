@@ -191,9 +191,16 @@ export function buildZoneA(ctx: ZoneContext) {
   });
 
   // ภารกิจย่อย Pollution Detective: เก็บตัวอย่างจากท่อเก็บตัวอย่างของสถานี
-  sb.cyl(0.07, 0.9, '#90a4ae', px - 1.9, 0, pz + 0.6, 8);
-  sb.cylR(0.05, 0.3, '#cfd8dc', px - 1.9, 0.85, pz + 0.75, Math.PI / 2, 0, 0, 10);
-  sb.sphere(0.07, '#ff7043', px - 1.9, 0.95, pz + 0.6);
+  // ก๊อกเก็บตัวอย่างใช้เสาก๊อก Meshy (stone_tap) ตัวเดียวกับก๊อกเก็บตัวอย่างในหมู่บ้าน ปากก๊อกหัน +z ไปทางที่ผู้เล่นเดินมา
+  // ถ้าโหลดไม่ได้ใช้ท่อ + ปากก๊อก + ลูกบิดแบบเดิม
+  const ST = { x: px - 1.9, z: pz + 0.6 };
+  const stLegacy = legacy('zoneA_sample_tap_legacy');
+  stLegacy.b.cyl(0.07, 0.9, '#90a4ae', ST.x, 0, ST.z, 8);
+  stLegacy.b.cylR(0.05, 0.3, '#cfd8dc', ST.x, 0.85, ST.z + 0.15, Math.PI / 2, 0, 0, 10);
+  stLegacy.b.sphere(0.07, '#ff7043', ST.x, 0.95, ST.z);
+  void placeModels(env, 'stone_tap', [{ x: ST.x, y: Math.max(0, h(ST.x, ST.z)) + 0.02, z: ST.z, s: 0.47 }], { name: 'zoneA_sample_tap' })
+    .then((m) => { if (!m) stLegacy.use(); });
+  col.addBox(ST.x - 0.25, -1, ST.z - 0.2, ST.x + 0.25, 1, ST.z + 0.2);
   inter.add({
     id: 'pollution_sample', tag: 'pollution_sample', pos: new THREE.Vector3(px - 2.4, 0, pz + 1.8), radius: 1.4, priority: 2,
     enabled: () => ctx.quests.isActive('side_pollution') && !ctx.quests.isObjectiveDone('side_pollution', 'sample'),
