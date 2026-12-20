@@ -230,8 +230,18 @@ export class QuestManager {
     const quests = QUESTS.filter((q) => q.giver === npcId);
     if (quests.some((q) => this.rt(q.id).state === 'ready')) return '?';
     if (quests.some((q) => this.rt(q.id).state === 'available')) return '!';
-    if (npcId === 'chief' && !this.state.data.talked.includes('chief')) return '!';
+    if (npcId === 'chief' && this.needsChiefIntro()) return '!';
     return '';
+  }
+
+  /**
+   * ผู้เล่นใหม่ที่ยังไม่ได้คุยกับหัวหน้าวารีและยังไม่เคยรับภารกิจใดเลย
+   * (ภารกิจ 1 รับจากพี่ธาราได้โดยตรง เมื่อเริ่มภารกิจแล้วจึงไม่ต้องย้อนกลับไปหาหัวหน้าวารีอีก)
+   */
+  needsChiefIntro(): boolean {
+    if (this.state.data.talked.includes('chief')) return false;
+    // ภารกิจย่อยบางภารกิจ (เช่น หยดน้ำลับ) เริ่มอัตโนมัติ จึงดูเฉพาะภารกิจหลัก
+    return !QUESTS.some((q) => q.kind === 'main' && ['active', 'ready', 'completed'].includes(this.rt(q.id).state));
   }
 
   /** คำใบ้จาก Aqua */
@@ -241,7 +251,7 @@ export class QuestManager {
       const o = this.currentObjective(q);
       if (o) return `${q.title}: ${o.hint}`;
     }
-    if (!this.state.data.talked.includes('chief')) return 'ไปคุยกับหัวหน้าวารีที่มีเครื่องหมาย ! ใกล้จุดเริ่มต้นก่อนนะ';
+    if (this.needsChiefIntro()) return 'ไปคุยกับหัวหน้าวารีที่มีเครื่องหมาย ! ใกล้จุดเริ่มต้นก่อนนะ';
     const n = this.nextAvailableMain();
     if (n) {
       const giver = NPCS.find((x) => x.id === n.giver);

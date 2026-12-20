@@ -238,7 +238,7 @@ export function openLeakFix(onComplete: () => void, onHint: (t: string) => void,
 /* ===================== Quest 12: ตรวจน้ำจากก๊อกบ้าน ===================== */
 export function openTapTest(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
   const m = openModal('🚰 ตรวจคุณภาพน้ำจากก๊อก (จำลอง)', { wide: true });
-  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เก็บตัวอย่างน้ำจากก๊อกให้ถูกวิธี แล้ววัดความขุ่น pH และคลอรีนอิสระคงเหลือ เทียบกับเกณฑ์ตัวอย่าง<br><span class="sim-tag">⚠️ ค่าทั้งหมดเป็นข้อมูลจำลอง เกณฑ์ตัวอย่างอยู่ในไฟล์ src/config/labCriteria.ts</span>'));
+  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เก็บตัวอย่างน้ำจากก๊อกให้ถูกวิธี แล้ววัดความขุ่น pH และคลอรีนอิสระคงเหลือ เทียบกับเกณฑ์ตัวอย่าง<br><span class="sim-tag">⚠️ ค่าทั้งหมดเป็นข้อมูลจำลอง ใช้เพื่อการเรียนรู้ ไม่ใช่ค่ามาตรฐานจริง</span>'));
   const { fb, say } = fbScroll();
   const panel = el('div', 'tap-panel');
   const scene = el('div', 'tap-scene', '<div class="tap-faucet">🚰</div><div class="tap-stream"></div><div class="tap-bottle"></div>');
