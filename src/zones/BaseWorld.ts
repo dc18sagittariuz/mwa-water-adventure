@@ -255,7 +255,8 @@ export function buildBaseWorld(ctx: ZoneContext) {
 
   // แม่น้ำสายหลักและลำธาร
   for (const r of WORLD_RIVERS) {
-    const look = r.kind === 'raw' ? { deep: '#1d5f8a', shallow: '#5aa89a', depthScale: 1.6 } : { deep: '#1b78a8', shallow: '#6fd3cf', depthScale: 1.4 };
+    // น้ำดิบ = เขียวอมฟ้า (#56A99A) / น้ำใส = ฟ้าใส (#48B9DF) แยกกันชัดเจน + ปลาและใบบัวริมตลิ่ง
+    const look = r.kind === 'raw' ? { deep: '#2c8282', shallow: '#5db4a2', depthScale: 1.6, fish: 1, lily: 0.8 } : { deep: '#1d86bd', shallow: '#62c6e6', depthScale: 1.4, fish: 1, lily: 0.35 };
     water.addRiver(r.path, (r.halfWidth + 3.5) * 2, r.y, worldHeight, { flow: [0, 0.75], ...look });
     water.addFlowArrows(r.path.slice(1, -1), r.y + 0.05, 12, 2.2, 1.2);
   }
@@ -504,7 +505,7 @@ export function buildZoneBase(ctx: ZoneContext, id: ZoneId) {
   if (id === 'A') {
     // แม่น้ำ (น้ำไหลจากเขื่อน ต่อกับแม่น้ำสายหลักของเกาะที่ปลายตะวันออก)
     const riverY = -0.55;
-    water.addRiver(RIVER_PATH, (RIVER_HALF_WIDTH + 3.5) * 2, riverY, terrainHeight, { flow: [0, 0.75], deep: '#1d5f8a', shallow: '#5aa89a', depthScale: 1.6 });
+    water.addRiver(RIVER_PATH, (RIVER_HALF_WIDTH + 3.5) * 2, riverY, terrainHeight, { flow: [0, 0.75], deep: '#2c8282', shallow: '#5db4a2', depthScale: 1.6, fish: 1, lily: 0.8 });
     water.addFlowArrows(RIVER_PATH.slice(0, -1), riverY + 0.05, 10, 2.2, 1.3);
     col.addBlocker((x, z) => {
       if (x > 6 || x < -100) return false;

@@ -98,7 +98,7 @@ export function dressZoneA(ctx: ZoneContext, group: THREE.Group, col: CollisionW
     bamboo.push({ x, y: h(x, z) - 0.05, z, ry: hash(x, z) * 6.28, s: 1.5 + hash(z, x) * 0.4 });
     col.addCyl(x, z, 1.1, h(x, z) - 1, h(x, z) + 5);
   }
-  void placeInstances(group, P('bamboo_cluster'), bamboo, { material: windMaterial('#ffffff', 0.012, 1.0, 0.8) });
+  void placeInstances(group, P('bamboo_cluster'), bamboo, { material: windMaterial('#ffffff', 0.012, 1.0, 0.8, { ramp: 0.4 }) });
 
   /* ---------- หญ้าและดอกไม้: เป็นกอ ๆ ตามธรรมชาติ ---------- */
   const grass: Placement[] = [], flowers: Placement[] = [];
@@ -120,7 +120,7 @@ export function dressZoneA(ctx: ZoneContext, group: THREE.Group, col: CollisionW
       flowers.push({ x, y: h(x, z) - 0.02, z, ry: rng() * 6.28, s: 1.3 + rng() * 0.7 });
     }
   }
-  void placeInstances(group, P('grass_cluster'), grass, { material: windMaterial('#ffffff', 0.12, 0.0, 0.9), castShadow: false, onFail: () => group.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: false })))) });
+  void placeInstances(group, P('grass_cluster'), grass, { material: windMaterial('#ffffff', 0.12, 0.0, 0.9, { ramp: 0.5 }), castShadow: false, onFail: () => group.add(createGrass(grass.map((g) => ({ x: g.x, y: g.y, z: g.z, flower: false })))) });
   void placeInstances(group, P('flower_cluster'), flowers, { material: windMaterial('#ffffff', 0.08, 0.0, 0.8), castShadow: false });
 
   /* ---------- ไฟทางเดินเตี้ยตามทางเดินดิน ---------- */

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GRAPHICS_PRESETS, type GraphicsQuality } from '../config/settings';
 import { setDetailQuality, applyAnisotropy } from './detail';
 import { installToonShading, ToonOutlinePass, TOON_ENABLED } from './ToonShading';
+import { foliageUniforms } from './Foliage';
 
 /** Renderer, Scene, แสง, ท้องฟ้า และหมอก */
 export class World {
@@ -35,29 +36,29 @@ export class World {
     this.renderer.shadowMap.type = quality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
     this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 600);
-    this.scene.background = new THREE.Color('#9fd8ff');
-    // หมอกบรรยากาศโทนฟ้าอุ่น ทำให้ภูเขาไกลจางเป็นชั้น ๆ
-    this.scene.fog = new THREE.Fog('#d7e9f0', 80, p.drawDistance);
+    this.scene.background = new THREE.Color('#a8ddf5');
+    // หมอกบาง ๆ สีเดียวกับขอบฟ้า เริ่มใกล้ขึ้น ช่วยเชื่อมฉากไกล (ภูเขาวาดมือ) กับฉากใกล้ (โมเดล 3D) ให้กลมกลืน
+    this.scene.fog = new THREE.Fog('#cfe8f4', 75, p.drawDistance);
 
-    // แสงฟ้า/พื้น สว่างพอให้เงาไม่ดำสนิท + แสงอาทิตย์อุ่น
-    this.hemi = new THREE.HemisphereLight('#dcefff', '#8b8a5e', 1.2);
+    // บรรยากาศช่วง 09.00–10.00 น. (v10): แสงฟ้าสะท้อนสีฟ้าอ่อนเติมด้านเงา + แสงสะท้อนจากพื้นหญ้าโทนอุ่น
+    this.hemi = new THREE.HemisphereLight('#cfeaff', '#a9bc86', 1.25);
     this.scene.add(this.hemi);
-    // แสงแดดอุ่น (Premium Cozy): สีส้มอ่อน แรงกว่าเดิมเล็กน้อยให้เงาชัด
-    this.sun = new THREE.DirectionalLight('#ffe3b8', 2.55);
-    this.sun.position.set(60, 90, 40);
+    // แดดเช้าสีเหลืองอ่อน มุมสูงราว 45° (ไม่ส้มเหมือนเย็น ไม่ขาวจ้าเหมือนเที่ยง)
+    this.sun = new THREE.DirectionalLight('#fff1cc', 2.5);
+    this.sun.position.set(45, 62, 38);
     this.sun.shadow.camera.left = -45; this.sun.shadow.camera.right = 45;
     this.sun.shadow.camera.top = 45; this.sun.shadow.camera.bottom = -45;
     this.sun.shadow.camera.near = 10; this.sun.shadow.camera.far = 250;
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.035;
-    this.sun.shadow.radius = 3; // ขอบเงานุ่ม (PCF)
+    this.sun.shadow.radius = 4; // ขอบเงานุ่ม (PCF)
     this.scene.add(this.sun, this.sun.target);
 
     // ท้องฟ้าไล่สี
     const skyGeo = new THREE.SphereGeometry(500, 24, 12);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color('#3f93d6') }, mid: { value: new THREE.Color('#8fc6ea') }, bottom: { value: new THREE.Color('#f1efe4') }, sunDir: { value: new THREE.Vector3(0.55, 0.7, 0.45).normalize() } },
+      uniforms: { top: { value: new THREE.Color('#5fb0e6') }, mid: { value: new THREE.Color('#a8ddf5') }, bottom: { value: new THREE.Color('#e9f5f6') }, sunDir: { value: new THREE.Vector3(0.45, 0.62, 0.38).normalize() } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       // ท้องฟ้าไล่ 3 สี + แสงเรืองรอบดวงอาทิตย์ + ขอบฟ้าอุ่น ๆ
       fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; uniform vec3 sunDir; varying vec3 vP;
@@ -199,8 +200,9 @@ export class World {
 
   /** ให้เงาติดตามผู้เล่น */
   followSun(focus: THREE.Vector3) {
-    this.sun.position.set(focus.x + 40, focus.y + 80, focus.z + 30);
+    this.sun.position.set(focus.x + 45, focus.y + 62, focus.z + 38);
     this.sun.target.position.copy(focus);
+    foliageUniforms.uFocus.value.set(focus.x, focus.y + 1.2, focus.z);
   }
 
   private updateClouds(dt: number) {

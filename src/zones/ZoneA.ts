@@ -105,7 +105,7 @@ export function buildZoneA(ctx: ZoneContext) {
       water.addFall(-75, DAM.z1 - 1, DAM.z1 + 5, RESERVOIR_LEVEL, -0.5, 9.5);
     });
   }
-  water.addLake(-128, -22, -118, -62.5, RESERVOIR_LEVEL, terrainHeight, { foam: 0.45, deep: '#1b5c8c', shallow: '#4f9fae' });
+  water.addLake(-128, -22, -118, -62.5, RESERVOIR_LEVEL, terrainHeight, { foam: 0.45, deep: '#22668a', shallow: '#56a99a', fish: 1, lily: 1 });
   signs.push(createSign(sb, 'เขื่อน (แบบจำลอง)', 'กักเก็บน้ำดิบไว้ใช้ตลอดปี', -88, h(-88, -50), -50, 0.35, { bg: '#455a64' }));
   inter.add({
     id: 'info_dam', tag: 'info', pos: new THREE.Vector3(-88, h(-88, -50), -49), radius: 3, label: () => 'อ่านป้ายความรู้: เขื่อน',
