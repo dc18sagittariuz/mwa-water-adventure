@@ -238,7 +238,7 @@ export function openLeakFix(onComplete: () => void, onHint: (t: string) => void,
 /* ===================== Quest 12: ตรวจน้ำจากก๊อกบ้าน ===================== */
 export function openTapTest(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
   const m = openModal('🚰 ตรวจคุณภาพน้ำจากก๊อก (จำลอง)', { wide: true });
-  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เก็บตัวอย่างน้ำจากก๊อกให้ถูกวิธี แล้ววัดความขุ่น pH และคลอรีนอิสระคงเหลือ เทียบกับเกณฑ์ตัวอย่าง<br><span class="sim-tag">⚠️ ค่าทั้งหมดเป็นข้อมูลจำลอง ใช้เพื่อการเรียนรู้ ไม่ใช่ค่ามาตรฐานจริง</span>'));
+  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เก็บตัวอย่างน้ำจากก๊อกให้ถูกวิธี แล้ววัดความขุ่น pH และคลอรีนอิสระคงเหลือ เทียบกับเกณฑ์น้ำประปา กปน.<br><span class="sim-tag">⚠️ ค่าที่วัดได้เป็นข้อมูลจำลองเพื่อการเรียนรู้ เกณฑ์ตามประกาศ กปน. 11 ต.ค. 2565</span>'));
   const { fb, say } = fbScroll();
   const panel = el('div', 'tap-panel');
   const scene = el('div', 'tap-scene', '<div class="tap-faucet">🚰</div><div class="tap-stream"></div><div class="tap-bottle"></div>');
@@ -307,7 +307,7 @@ export function openTapTest(onComplete: () => void, onHint: (t: string) => void,
     if (finished) return;
     finished = true;
     sfx('success');
-    say('✅ น้ำจากก๊อกผ่านทุกค่าตามเกณฑ์ตัวอย่าง และยังมีคลอรีนอิสระคงเหลือปกป้องอยู่');
+    say('✅ น้ำจากก๊อกผ่านทุกค่าตามเกณฑ์ กปน. และยังมีคลอรีนอิสระคงเหลือปกป้องอยู่');
     quiz(quizArea, {
       text: 'ถ้าเปิดก๊อกแล้วได้กลิ่นคลอรีนอ่อน ๆ หมายความว่าอย่างไร?',
       options: ['น้ำอันตราย ห้ามใช้เด็ดขาด', 'ปกติ แสดงว่ายังมีคลอรีนคงเหลือช่วยป้องกันเชื้อโรค', 'น้ำยังไม่ได้ผ่านการผลิต'],
@@ -434,9 +434,9 @@ export function openQuizSet(kind: 'advice' | 'solar', onComplete: () => void, on
 /* ===================== ภารกิจย่อย Pollution Detective: เครื่องวิเคราะห์สารปนเปื้อน ===================== */
 export function openPollutionLab(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
   const m = openModal('🕵️ เครื่องวิเคราะห์สารปนเปื้อน (จำลอง)', { wide: true });
-  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> วิเคราะห์ตัวอย่างน้ำดิบจากจุดเฝ้าระวังมลพิษ อ่านผลเทียบกับค่าแนะนำตัวอย่าง แล้วตอบว่าควรจัดการอย่างไร<br><span class="sim-tag">⚠️ ผลและค่าแนะนำเป็นข้อมูลจำลองเพื่อการเรียนรู้ ไม่ใช่มาตรฐานทางกฎหมายหรือผลตรวจจริง</span>'));
+  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> วิเคราะห์ตัวอย่างน้ำดิบจากจุดเฝ้าระวังมลพิษ อ่านผลเทียบกับเกณฑ์น้ำประปา กปน. แล้วตอบว่าควรจัดการอย่างไร<br><span class="sim-tag">⚠️ ผลตรวจเป็นข้อมูลจำลองเพื่อการเรียนรู้ เกณฑ์ตามประกาศ กปน. 11 ต.ค. 2565</span>'));
   const tbl = el('table', 'lab-table');
-  tbl.innerHTML = '<thead><tr><th>สาร</th><th>ผลวิเคราะห์</th><th>ค่าแนะนำตัวอย่าง</th><th>สถานะ</th></tr></thead>';
+  tbl.innerHTML = '<thead><tr><th>สาร</th><th>ผลวิเคราะห์</th><th>เกณฑ์น้ำประปา กปน.</th><th>สถานะ</th></tr></thead>';
   const body = el('tbody');
   tbl.appendChild(body);
   const { fb, say } = fbScroll();
@@ -450,9 +450,9 @@ export function openPollutionLab(onComplete: () => void, onHint: (t: string) => 
     sfx('motor');
     body.innerHTML = POLLUTION_SIM.results.map((r) => `<tr><th>${r.name}</th><td>…</td><td>ไม่เกิน ${r.guide} ${r.unit}</td><td>กำลังวิเคราะห์</td></tr>`).join('');
     setTimeout(() => {
-      body.innerHTML = POLLUTION_SIM.results.map((r) => { const over = r.value > r.guide; return `<tr><th>${r.name}</th><td class="${over ? 'fail' : ''}">${r.value} ${r.unit}</td><td>ไม่เกิน ${r.guide} ${r.unit}</td><td>${over ? '🔴 สูงกว่าค่าแนะนำ' : '🟢 ต่ำกว่าค่าแนะนำ'}</td></tr>`; }).join('');
+      body.innerHTML = POLLUTION_SIM.results.map((r) => { const over = r.value > r.guide; return `<tr><th>${r.name}</th><td class="${over ? 'fail' : ''}">${r.value} ${r.unit}</td><td>ไม่เกิน ${r.guide} ${r.unit}</td><td>${over ? '🔴 เกินเกณฑ์น้ำประปา' : '🟢 ไม่เกินเกณฑ์'}</td></tr>`; }).join('');
       sfx('error');
-      say('🔴 พบ <b>สารหนู</b> สูงกว่าค่าแนะนำตัวอย่างในน้ำดิบ! สารหนูไม่มีสี ไม่มีกลิ่น มองด้วยตาไม่เห็น ต้องตรวจด้วยเครื่องมือเท่านั้น');
+      say('🔴 พบ <b>สารหนู</b> ในน้ำดิบสูงกว่าเกณฑ์น้ำประปา! โรงงานต้องกำจัดให้ต่ำกว่าเกณฑ์ก่อนจ่ายน้ำ สารหนูไม่มีสี ไม่มีกลิ่น มองด้วยตาไม่เห็น ต้องตรวจด้วยเครื่องมือเท่านั้น');
       quizChain(quizArea, [
         { text: 'กระบวนการผลิตน้ำทั่วไป (ตกตะกอน กรอง ฆ่าเชื้อด้วยคลอรีน) กำจัดสารหนูที่ละลายน้ำได้หมดไหม?', options: ['ได้หมด คลอรีนฆ่าได้ทุกอย่าง', 'ไม่ได้หมด คลอรีนฆ่าเชื้อโรคแต่ไม่ได้กำจัดโลหะหนัก ต้องใช้วิธีเฉพาะเพิ่มเติม', 'ได้หมด แค่ต้มน้ำก็พอ'], correct: 1, explain: 'คลอรีนใช้ฆ่าเชื้อโรค ส่วนโลหะหนักที่ละลายน้ำต้องใช้กระบวนการเฉพาะ และบางวิธีลดได้เพียงบางส่วน การต้มน้ำไม่ช่วยลดโลหะหนัก', wrong: 'ทบทวนดู: คลอรีนมีหน้าที่ฆ่าเชื้อโรค และการต้มทำให้น้ำระเหยไป สารที่ละลายอยู่จึงไม่หายไป' },
         { text: 'วิธีที่ดีที่สุดในการป้องกันปัญหาสารปนเปื้อนแบบนี้คืออะไร?', options: ['ปกป้องแหล่งน้ำดิบ ไม่ให้ปล่อยของเสียลงแม่น้ำ และเฝ้าระวังอย่างสม่ำเสมอ', 'เติมคลอรีนให้มากขึ้น', 'ไม่ต้องทำอะไร เพราะมองไม่เห็น'], correct: 0, explain: 'การป้องกันที่ต้นทางได้ผลและคุ้มค่าที่สุด ร่วมกับการตรวจเฝ้าระวังเพื่อรู้ปัญหาให้เร็ว', wrong: 'การเติมคลอรีนไม่ช่วยลดโลหะหนัก ลองคิดถึงการแก้ที่ต้นเหตุ' },

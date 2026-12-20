@@ -349,7 +349,7 @@ export function buildZoneD(ctx: ZoneContext) {
       else { c.fillStyle = '#78909c'; c.fillText('รอแปลผล', xs[4], y); }
     });
     c.fillStyle = '#ffcc80'; c.font = '400 20px Kanit, sans-serif';
-    c.fillText('เกณฑ์ตัวอย่างแก้ไขได้ในไฟล์ config • ไม่ใช่ผลตรวจจริง', 24, 366);
+    c.fillText('เกณฑ์ตามประกาศ กปน. 2565 • ค่าตัวอย่างเป็นข้อมูลจำลอง', 24, 366);
     tex.needsUpdate = true;
   };
   drawBoard();

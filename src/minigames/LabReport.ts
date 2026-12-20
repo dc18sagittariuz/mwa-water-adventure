@@ -9,7 +9,7 @@ import { feedbackBox, quiz, type Sfx } from './common';
  */
 export function openLabReport(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
   const m = openModal('📊 จอแสดงผล: แปลผลคุณภาพน้ำ', { wide: true });
-  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เทียบค่าที่ตรวจได้กับ <b>เกณฑ์ตัวอย่าง</b> แล้ว <b>แตะช่องที่ไม่ผ่านเกณฑ์</b> ให้เป็นสีแดง แถวล่างสุดจะสรุปว่าแต่ละขวดผ่านหรือไม่ผ่าน จากนั้นกด "ส่งผลการแปลผล"<br><span class="sim-tag">⚠️ เกณฑ์ในเกมเป็นข้อมูลจำลอง ใช้เพื่อการเรียนรู้ ไม่ใช่ค่ามาตรฐานจริง</span>'));
+  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เทียบค่าที่ตรวจได้กับ <b>เกณฑ์คุณภาพน้ำประปา กปน.</b> แล้ว <b>แตะช่องที่ไม่ผ่านเกณฑ์</b> ให้เป็นสีแดง แถวล่างสุดจะสรุปว่าแต่ละขวดผ่านหรือไม่ผ่าน จากนั้นกด "ส่งผลการแปลผล"<br><span class="sim-tag">⚠️ เกณฑ์ตามประกาศ กปน. 11 ต.ค. 2565 ส่วนค่าในขวดตัวอย่างเป็นข้อมูลจำลองเพื่อการเรียนรู้</span>'));
   const marks = new Map<string, boolean>();
   const tbl = el('table', 'lab-table report');
   const { fb, say: say0 } = feedbackBox();
@@ -19,7 +19,7 @@ export function openLabReport(onComplete: () => void, onHint: (t: string) => voi
   let locked = false;
 
   function render() {
-    const head = `<thead><tr><th>ค่าที่ตรวจ</th><th>เกณฑ์ตัวอย่าง</th>${LAB_SAMPLES.map((s) => `<th>ขวด ${s.code}<br><small>${s.name}</small></th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr><th>ค่าที่ตรวจ</th><th>เกณฑ์ กปน.</th>${LAB_SAMPLES.map((s) => `<th>ขวด ${s.code}<br><small>${s.name}</small></th>`).join('')}</tr></thead>`;
     tbl.innerHTML = head;
     const body = el('tbody');
     for (const c of LAB_CRITERIA) {
@@ -112,7 +112,7 @@ export function openLabReport(onComplete: () => void, onHint: (t: string) => voi
 
 /** ตารางรายงานผล (ใช้ทั้งไอเทมรายงานและจอแสดงผลในฉาก) */
 export function reportHtml() {
-  const head = `<tr><th>ค่าที่ตรวจ</th><th>เกณฑ์ตัวอย่าง</th>${LAB_SAMPLES.map((s) => `<th>ขวด ${s.code}</th>`).join('')}</tr>`;
+  const head = `<tr><th>ค่าที่ตรวจ</th><th>เกณฑ์ กปน.</th>${LAB_SAMPLES.map((s) => `<th>ขวด ${s.code}</th>`).join('')}</tr>`;
   const rows = LAB_CRITERIA.map((c) => `<tr><th>${c.name}</th><td class="crit">${c.label}</td>${LAB_SAMPLES.map((s) => `<td class="${meets(c, s.values[c.id]) ? '' : 'fail'}">${fmtValue(c.id, s.values[c.id])}</td>`).join('')}</tr>`).join('');
   const sum = `<tr class="sum"><th>สรุป</th><td></td>${LAB_SAMPLES.map((s) => (failedParams(s).length ? '<td class="bad">❌ ไม่ผ่าน</td>' : '<td class="good">✅ ผ่าน</td>')).join('')}</tr>`;
   return `<table class="lab-table report">${head}${rows}${sum}</table><p>${LAB_SAMPLES.map((s) => `<b>ขวด ${s.code}</b> ${s.name}: ${s.lesson}`).join('<br>')}</p><p class="sim-tag">ข้อมูลจำลองเพื่อการเรียนรู้ ไม่ใช่ผลตรวจหรือมาตรฐานจริง</p>`;

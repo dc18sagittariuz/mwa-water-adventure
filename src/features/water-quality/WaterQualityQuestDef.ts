@@ -5,7 +5,7 @@ import { paramDef } from './WaterQualityParameters';
 import { BOARD_CONFIG } from './WaterQualityConfig';
 import { LEARN_TOPIC_IDS, QUEST_ID, SCENARIO, resultsFor, scenarioOutcome, type SampleRecord } from './WaterQualityScenario';
 
-/** ผลประเมินของฉาก (คำนวณจากค่าในไฟล์ scenario + เกณฑ์ตัวอย่างในเกม ไม่ได้เขียนคำตอบไว้ตายตัว) */
+/** ผลประเมินของฉาก (คำนวณจากค่าในไฟล์ scenario + เกณฑ์ กปน. 2565 ไม่ได้เขียนคำตอบไว้ตายตัว) */
 const fullRecord = (locationId: string): SampleRecord => ({
   sampleId: '', locationId, collectedAt: '', sampleType: SCENARIO.sampleType, status: 'lab_done', fieldTestedAt: 'x',
   lab: { physical: 'x', chemical: 'x', micro: 'x' },
@@ -19,10 +19,10 @@ const issues = OUTCOME.filter((o) => o.outside.length);
 function readyLines(): string[] {
   const lines = ['กลับมาแล้วเหรอจ๊ะ! ผลตรวจทั้ง 3 บ้านเป็นยังไงบ้าง ป้าอยากรู้มากเลย'];
   if (!issues.length) {
-    lines.push('ตัวอย่างที่ตรวจทั้ง 3 จุด มีผลอยู่ในเกณฑ์ที่กำหนดสำหรับพารามิเตอร์ที่ตรวจแล้ว (เกณฑ์ตัวอย่างในเกม)');
+    lines.push('ตัวอย่างที่ตรวจทั้ง 3 จุด มีผลอยู่ในเกณฑ์ที่กำหนดสำหรับพารามิเตอร์ที่ตรวจแล้ว (เกณฑ์น้ำประปาของ กปน.)');
   } else {
     const ok = OUTCOME.filter((o) => !o.outside.length).map((o) => o.loc.name);
-    if (ok.length) lines.push(`${ok.join(' และ ')} มีผลอยู่ในเกณฑ์ที่กำหนดสำหรับพารามิเตอร์ที่ตรวจแล้ว (เกณฑ์ตัวอย่างในเกม)`);
+    if (ok.length) lines.push(`${ok.join(' และ ')} มีผลอยู่ในเกณฑ์ที่กำหนดสำหรับพารามิเตอร์ที่ตรวจแล้ว (เกณฑ์น้ำประปาของ กปน.)`);
     for (const o of issues) {
       const names = o.outside.map((p) => paramDef(p)!.nameTh).join(', ');
       lines.push(`แต่ตัวอย่างจาก${o.loc.name} ค่า${names} ไม่อยู่ในเกณฑ์ที่กำหนด`);
@@ -31,7 +31,7 @@ function readyLines(): string[] {
     lines.push('แล้วต้องเก็บตัวอย่างซ้ำอย่างถูกวิธี เช่น ปล่อยน้ำทิ้งสักครู่ก่อนเก็บ เพื่อยืนยันผลอีกครั้ง ไม่ด่วนสรุปจากการตรวจครั้งเดียว');
   }
   lines.push('และป้าจำไว้แล้วนะ ผลที่อยู่ในเกณฑ์ของบางพารามิเตอร์ ยังบอกไม่ได้ว่าน้ำปลอดภัยสำหรับดื่มทุกด้าน ต้องดูผลการตรวจหลายพารามิเตอร์ร่วมกัน');
-  lines.push('ขอบใจมากนะจ๊ะ หนูเป็นผู้พิทักษ์คุณภาพน้ำของชุมชนเราแล้ว! (ผลทั้งหมดเป็นข้อมูลจำลองในเกม)');
+  lines.push('ขอบใจมากนะจ๊ะ หนูเป็นผู้พิทักษ์คุณภาพน้ำของชุมชนเราแล้ว! (ค่าผลตรวจทั้งหมดเป็นข้อมูลจำลองในเกม)');
   return lines;
 }
 

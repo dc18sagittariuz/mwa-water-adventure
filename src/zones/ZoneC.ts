@@ -402,7 +402,7 @@ export function buildZoneC(ctx: ZoneContext) {
   panel(224, 23.6, '#c0ca33');
   screenOn(224, 1.35, 23.55, 0.5, 1.5, 0.44, '#c0ca33', 'การเติมคลอรีน (จำลอง)', () => (state.flag('chlorine_ok')
     ? [{ text: '● คลอรีนคงเหลือ 0.8 mg/L', color: OK }, { text: 'อยู่ในเกณฑ์ ฆ่าเชื้อได้ดี' }]
-    : [{ text: '● ยังไม่ได้ปรับปริมาณคลอรีน', color: WAIT }, { text: 'เป้าหมาย 0.2–1.0 mg/L' }]));
+    : [{ text: '● ยังไม่ได้ปรับปริมาณคลอรีน', color: WAIT }, { text: 'เป้าหมาย 0.2–2.0 mg/L (เกณฑ์ กปน.)' }]));
   inter.add({
     id: 'chlorine_panel', tag: 'chlorine_panel', pos: new THREE.Vector3(224, 0, 24.6), radius: 2.2, priority: 1,
     label: () => (quests.isActive('q08') && !quests.isObjectiveDone('q08', 'dose') ? 'ควบคุมการเติมคลอรีน' : 'ดูสถานะการฆ่าเชื้อ'),
