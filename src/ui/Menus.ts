@@ -95,6 +95,7 @@ export function openSettings(s: GameSettings, onChange: (s: GameSettings) => voi
     };
     toggle('🌫️ หมอกบนแผนที่ <small>(ปิด = โหมดสำรวจอิสระ)</small>', () => s.mapFog !== false, (v) => (s.mapFog = v));
     toggle('🎬 คัตซีนวิดีโอ <small>(ปิดเพื่อประหยัดเน็ต)</small>', () => s.cinematics !== false, (v) => (s.cinematics = v));
+    toggle('📈 แสดง FPS มุมจอ', () => !!s.showFps, (v) => (s.showFps = v));
     toggle('🧭 มินิแมปหมุนตามกล้อง', () => !!s.minimapRotate, (v) => (s.minimapRotate = v));
     const lang = el('div', 'settings-row', `<span>🌐 ${t('settings.language')}</span>`);
     lang.appendChild(languageButtons(s, () => { onChange(s); render(); }));
@@ -116,7 +117,7 @@ export function languageButtons(s: GameSettings, after: () => void) {
 
 /* ---------------------------- เมนูหลัก (หน้าแรก) ---------------------------- */
 // หน้าแรกแบบเว็บแลนดิ้ง: แถบนำทาง, Hero (ฉาก 3D ของเกมเป็นพื้นหลัง), จุดเด่น 4 ข้อ, การ์ด 6 โซน และ Aqua ชวนเล่น
-// ภาพตัวละครตัดจากภาพ concept ของโปรเจกต์ ภาพการ์ดโซนและ Aqua เรนเดอร์จากโมเดล GLB ของเกมเอง (public/assets/ui/home)
+// ภาพตัวละครตัดจากภาพ concept ของโปรเจกต์ ภาพการ์ดโซนวาดสีน้ำด้วย Nano Banana 3 ส่วน Aqua เรนเดอร์จากโมเดล GLB ของเกม (public/assets/ui/home)
 const homeImg = (f: string) => `${import.meta.env.BASE_URL}assets/ui/home/${f}`;
 const hi = (body: string, vb = '0 0 24 24') => `<svg class="hi" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const HOME_ICON = {

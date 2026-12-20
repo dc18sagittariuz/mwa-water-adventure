@@ -44,9 +44,12 @@ export class MobileControls {
     uiRoot().appendChild(this.root);
 
     // ลากนิ้วบนฉากเพื่อหมุนกล้อง
+    // นิ้วใหม่ที่แตะฉากรับหน้าที่หมุนกล้องเสมอ (ไม่รอนิ้วเดิม) กันกล้องค้างถ้า pointerup ของนิ้วเดิมหายไป
+    // เช่น ยกนิ้วตอนกล่องบทสนทนา/หน้าต่างเปิดทับ หรือ iOS ยกเลิก gesture
     canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'touch' || this.lookId !== null) return;
+      if (e.pointerType !== 'touch') return;
       this.lookId = e.pointerId; this.lastX = e.clientX; this.lastY = e.clientY;
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* บางเบราว์เซอร์ไม่รองรับ */ }
     });
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.lookId) return;
@@ -56,6 +59,9 @@ export class MobileControls {
     const end = (e: PointerEvent) => { if (e.pointerId === this.lookId) this.lookId = null; };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('lostpointercapture', end);
+    window.addEventListener('pointerup', end);
+    document.addEventListener('visibilitychange', () => { this.lookId = null; });
   }
   show(v: boolean) { this.root.classList.toggle('hidden', !v); }
 }
