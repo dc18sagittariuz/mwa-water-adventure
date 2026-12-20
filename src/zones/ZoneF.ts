@@ -336,12 +336,13 @@ export function buildZoneF(ctx: ZoneContext) {
   // บอร์ดไม้แกะสลัก (โมเดล Meshy "Carved Wooden Headboard" กว้าง BOARD_W m) ติดกระดาษประกาศ 4 แผ่นบนแผ่นไม้ด้านหน้า (+z)
   // ถ้าโหลดไม่ได้ใช้บอร์ดหลังคาจั่วเดิม
   const BOARD_W = 3.2, [, BOARD_H] = modelDims('notice_board', BOARD_W);
-  const notes: [number, number, string][] = [[-0.75, 1.62, '#81d4fa'], [0.3, 1.42, '#a5d6a7'], [0.85, 1.75, '#ffcc80'], [-0.35, 1.12, '#f48fb1']];
+  // กระดาษอยู่ในกรอบแผ่นไม้ (ขอบบนโค้งต่ำลงที่ด้านข้าง จึงวางแผ่นด้านข้างให้ต่ำกว่าตรงกลาง)
+  const notes: [number, number, string][] = [[-0.72, 1.38, '#81d4fa'], [0.15, 1.5, '#a5d6a7'], [0.78, 1.28, '#ffcc80'], [-0.25, 1.02, '#f48fb1']];
   void placeModels(env, 'notice_board', [{ x: BD.x, y: h(BD.x, BD.z) - 0.02, z: BD.z, ry: 0, s: BOARD_W }], { name: 'zoneF_notice_board' }).then((m) => {
     const b = new StaticBuilder();
     if (m) {
       // แผ่นไม้ของโมเดลอยู่ที่ z ±0.03 x กว้าง: กระดาษแปะชิดผิวด้านหน้า
-      for (const [dx, dy, c] of notes) b.box(0.56, 0.42, 0.015, c, BD.x + dx, dy, BD.z + 0.03 * BOARD_W + 0.012);
+      for (const [dx, dy, c] of notes) b.box(0.5, 0.36, 0.015, c, BD.x + dx, dy, BD.z + 0.03 * BOARD_W + 0.012);
     } else {
       for (const s of [-1, 1]) b.box(0.15, 2.2, 0.15, '#6d4c41', BD.x + s * 1.4, 0, BD.z);
       b.rbox(3.2, 1.6, 0.15, '#8d6e63', BD.x, 0.9, BD.z, 0, 0.05);
