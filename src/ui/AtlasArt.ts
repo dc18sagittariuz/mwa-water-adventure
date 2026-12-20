@@ -40,11 +40,45 @@ const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] -
 /**
  * สร้างภาพแผนที่ภาพวาด ขนาด MAP_W × MAP_H หน่วยพิกเซลแผนที่ (คูณ res เพื่อความคมชัดตอนซูม)
  */
-export function buildAtlasArt(res = 1.5): HTMLCanvasElement {
+export function buildAtlasArt(res = 1.5, opts: { decorations?: boolean; painted?: boolean } = {}): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = Math.round(MAP_W * res); cv.height = Math.round(MAP_H * res);
   const c = cv.getContext('2d')!;
   c.scale(res, res);
+  drawProceduralBase(c);
+  if (opts.decorations !== false) drawDecorations(c);
+  // ภาพวาดจาก Nano Banana (วาดทับเลย์เอาต์จริงของโลก) — โหลดเสร็จแล้ววาดลง canvas เดิม
+  // canvas นี้ถูกใช้ร่วมกันทั้งมินิแมปและแผนที่เต็มจอ จึงอัปเดตพร้อมกันทั้งสองที่
+  if (opts.painted !== false && typeof Image !== 'undefined') {
+    loadPaintedAtlas().then((img) => {
+      if (!img) return;
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.drawImage(img, 0, 0, cv.width, cv.height);
+      c.restore();
+      if (opts.decorations !== false) drawDecorations(c, true);
+    });
+  }
+  return cv;
+}
+
+/** ภาพแผนที่ภาพวาด (สร้างด้วย Nano Banana จากภาพเลย์เอาต์ของ drawProceduralBase) ครอบคลุม MAP_WORLD ทั้งภาพ */
+export const PAINTED_ATLAS_URL = `${import.meta.env.BASE_URL}assets/ui/map/atlas_painted.webp`;
+let paintedPromise: Promise<HTMLImageElement | null> | null = null;
+function loadPaintedAtlas() {
+  paintedPromise ??= new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null); // ไม่มีไฟล์ = ใช้ภาพที่วาดด้วยโค้ดต่อไป
+    img.src = PAINTED_ATLAS_URL;
+  });
+  return paintedPromise;
+}
+
+/** ภาพพื้นแบบวาดด้วยโค้ด (ภูมิประเทศ แม่น้ำ ทางเดิน อาคาร) ไม่มีป้ายชื่อ */
+function drawProceduralBase(c: CanvasRenderingContext2D) {
   const S = MAP_PX_PER_M;
 
   // 1) สีพื้นจากความสูง (โทนภาพวาด ผสมกระดาษ)
@@ -269,6 +303,10 @@ export function buildAtlasArt(res = 1.5): HTMLCanvasElement {
   rect(VILLAGE.park.x, 49, 13, 15, '#86bd4f');
   rect(VILLAGE.square.x, 22.6, 22, 11, '#efe4d2');
 
+}
+
+/** ป้ายชื่อโซน เข็มทิศ กรอบชื่อแผนที่ และเนื้อกระดาษ (วาดทับภาพพื้นเสมอ ตัวอักษรไทยจึงคมชัดถูกต้อง) */
+function drawDecorations(c: CanvasRenderingContext2D, painted = false) {
   // 11) ป้ายชื่อโซนแบบริบบิ้น
   for (const zd of ZONE_DEFS) {
     const r = ZONE_WORLD_RECTS[zd.id];
@@ -280,14 +318,14 @@ export function buildAtlasArt(res = 1.5): HTMLCanvasElement {
   compassRose(c, ...toMap(255, -245), 46);
   cartouche(c, ...toMap(-232, 150));
 
-  // 13) เนื้อกระดาษ (จุดสีจาง ๆ ทั้งภาพ)
+  // 13) เนื้อกระดาษ (จุดสีจาง ๆ ทั้งภาพ) — ภาพวาดมีเนื้อกระดาษอยู่แล้ว
+  if (painted) return;
   c.globalAlpha = 0.06;
   for (let n = 0; n < 2600; n++) {
     c.fillStyle = hash(n, 7) > 0.5 ? '#6b4a2f' : '#ffffff';
     c.fillRect(hash(n, 8) * MAP_W, hash(n, 9) * MAP_H, 1 + hash(n, 10) * 3, 1 + hash(n, 11) * 3);
   }
   c.globalAlpha = 1;
-  return cv;
 }
 
 /** ป้ายชื่อแบบริบบิ้น */
