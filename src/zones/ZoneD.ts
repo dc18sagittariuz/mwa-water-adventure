@@ -87,7 +87,11 @@ export function buildZoneD(ctx: ZoneContext) {
     sb.box(w, 0.5, WALL_T + 0.1, OUT_WALL, cx, WALL_H - 0.5, B.z1);
     sb.box(w - 0.2, 0.18, 0.06, r.accent, cx, WALL_H - 0.38, B.z1 + 0.22);
     sb.rbox(DOOR_W + 1.2, 0.14, 1.4, r.accent, cx, WALL_H - 0.95, B.z1 + 0.75, 0, 0.05);
-    for (const s of [-1, 1]) sb.cylR(0.035, 1.1, '#90a4ae', cx + s * (DOOR_W / 2 + 0.4), WALL_H - 0.55, B.z1 + 1.0, 0.9, 0, 0, 10);
+    // เหล็กยึดกันสาด: แขวนจากคานเหนือประตูลงมาจับผิวบนแผ่นกันสาดใกล้ขอบนอก (ไม่ทะลุแผ่น)
+    for (const s of [-1, 1]) {
+      const rx = cx + s * (DOOR_W / 2 + 0.4);
+      sb.rod(0.035, '#90a4ae', rx, WALL_H - 0.25, B.z1 + WALL_T / 2 + 0.05, rx, WALL_H - 0.81, B.z1 + 1.25);
+    }
     // ป้ายชื่อห้อง (หันเข้าหากล้อง)
     const label = createTextSprite(`${r.icon} ${r.name}`, { bg: r.accent, size: 34, scale: 0.9 });
     label.position.set(cx, WALL_H + 0.65, B.z1 + 0.4);
