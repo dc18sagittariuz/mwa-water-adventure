@@ -18,6 +18,7 @@ import { buildClarifier } from './zoneCClarifier';
 import { CLARIFIER_BASE_RADIUS } from '../config/clarifier';
 import { placeModels } from '../world/MeshyModels';
 import { infoKiosks } from '../world/InfoKiosk';
+import { filterCutawayFigure } from '../ui/filterCutaway';
 
 const WATER_Y = 1.25; // ระดับน้ำในถังทั่วไป
 const WALL_H = 1.5;
@@ -383,7 +384,7 @@ export function buildZoneC(ctx: ZoneContext) {
     id: 'filter_info', tag: 'filter_info', pos: new THREE.Vector3(201, 0, 25.5), radius: 2, priority: 1,
     label: () => 'อ่านจุดความรู้: ถังกรอง',
     onInteract: () => {
-      ctx.ui.info('ถังกรอง (Filter)', `<p>น้ำจากถังตกตะกอนกลมยังมีอนุภาคเล็ก ๆ หลงเหลือ ถังกรองให้น้ำ <b>ซึมผ่านชั้นวัสดุกรองจากบนลงล่าง</b> เพื่อดักอนุภาคเหล่านั้น</p><ul><li><b>แอนทราไซต์</b> (ถ่านหินชนิดหนึ่ง) เม็ดใหญ่แต่เบา อยู่ชั้นบน ดักอนุภาคใหญ่ก่อน</li><li><b>ทรายกรอง</b> เม็ดเล็กกว่าและหนักกว่า อยู่ชั้นกลาง ดักอนุภาคละเอียด</li><li><b>กรวดรองรับ</b> อยู่ชั้นล่าง ไม่ให้ทรายหลุดลงไป</li><li><b>ท่อรวบรวมน้ำ</b> ที่ก้นถัง รวบรวมน้ำที่กรองแล้ว</li></ul><p>เมื่อใช้ไปนาน ชั้นกรองอุดตัน ต้อง <b>ล้างย้อน (Backwash)</b></p>${wqTable('filtered')}`);
+      ctx.ui.info('ถังกรอง (Filter)', `<p>น้ำจากถังตกตะกอนกลมยังมีอนุภาคเล็ก ๆ หลงเหลือ ถังกรองให้น้ำ <b>ซึมผ่านชั้นวัสดุกรองจากบนลงล่าง</b> เพื่อดักอนุภาคเหล่านั้น</p><ul><li><b>แอนทราไซต์</b> (ถ่านหินชนิดหนึ่ง) เม็ดใหญ่แต่เบา อยู่ชั้นบน ดักอนุภาคใหญ่ก่อน</li><li><b>ทรายกรอง</b> เม็ดเล็กกว่าและหนักกว่า อยู่ชั้นกลาง ดักอนุภาคละเอียด</li><li><b>กรวดรองรับ</b> อยู่ชั้นล่าง ไม่ให้ทรายหลุดลงไป</li><li><b>ท่อรวบรวมน้ำ</b> ที่ก้นถัง รวบรวมน้ำที่กรองแล้ว</li></ul>${filterCutawayFigure()}<p>เมื่อใช้ไปนาน ชั้นกรองอุดตัน ต้อง <b>ล้างย้อน (Backwash)</b></p>${wqTable('filtered')}`);
       if (quests.isActive('q07')) bus.emit('interact', { tag: 'filter_info', id: 'filter_info' });
     },
   });

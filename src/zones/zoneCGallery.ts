@@ -8,6 +8,8 @@ import { glbSign } from './zoneAEnv';
 import { wqTable } from './ZoneA';
 import { buildClarifier } from './zoneCClarifier';
 import { parkBenches } from './buildings';
+import { drawFilterCutaway, filterCutawayFigure } from '../ui/filterCutaway';
+import { anisoLevel } from '../world/detail';
 
 /**
  * Zone C V2: ลานจำลองกระบวนการผลิตน้ำ (Treatment Process Gallery)
@@ -86,7 +88,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
   st('chemical_dosing_skid', hall.x - 0.6, hall.z + 0.4);
   st('control_console', hall.x + 3.4, hall.z + 1.6);
   st('filter_basin', 201.5, 51.5);
-  st('filter_cutaway', 196.9, 47.3, Math.PI, 1.15);
+  filterCutawayBoard(env, sb, 196.9, 47.3);
   st('disinfection_contact_basin', 210, 52.2);
 
   // อาคารเปิดด้านหน้า: collider เฉพาะผนังหลังและผนังข้าง (ไม่ใช่กล่องทึบทั้งอาคาร)
@@ -101,7 +103,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
   const boxCol = (x: number, z: number, hx: number, hz: number, top: number) => col.addBox(x - hx, yAt(x, z) - 1, z - hz, x + hx, yAt(x, z) + top, z + hz);
   // ถังตกตะกอนกลม (CLAR): collider อยู่ใน buildClarifier
   boxCol(201.5, 51.2, 2.48 * S, 2.1 * S, 2.7 * S);
-  boxCol(196.9, 47.5, 1.4 * 1.15, 1.2 * 1.15, 2.3 * 1.15);
+  boxCol(196.9, 47.3, 1.75, 0.35, 2.9);
   boxCol(210, 52.2, 3.3 * S, 1.93 * S, 1.45 * S);
 
   /* ---------- เครื่องจักรที่เคลื่อนไหว + อนุภาคฟล็อก ---------- */
@@ -157,7 +159,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
       html: `<p>ถังตกตะกอนแบบกลมของ กปน. (Solids Contact Clarifier) ทำ <b>3 ขั้นในถังเดียว</b> ไม่ต้องมีถังกวนเร็ว ถังกวนช้า และถังตกตะกอนแยกกัน</p><ul><li><b>กวนเร็ว</b>: ใบพัดกลางถังผสมสารสร้างตะกอนให้ทั่วน้ำ</li><li><b>กวนช้า</b>: น้ำไหลขึ้นในกรวยกลางถัง ฟล็อกชนกันจนโตขึ้น</li><li><b>ตกตะกอน</b>: น้ำลอดใต้กรวยออกสู่วงรอบนอกที่ไหลช้ามาก ฟล็อกที่หนักจมลงก้นถัง ใบกวาดดันตะกอนไปยังจุดระบาย</li></ul><p>น้ำใสล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b> ตู้จัดแสดงข้างถังแสดงฟล็อกค่อย ๆ จม (กด E ที่ตู้เพื่อเล่นซ้ำ)</p>${wqTable('settled')}${sim}`,
       practice: { id: 'sed_lab', flag: 'sed_done', label: 'ฝึกซ้ำ: ทดลองการตกตะกอน', at: [CLAR.x - 9.6, 46.9] } },
     { n: 3, title: 'ถังกรอง', sub: 'Filtration', x: 200.8, z: 47.4,
-      html: `<p>น้ำไหลผ่านชั้นกรอง เช่น ทรายและกรวด เพื่อ <b>ดักอนุภาคเล็ก ๆ</b> ที่ยังเหลือหลังการตกตะกอน แบบตัดขวางข้างทางแสดงตัวอย่างการเรียงชั้นหนึ่งแบบเท่านั้น โรงงานแต่ละแห่งอาจออกแบบต่างกัน</p><p>การกรองช่วยลดความขุ่นได้มาก แต่ <b>ไม่ได้กำจัดสิ่งปนเปื้อนได้ทุกชนิด</b> จึงยังต้องฆ่าเชื้อและตรวจคุณภาพต่อ</p>${sim}`,
+      get html() { return `<p>น้ำไหลผ่านชั้นกรอง เช่น ทรายและกรวด เพื่อ <b>ดักอนุภาคเล็ก ๆ</b> ที่ยังเหลือหลังการตกตะกอน ป้ายภาพตัดขวางข้างทางแสดงตัวอย่างการเรียงชั้นหนึ่งแบบเท่านั้น โรงงานแต่ละแห่งอาจออกแบบต่างกัน</p>${filterCutawayFigure()}<p>การกรองช่วยลดความขุ่นได้มาก แต่ <b>ไม่ได้กำจัดสิ่งปนเปื้อนได้ทุกชนิด</b> จึงยังต้องฆ่าเชื้อและตรวจคุณภาพต่อ</p>${sim}`; },
       practice: { id: 'filter_build', flag: 'filter_built', label: 'ฝึกซ้ำ: ประกอบชั้นกรอง', at: [204.6, 47.6] } },
     { n: 4, title: 'ถังสัมผัสคลอรีน', sub: 'Disinfection', x: 206.2, z: 48.2,
       html: `<p>หลังเติมคลอรีน น้ำไหลผ่านช่องทางคดเคี้ยวเพื่อให้มี <b>เวลาสัมผัส</b> นานพอในการฆ่าเชื้อโรค</p><p>ต้องควบคุมให้มีคลอรีนคงเหลือพอเหมาะ เพื่อป้องกันเชื้อปนเปื้อนระหว่างส่งน้ำไปถึงบ้าน และต้องตรวจในห้องปฏิบัติการว่าผ่านเกณฑ์จริง</p>${sim}`,
@@ -186,4 +188,30 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
     onInteract: () => { (floc as AnimatedModel | null)?.play('Settle', true); ctx.ui.toast('ดูสิ! ฟล็อกที่หนักค่อย ๆ จมลงก้นถัง (ภาพจำลอง)'); },
   });
   glbSign(env, col, 'ลานจำลองกระบวนการผลิตน้ำ', 'Treatment Process Gallery • 1 ➜ 4', 155.6, 40.2, Math.PI * 0.85, '#399cd2');
+}
+
+/**
+ * ป้ายนิทรรศการภาพตัดขวางถังกรอง (แทนโมเดล filter_cutaway เดิมที่ไม่บอกว่าชั้นไหนคืออะไร)
+ * ภาพสีน้ำ Nano Banana 3 + ป้ายชื่อชั้นภาษาไทยที่วาดด้วย Canvas หันหน้าเข้าทางเดิน (−z)
+ */
+function filterCutawayBoard(env: THREE.Group, sb: StaticBuilder, x: number, z: number) {
+  const y = terrainHeight(x, z);
+  const PW = 3.2, PH = 2.4, bottom = 0.55;
+  const cv = document.createElement('canvas');
+  cv.width = 1600; cv.height = 1200;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#f3e7c9'; g.fillRect(0, 0, cv.width, cv.height);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = anisoLevel();
+  void drawFilterCutaway(cv, { title: 'ภาพตัดขวางถังกรอง' }).then((ok) => { if (ok) tex.needsUpdate = true; });
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.2 }));
+  panel.position.set(x, y + bottom + PH / 2, z - 0.09);
+  panel.rotation.y = Math.PI;
+  panel.receiveShadow = true;
+  env.add(panel);
+  // กรอบไม้ + เสา 2 ต้น + หลังคากันฝนเล็ก ๆ
+  const wood = '#8d5a34', dark = '#5d3a1f';
+  sb.box(PW + 0.24, PH + 0.24, 0.12, wood, x, y + bottom - 0.12, z);
+  for (const sx of [-1, 1]) sb.box(0.16, bottom + PH + 0.5, 0.16, dark, x + sx * (PW / 2 + 0.2), y, z);
+  sb.box(PW + 0.8, 0.1, 0.62, '#235477', x, y + bottom + PH + 0.5, z - 0.08);
 }

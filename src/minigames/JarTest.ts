@@ -1,5 +1,6 @@
 import { openModal } from '../ui/Modal';
 import { el, button } from '../ui/dom';
+import { assetUrl } from '../assets/GLBAssets';
 import { PHASE2_SIM } from '../config/waterQuality';
 import { feedbackBox, turbidColor, type Sfx } from './common';
 
@@ -7,6 +8,16 @@ import { feedbackBox, turbidColor, type Sfx } from './common';
  * Quest 05: Jar Test 6 บีกเกอร์
  * ทำตามลำดับ กวนเร็ว → กวนช้า → ตั้งทิ้งไว้ แล้วเลือกบีกเกอร์ที่เหมาะสมที่สุด
  */
+/**
+ * ตำแหน่งบีกเกอร์ในภาพ jar_test.webp (ภาพสีน้ำจาก Nano Banana 3, 16:9) เป็น % ของภาพ
+ * cx = กึ่งกลางบีกเกอร์, น้ำอยู่ช่วง WATER.top–WATER.bottom กว้าง WATER.w
+ * สีความขุ่นวางทับน้ำในภาพด้วย mix-blend-mode: multiply จึงยังเห็นแก้ว ใบพัด และขีดวัด
+ */
+const BEAKER_X = [20.1, 32.0, 43.9, 55.9, 67.8, 79.7];
+const WATER = { top: 57.6, bottom: 76.4, w: 8.6 };
+const HIT = { top: 49, bottom: 79, w: 11.4 };
+// แถวป้ายใต้บีกเกอร์ใช้ grid 6 ช่องกว้างเท่าระยะห่างบีกเกอร์ (ดู .jar-tags ใน styles.css)
+
 const STEPS = [
   { id: 'rapid', label: '🌀 กวนเร็ว (จำลอง 1 นาที)', done: 'กวนเร็วให้สารผสมทั่วทุกบีกเกอร์แล้ว' },
   { id: 'slow', label: '🔄 กวนช้า (จำลอง 15 นาที)', done: 'กวนช้าให้ฟล็อกชนกันจนโตขึ้นแล้ว สังเกตขนาดฟล็อกในแต่ละบีกเกอร์' },
@@ -21,7 +32,15 @@ export function openJarTest(onComplete: () => void, onHint: (t: string) => void,
 
   const modal = openModal('⚗️ Jar Test Challenge', { wide: true });
   modal.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> น้ำดิบเดียวกัน 6 บีกเกอร์ เติมสารสร้างตะกอนต่างกัน ทำการทดลองตามลำดับ แล้วเลือกบีกเกอร์ที่ <b>น้ำใสที่สุดโดยใช้สารไม่มากเกินจำเป็น</b><br><span class="sim-tag">⚠️ ปริมาณและผลการทดลองเป็นข้อมูลจำลอง ไม่ใช่ค่าที่ใช้ผลิตจริง</span>'));
-  const rack = el('div', 'jar-rack');
+  const rack = el('div', 'jar-rack jar-box');
+  const stage = el('div', 'jar-stage');
+  const tags = el('div', 'jar-tags');
+  rack.append(stage, tags);
+  const art = el('img', 'jar-art');
+  art.src = assetUrl('assets/ui/minigames/jar_test.webp');
+  art.alt = 'เครื่อง Jar Test มีใบพัดกวน 6 ชุดจุ่มในบีกเกอร์แก้ว 6 ใบ วางบนโต๊ะห้องปฏิบัติการ';
+  art.draggable = false;
+  stage.appendChild(art);
   modal.body.appendChild(rack);
   const btnRow = el('div', 'jar-steps');
   modal.body.appendChild(btnRow);
@@ -29,10 +48,18 @@ export function openJarTest(onComplete: () => void, onHint: (t: string) => void,
   modal.body.appendChild(fb);
 
   const jars = J.doses.map((dose, i) => {
+    const cx = BEAKER_X[i];
     const j = el('button', 'jar');
     j.dataset.jar = String(i);
     j.disabled = true;
+    j.setAttribute('aria-label', `บีกเกอร์ ${dose} mg/L`);
+    Object.assign(j.style, { left: `${cx - HIT.w / 2}%`, top: `${HIT.top}%`, width: `${HIT.w}%`, height: `${HIT.bottom - HIT.top}%` });
     const water = el('div', 'jar-water');
+    // ตำแหน่งน้ำเทียบกับปุ่ม (ปุ่มครอบทั้งบีกเกอร์)
+    Object.assign(water.style, {
+      left: `${((HIT.w - WATER.w) / 2 / HIT.w) * 100}%`, width: `${(WATER.w / HIT.w) * 100}%`,
+      top: `${((WATER.top - HIT.top) / (HIT.bottom - HIT.top)) * 100}%`, height: `${((WATER.bottom - WATER.top) / (HIT.bottom - HIT.top)) * 100}%`,
+    });
     water.style.background = turbidColor(30);
     const flocs = el('div', 'jar-flocs');
     const n = i === 0 ? 0 : 6 + i * 3;
@@ -43,12 +70,14 @@ export function openJarTest(onComplete: () => void, onHint: (t: string) => void,
       flocs.appendChild(f);
     }
     water.appendChild(flocs);
-    const label = el('div', 'jar-label', `<b>${dose}</b> mg/L`);
-    const result = el('div', 'jar-result', '&nbsp;');
-    j.append(water, label, result);
+    j.appendChild(water);
     j.addEventListener('click', () => choose(i));
-    rack.appendChild(j);
-    return { j, water, flocs, result };
+    stage.appendChild(j);
+    // ป้ายปริมาณสารและผลการทดลอง: แถว 6 ช่องตรงกับบีกเกอร์ (จอกว้างซ้อนบนโต๊ะไม้ในภาพ จอแคบอยู่ใต้ภาพ)
+    const tag = el('div', 'jar-tag', `<b class="jar-label">${dose} <small>mg/L</small></b><span class="jar-result">&nbsp;</span>`);
+    tags.appendChild(tag);
+    const result = tag.querySelector('.jar-result') as HTMLElement;
+    return { j, water, flocs, result, tag };
   });
 
   const stepBtns = STEPS.map((s, i) => {
@@ -69,7 +98,7 @@ export function openJarTest(onComplete: () => void, onHint: (t: string) => void,
     busy = true;
     sfx('motor');
     rack.classList.add(STEPS[i].id === 'rapid' ? 'spin-fast' : STEPS[i].id === 'slow' ? 'spin-slow' : 'settling');
-    if (STEPS[i].id === 'slow') jars.forEach((jr, k) => { jr.flocs.style.setProperty('--fs', `${3 + Math.max(0, 9 - Math.abs(k - J.best) * 2.5) * (k === 0 ? 0 : 1)}px`); jr.flocs.classList.add('grown'); });
+    if (STEPS[i].id === 'slow') jars.forEach((jr, k) => { jr.flocs.style.setProperty('--fs', `${3 + Math.max(0, 9 - Math.abs(k - J.best) * 2.5) * (k === 0 ? 0 : 1)}`); jr.flocs.classList.add('grown'); });
     setTimeout(() => {
       busy = false;
       rack.classList.remove('spin-fast', 'spin-slow');
@@ -80,7 +109,8 @@ export function openJarTest(onComplete: () => void, onHint: (t: string) => void,
         jars.forEach((jr, k) => {
           jr.water.style.background = turbidColor(J.turbidity[k]);
           jr.flocs.classList.add('settled');
-          jr.result.innerHTML = `${J.turbidity[k]} NTU<br><small>pH ${J.ph[k]}</small>`;
+          jr.result.innerHTML = `${J.turbidity[k]} NTU<small>pH ${J.ph[k]}</small>`;
+          jr.tag.classList.add('has-result');
           jr.j.disabled = false;
         });
         say('👀 ดูผลใต้บีกเกอร์ทุกใบ แล้ว <b>แตะเลือกบีกเกอร์ที่ดีที่สุด</b> (ใสที่สุด และไม่ใช้สารมากเกินจำเป็น)');
@@ -93,7 +123,7 @@ export function openJarTest(onComplete: () => void, onHint: (t: string) => void,
 
   function choose(i: number) {
     if (solved || step < 3) return;
-    jars.forEach((jr, k) => jr.j.classList.toggle('picked', k === i));
+    jars.forEach((jr, k) => { jr.j.classList.toggle('picked', k === i); jr.tag.classList.toggle('picked', k === i); });
     if (i === J.best) {
       solved = true;
       sfx('success');
