@@ -13,6 +13,7 @@ import type { TreeSpot } from '../world/Props';
 import type { CollisionWorld } from '../physics/Collision';
 import type { ZoneContext } from './ZoneContext';
 import { KEEP_CLEAR, inRects, nearPaths, nearWater } from './common';
+import { parkBenches } from './buildings';
 
 /**
  * Zone A V2: จัดฉากด้วยโมเดลจาก MWA 3D Asset Pack v1
@@ -154,13 +155,11 @@ export function dressZoneA(ctx: ZoneContext, group: THREE.Group, col: CollisionW
     const c = Math.cos(pav.ry), s = Math.sin(pav.ry);
     col.addCyl(pav.x + lx * c + lz * s, pav.z - lx * s + lz * c, 0.18, pavY - 1, pavY + 4.5);
   }
-  const benches: Placement[] = [
+  parkBenches(group, col, [
     { x: -42, z: 13.5, ry: Math.PI + 0.25 },
     { x: -60.5, z: 8.5, ry: Math.PI - 0.5 },
     { x: -82, z: 57, ry: Math.PI },
-  ].map((b) => ({ ...b, y: h(b.x, b.z), s: 1.15 }));
-  for (const b of benches) col.addBox(b.x - 0.9, b.y - 0.5, b.z - 0.9, b.x + 0.9, b.y + 0.6, b.z + 0.9);
-  void placeInstances(group, P('park_bench'), benches);
+  ].map((b) => ({ ...b, y: h(b.x, b.z) })), 'zoneA_path_benches');
 
   return { pavilion: pav };
 }

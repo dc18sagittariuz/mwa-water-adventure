@@ -7,7 +7,7 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, addFence, createGrass } from '../world/Props';
 import { streetLamps } from './streetLamps';
-import { building, bench, signColliders } from './buildings';
+import { building, parkBenches, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, waterTower, wavingFlag, createBirds, createButterflies } from '../world/Decor';
 import type { ZoneContext } from './ZoneContext';
@@ -51,8 +51,7 @@ export function buildZoneA(ctx: ZoneContext) {
   // หอถังเก็บน้ำ: จุดสังเกตของศูนย์ฝึกอบรม
   waterTower(ctx, sb, -110, 24, 0.3, 11);
   KEEP_CLEAR.push({ x0: -115, x1: -105, z0: 19, z1: 29 });
-  bench(sb, col, -92, 0, 56, 0);
-  bench(sb, col, -88, 0, 56, 0);
+  parkBenches(scene, col, [{ x: -92, y: 0, z: 56 }, { x: -88, y: 0, z: 56 }], 'zoneA_benches');
   signs.push(createSign(sb, 'ศูนย์ฝึกอบรมเจ้าหน้าที่', 'จุดเริ่มต้นการเดินทาง', -95, 0, 60, 0.2, { bg: '#0d47a1' }));
   signs.push(createSign(sb, '➜ แหล่งน้ำดิบ', 'Zone A: Raw Water Source', -80, h(-80, 48), 49, -0.4, { bg: '#2e7d32', w: 3.4 }));
   // เสาไฟถนน (โมเดล Meshy) หันโคมเข้าหาถนน
@@ -259,8 +258,14 @@ export function buildZoneA(ctx: ZoneContext) {
     id: 'info_raw', tag: 'info', pos: new THREE.Vector3(-57, h(-57, 30), 31), radius: 2.6, label: () => 'อ่านป้าย: รู้จักน้ำดิบ',
     onInteract: () => ctx.ui.info('รู้จักน้ำดิบ', `<p><b>น้ำดิบ</b> คือน้ำจากแหล่งธรรมชาติ เช่น แม่น้ำ คลอง อ่างเก็บน้ำ ที่ยังไม่ผ่านกระบวนการผลิต</p><p>น้ำดิบอาจมีดินตะกอน สิ่งมีชีวิตเล็ก ๆ และเชื้อโรค จึง <b>ต้องผ่านโรงงานผลิตน้ำ</b> ก่อนจะกลายเป็นน้ำประปาที่ดื่มได้</p><p>เส้นทางของน้ำ: แหล่งน้ำดิบ ➜ คลองส่งน้ำดิบ ➜ สถานีสูบน้ำดิบ ➜ โรงงานผลิตน้ำ ➜ ระบบจ่ายน้ำ ➜ บ้านของเรา</p>`),
   });
-  bench(sb, col, -20, h(-20, 6.5), 6.5, Math.PI);
-  sb.add(new THREE.CylinderGeometry(1, 1, 1, 5), '#8d6e63', -18.6, 2.0, 5.2, -0.9, 0, 0, 0.03, 3.6, 0.03);
+  // ม้านั่งตกปลาของลุงบุญมี: ตั้งบนตลิ่งที่แห้ง (z ≥ 9) ข้างลุง หันหน้าลงแม่น้ำ
+  // คันเบ็ดพิงปลายม้านั่ง ความสูงอิงพื้นจริง (เดิมใช้ y คงที่ คันเบ็ดจึงลอยเมื่อพื้นตลิ่งต่ำลง)
+  const BB = { x: -22.6, z: 10.2 }, bby = h(BB.x, BB.z);
+  parkBenches(scene, col, [{ x: BB.x, y: bby, z: BB.z, ry: Math.PI }], 'zoneA_bench_river');
+  {
+    const tilt = -0.9, len = 5, bx = BB.x + 0.75, by = bby + 0.5, bz = BB.z - 0.25;
+    sb.add(new THREE.CylinderGeometry(1, 1, 1, 5), '#8d6e63', bx, by + Math.cos(tilt) * len / 2, bz + Math.sin(tilt) * len / 2, tilt, 0, 0, 0.03, len, 0.03);
+  }
   ctx.npcs.spawn('chief');
   ctx.npcs.spawn('tara');
   ctx.npcs.spawn('boonmee');

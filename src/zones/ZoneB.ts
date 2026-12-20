@@ -7,7 +7,7 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, addFence } from '../world/Props';
 import { streetLamps } from './streetLamps';
-import { building, bench, signColliders } from './buildings';
+import { building, parkBenches, signColliders } from './buildings';
 import { scatterTrees, scatterSimple } from './common';
 import { decorateRoadside, createBirds } from '../world/Decor';
 import { wqTable } from './ZoneA';
@@ -95,7 +95,7 @@ export function buildZoneB(ctx: ZoneContext) {
     },
   });
   ctx.npcs.spawn('somchai');
-  bench(sb, col, 26, h(26, 18.5), 18.5, 0);
+  parkBenches(scene, col, [{ x: 26, y: h(26, 18.5), z: 18.5 }], 'zoneB_benches');
   streetLamps(scene, col, [[20, 27.5], [60, 23.5], [100, 27]], h, 'zoneB_lamps');
 
   /* ---------- สะพานข้ามคลอง ---------- */

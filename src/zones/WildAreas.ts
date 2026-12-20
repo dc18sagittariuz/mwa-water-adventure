@@ -8,6 +8,8 @@ import { LANDMARKS } from '../world/config/landmarks';
 import { WATERFALLS } from '../world/config/waterNetwork';
 import { wildSite } from '../world/config/wildAreas';
 import { SHORTCUTS } from '../world/config/navigationPaths';
+import { parkBenches } from './buildings';
+import { placeModels, modelDims } from '../world/MeshyModels';
 
 /**
  * World Map V3 Phase 3 — พื้นที่ลับ จุดชมวิว และทางลัด (นอกเขตโซน สร้างพร้อมโลกหลัก พิกัดโลก)
@@ -89,27 +91,38 @@ export function buildWildAreas(ctx: ZoneContext) {
     group.add(rb);
   }
 
-  // ---------------- 2) หอชมวิวกลางป่า ----------------
+  // ---------------- 2) หอชมวิวกลางป่า (โมเดล Meshy หอสังเกตการณ์ไม้ ถ้าโหลดไม่ได้ใช้รูปทรงเดิม) ----------------
   {
     const { x, z } = lm('forest_tower');
-    const y = H(x, z), wood = '#8d6e4f', dark = '#6d4c37';
-    const hgt = 7;
-    for (const [dx, dz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) {
-      sb.box(0.35, hgt + 0.4, 0.35, dark, x + dx, y - 0.4, z + dz);
-      col.addCyl(x + dx, z + dz, 0.35, y - 1, y + hgt);
-    }
-    // ค้ำยันไขว้
-    for (const s of [-1, 1]) for (const lv of [1.5, 4.2]) {
-      sb.add(new THREE.BoxGeometry(0.16, 0.16, 5.4), wood, x + s * 1.8, y + lv + 1.2, z, 0.62, 0, 0);
-      sb.add(new THREE.BoxGeometry(5.4, 0.16, 0.16), wood, x, y + lv + 1.2, z + s * 1.8, 0, 0, 0.62);
-    }
-    sb.box(4.6, 0.3, 4.6, wood, x, y + hgt - 0.3, z);
-    for (const [dx, dz, w, d] of [[0, -2.25, 4.6, 0.12], [0, 2.25, 4.6, 0.12], [-2.25, 0, 0.12, 4.6], [2.25, 0, 0.12, 4.6]]) sb.box(w, 1, d, '#a1887f', x + dx, y + hgt, z + dz);
-    for (const [dx, dz] of [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]]) sb.box(0.18, 2.4, 0.18, dark, x + dx, y + hgt, z + dz);
-    sb.add(new THREE.ConeGeometry(3.8, 2.2, 4), '#c0623b', x, y + hgt + 3.5, z, 0, Math.PI / 4, 0);
-    // บันไดลิง (ตกแต่ง)
-    for (let i = 0; i < 12; i++) sb.box(1.1, 0.08, 0.08, '#a1887f', x, y + 0.4 + i * 0.55, z + 2.05);
-    sb.box(0.1, hgt, 0.1, dark, x - 0.55, y, z + 2.05); sb.box(0.1, hgt, 0.1, dark, x + 0.55, y, z + 2.05);
+    const TW = { s: 5.6, ry: Math.PI };
+    const [tw, , td] = modelDims('watchtower', TW.s);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) col.addCyl(x + sx * tw * 0.3, z + sz * td * 0.35, 0.3, H(x, z) - 1, H(x, z) + 6);
+    const towerG = new THREE.Group();
+    towerG.name = 'wild_forest_tower';
+    group.add(towerG);
+    void placeModels(towerG, 'watchtower', [{ x, y: H(x, z) - 0.1, z, ry: TW.ry, s: TW.s }]).then((m) => {
+      if (m) return;
+      const sb = new StaticBuilder();
+      const y = H(x, z), wood = '#8d6e4f', dark = '#6d4c37';
+      const hgt = 7;
+      for (const [dx, dz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) {
+        sb.box(0.35, hgt + 0.4, 0.35, dark, x + dx, y - 0.4, z + dz);
+      }
+      // ค้ำยันไขว้
+      for (const s of [-1, 1]) for (const lv of [1.5, 4.2]) {
+        sb.add(new THREE.BoxGeometry(0.16, 0.16, 5.4), wood, x + s * 1.8, y + lv + 1.2, z, 0.62, 0, 0);
+        sb.add(new THREE.BoxGeometry(5.4, 0.16, 0.16), wood, x, y + lv + 1.2, z + s * 1.8, 0, 0, 0.62);
+      }
+      sb.box(4.6, 0.3, 4.6, wood, x, y + hgt - 0.3, z);
+      for (const [dx, dz, w, d] of [[0, -2.25, 4.6, 0.12], [0, 2.25, 4.6, 0.12], [-2.25, 0, 0.12, 4.6], [2.25, 0, 0.12, 4.6]]) sb.box(w, 1, d, '#a1887f', x + dx, y + hgt, z + dz);
+      for (const [dx, dz] of [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]]) sb.box(0.18, 2.4, 0.18, dark, x + dx, y + hgt, z + dz);
+      sb.add(new THREE.ConeGeometry(3.8, 2.2, 4), '#c0623b', x, y + hgt + 3.5, z, 0, Math.PI / 4, 0);
+      // บันไดลิง (ตกแต่ง)
+      for (let i = 0; i < 12; i++) sb.box(1.1, 0.08, 0.08, '#a1887f', x, y + 0.4 + i * 0.55, z + 2.05);
+      sb.box(0.1, hgt, 0.1, dark, x - 0.55, y, z + 2.05); sb.box(0.1, hgt, 0.1, dark, x + 0.55, y, z + 2.05);
+      const mesh = sb.build('wild_forest_tower_legacy');
+      if (mesh) towerG.add(mesh);
+    });
     knowledge('forest_tower', x + 4.5, z + 3.5, 0.6);
   }
 
@@ -295,8 +308,7 @@ export function buildWildAreas(ctx: ZoneContext) {
     sb.box(1.6, 0.12, 6, '#a1887f', x + 6.2, y + 2.6, z - 1);
     sb.box(0.2, 0.2, 5.2, '#90a4ae', x + 5.6, y + 2.45, z - 1);
     void placeInstances(group, 'assets/environment/flower_cluster.glb', [-5, -2, 2, 5].map((dx, i) => ({ x: x + dx, y: H(x + dx, z + 4.5), z: z + 4.5, ry: i, s: 1.1 })));
-    void placeInstances(group, 'assets/environment/park_bench.glb', [{ x: x - 2, y: H(x - 2, z - 6), z: z - 6, ry: 0, s: 1 }]);
-    col.addBox(x - 3, H(x - 2, z - 6) - 1, z - 6.4, x - 1, H(x - 2, z - 6) + 0.9, z - 5.6);
+    parkBenches(group, col, [{ x: x - 2, y: H(x - 2, z - 6), z: z - 6 }], 'wild_garden_bench');
     knowledge('conservation_garden', x - 7.5, z + 1, -Math.PI / 2);
   }
 

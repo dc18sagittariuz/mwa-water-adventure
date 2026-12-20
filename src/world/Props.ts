@@ -74,13 +74,18 @@ export function createTextSprite(text: string, opts: { color?: string; bg?: stri
   }
   ctx.fillStyle = opts.color ?? '#ffffff';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = size * 0.12; ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  // ขอบตัวอักษรเมื่อไม่มีพื้นหลัง (เครื่องหมาย ! ? บนหัว NPC): เส้นบางสีส้มเข้ม มุมมน
+  // (เดิมเป็นเส้นดำโปร่งหนา 12% มุมแหลม บนตัว ! ตัวหนาจึงดูเป็นกรอบสี่เหลี่ยมดำ)
+  ctx.lineWidth = size * 0.07; ctx.lineJoin = 'round'; ctx.strokeStyle = '#a66300';
   if (!opts.bg) ctx.strokeText(text, cv.width / 2, cv.height / 2 + size * 0.06);
   ctx.fillText(text, cv.width / 2, cv.height / 2 + size * 0.06);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: true, transparent: true });
+  // ไม่เขียน depth: ส่วนโปร่งใสของป้ายจะไม่บังของโปร่งใสที่วาดทีหลัง (เป็นกรอบมืด)
+  // และไม่ทำให้เส้นขอบหมึก (ToonOutlinePass) วาดกรอบสี่เหลี่ยมรอบป้ายบนหัว NPC
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: true, depthWrite: false, transparent: true });
   const sp = new THREE.Sprite(mat);
+  sp.renderOrder = 10;
   const sc = (opts.scale ?? 1) * 0.012;
   sp.scale.set(cv.width * sc, cv.height * sc, 1);
   return sp;

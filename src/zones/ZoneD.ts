@@ -12,7 +12,7 @@ import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, createTextSprite } from '../world/Props';
 import { lerpColor } from '../minigames/common';
 import { streetLamps } from './streetLamps';
-import { bench, signColliders } from './buildings';
+import { parkBenches, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { wqTable } from './ZoneA';
@@ -366,8 +366,7 @@ export function buildZoneD(ctx: ZoneContext) {
   /* ---------- ประตูทางเข้า Zone D และตกแต่งลาน ---------- */
   signs.push(createSign(sb, 'Zone D: ศูนย์ห้องปฏิบัติการ', 'Water Quality Laboratory', ZONE_D_FENCE_X + 6, h(ZONE_D_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#00838f', w: 3.8 }));
   for (const x of [252, 262, 286, 296]) { sb.rbox(1.6, 0.5, 1.0, '#b0bec5', x, 0, 29.0, 0, 0.12); sb.sphere(0.55, '#66bb6a', x - 0.3, 0.75, 29.0, 1, 0.75, 1); sb.sphere(0.45, '#81c784', x + 0.35, 0.7, 29.0, 1, 0.8, 1); col.addBox(x - 0.8, -1, 28.5, x + 0.8, 0.9, 29.5); }
-  bench(sb, col, 268, 0, 29.2, 0);
-  bench(sb, col, 281, 0, 29.2, 0);
+  parkBenches(scene, col, [{ x: 268, y: 0, z: 29.2 }, { x: 281, y: 0, z: 29.2 }], 'zoneD_benches');
   streetLamps(scene, col, [[246, 22.5], [302, 22.5], [270, 37], [292, 37]], h, 'zoneD_lamps');
   sb.cyl(0.07, 6, '#cfd8dc', B.x0 - 1.8, 0, B.z1 + 1.6, 10);
   sb.sphere(0.12, '#ffca28', B.x0 - 1.8, 6.05, B.z1 + 1.6);
@@ -392,7 +391,7 @@ export function buildZoneD(ctx: ZoneContext) {
   sb.rbox(9.4, 0.4, 6.4, '#b0bec5', 268, pondY - 0.2, 52, 0, 0.3);
   water.addPlane(263.6, 272.4, 49.2, 54.8, pondY + 0.12, { flowAxis: 'x', depth: 0.6, flow: [0.05, 0.1], deep: '#2f8fb0', shallow: '#7fd0de' });
   col.addBox(263.3, -1, 48.8, 272.7, pondY + 0.5, 55.2);
-  for (const [x, z] of [[258, 56], [276, 47], [284, 58]]) bench(sb, col, x, h(x, z), z, Math.PI);
+  parkBenches(scene, col, [[258, 56], [276, 47], [284, 58]].map(([x, z]) => ({ x, y: h(x, z), z, ry: Math.PI })), 'zoneD_garden_benches');
   // ทางเดินหินในสวน
   for (let i = 0; i < 12; i++) { const x = 252 + i * 2.6, z = 44 + Math.sin(i * 0.7) * 2.2; sb.rbox(1.2, 0.08, 0.9, '#d7ccc8', x, h(x, z) - 0.03, z, i * 0.4, 0.2); }
 
