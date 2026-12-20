@@ -278,6 +278,14 @@ button { font-family: var(--font); cursor: pointer; }
 .slot .n { position: absolute; bottom: 0; right: 4px; font-size: 12px; font-weight: 700; }
 .slot .k { position: absolute; top: 0; left: 4px; font-size: 10px; color: #90a4ae; }
 .prompt { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: rgba(13,43,69,.85); color: #fff; padding: 8px 16px; border-radius: 14px; font-size: 17px; display: flex; gap: 8px; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+/* ระยะทางไปจุดหมายที่กำลังนำทาง (อยู่เหนือป้ายกด E) */
+.nav-chip { position: fixed; bottom: 128px; left: 50%; transform: translateX(-50%); background: rgba(14,34,58,.78); color: #fff3c4; padding: 4px 12px; border-radius: 12px; font-size: 14px; display: flex; gap: 6px; align-items: center; white-space: nowrap; pointer-events: none; max-width: min(560px, 80vw); }
+.nav-chip .nav-label { color: #fff; opacity: .85; overflow: hidden; text-overflow: ellipsis; }
+.nav-chip.arrived { background: rgba(27,94,32,.85); color: #fff; }
+.nav-chip .kbd { padding: 0 6px; }
+.prompt .prompt-alt { margin-left: 6px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 2px 8px; font: inherit; font-size: 13px; cursor: pointer; }
+body.touch .prompt .prompt-alt { padding: 6px 12px; font-size: 14px; }
+body.touch .nav-chip { bottom: 74px; font-size: 13px; }
 .kbd { background: #fff; color: var(--blue-d); border-radius: 6px; padding: 0 8px; font-weight: 700; }
 .toasts { position: fixed; z-index: 40; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(520px, 50vw); }
 .toast { background: rgba(255,255,255,.96); border-left: 6px solid var(--blue); border-radius: 12px; padding: 7px 14px; box-shadow: var(--shadow); font-size: 15px; animation: tin .3s ease-out; text-align: center; }
@@ -782,6 +790,8 @@ body.touch .icon-btn .key { display: none; }
 .atlas-list li { padding: 3px 0; border-bottom: 1px dashed #d4bf92; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .atlas-cps li .btn { margin-left: auto; padding: 3px 10px; min-height: 30px; font-size: 13.5px; box-shadow: 0 2px 0 var(--blue-d); }
 .atlas-cps li .btn:disabled { box-shadow: none; }
+.atlas-cps li.atlas-cp-best { background: #fff6cf; border-radius: 8px; }
+.atlas-cp-tag { font-size: 12px; color: #8a5a00; background: #ffe08a; border-radius: 8px; padding: 0 6px; margin-left: 4px; }
 .btn.secondary { background: #0277bd; }
 @media (max-width: 760px) {
   .atlas-card { position: absolute; left: 0; right: 0; bottom: 0; width: auto; max-height: 58%; border-left: 0; border-top: 2px solid #6b4a2f; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px rgba(0,0,0,.3); }

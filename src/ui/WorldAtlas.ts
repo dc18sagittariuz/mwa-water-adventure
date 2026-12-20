@@ -128,6 +128,7 @@ export function openWorldAtlas(host: AtlasHost) {
     const w = host.questWaypoint();
     if (w) { host.setWaypoint(w); centerOn(w.x, w.z); } else showToast('ตอนนี้ยังไม่มีเป้าหมายภารกิจ ลองคุยกับคนที่มีเครื่องหมาย ! ก่อนนะ');
   }, actions);
+  btn('⚡ <span>เดินทางด่วน</span>', 'เดินทางด่วนไป Checkpoint ที่เคยไปแล้ว', () => showTravelList(), actions);
   const clearBtn = btn('✖ <span>ยกเลิกจุดหมาย</span>', 'ยกเลิกจุดหมาย', () => { host.setWaypoint(null); }, actions);
   const fogBtn = btn('', 'เปิด/ปิดหมอก (โหมดสำรวจอิสระ)', () => { host.setFog(!host.data().fog); fogVersion = -1; }, actions);
 
@@ -221,6 +222,35 @@ export function openWorldAtlas(host: AtlasHost) {
     if (why) { b.setAttribute('disabled', ''); b.title = why; }
     b.addEventListener('click', () => { if (!host.canFastTravel(c.id)) { m.close(); host.fastTravel(c.id); } });
     return { b, why };
+  };
+
+  /** รายการ Checkpoint ทั้งหมดสำหรับเดินทางด่วน (แนะนำจุดที่ใกล้เป้าหมายภารกิจที่สุด) */
+  const showTravelList = () => {
+    selected = null;
+    const d = host.data();
+    card.innerHTML = '';
+    card.classList.remove('hidden');
+    const close = el('button', 'atlas-card-close', '✕');
+    close.setAttribute('aria-label', 'ปิด');
+    close.addEventListener('click', () => select(null));
+    const body = el('div', 'atlas-card-body');
+    card.append(close, body);
+    const goal = host.questWaypoint();
+    const usable = CHECKPOINTS.filter((c) => !host.canFastTravel(c.id));
+    const best = goal ? usable.slice().sort((a, b) => Math.hypot(a.x - goal.x, a.z - goal.z) - Math.hypot(b.x - goal.x, b.z - goal.z))[0] : undefined;
+    body.innerHTML = `<div class="atlas-card-band" style="background:#0277bd">⚡ เดินทางด่วน</div>
+      <p class="atlas-card-sub">เดินไปแตะ Checkpoint (แผ่นวงกลมสีฟ้า) ครั้งแรก แล้วจะเดินทางด่วนกลับมาที่นั่นได้ทุกเมื่อ ภารกิจและของในกระเป๋ายังอยู่ครบ</p>`;
+    const ul = el('ul', 'atlas-list atlas-cps');
+    for (const c of CHECKPOINTS) {
+      const isBest = c === best;
+      const li = el('li', isBest ? 'atlas-cp-best' : '', `${d.visited.includes(c.id) ? '🚩' : '⚪'} ${escapeHtml(c.name)}${isBest ? ' <b class="atlas-cp-tag">ใกล้ภารกิจ</b>' : ''} `);
+      const { b, why } = travelBtn(c);
+      b.classList.add('small');
+      li.appendChild(b);
+      if (why) li.title = why;
+      ul.appendChild(li);
+    }
+    body.appendChild(ul);
   };
 
   const select = (h: Hit | null) => {

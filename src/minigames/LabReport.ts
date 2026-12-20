@@ -9,7 +9,7 @@ import { feedbackBox, quiz, type Sfx } from './common';
  */
 export function openLabReport(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
   const m = openModal('📊 จอแสดงผล: แปลผลคุณภาพน้ำ', { wide: true });
-  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เทียบค่าที่ตรวจได้กับ <b>เกณฑ์ตัวอย่าง</b> แล้ว <b>แตะช่องที่ไม่ผ่านเกณฑ์</b> ให้เป็นสีแดง แถวล่างสุดจะสรุปว่าแต่ละขวดผ่านหรือไม่ผ่าน จากนั้นกด "ส่งผลการแปลผล"<br><span class="sim-tag">⚠️ เกณฑ์ในเกมเป็นข้อมูลจำลอง แก้ไขได้ในไฟล์ src/config/labCriteria.ts</span>'));
+  m.body.appendChild(el('div', 'mg-intro', '<b>เป้าหมาย:</b> เทียบค่าที่ตรวจได้กับ <b>เกณฑ์ตัวอย่าง</b> แล้ว <b>แตะช่องที่ไม่ผ่านเกณฑ์</b> ให้เป็นสีแดง แถวล่างสุดจะสรุปว่าแต่ละขวดผ่านหรือไม่ผ่าน จากนั้นกด "ส่งผลการแปลผล"<br><span class="sim-tag">⚠️ เกณฑ์ในเกมเป็นข้อมูลจำลอง ใช้เพื่อการเรียนรู้ ไม่ใช่ค่ามาตรฐานจริง</span>'));
   const marks = new Map<string, boolean>();
   const tbl = el('table', 'lab-table report');
   const { fb, say: say0 } = feedbackBox();

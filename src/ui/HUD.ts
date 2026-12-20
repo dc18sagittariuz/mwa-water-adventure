@@ -15,9 +15,13 @@ export interface HUDData {
   hotbar: { id: string; count: number }[];
   selected: number;
   prompt: string | null;
+  /** จำนวนจุดโต้ตอบอื่นในระยะ (> 0 = แสดงปุ่มสลับเป้าหมาย) */
+  promptAlt?: number;
   wq: WQStage;
   zoneName: string;
   map: MapDynamic;
+  /** จุดหมายที่กำลังนำทาง: ชื่อ ระยะที่เหลือ (m) และถึงแล้วหรือยัง */
+  nav?: { label: string; dist: number; arrived: boolean } | null;
 }
 
 /** HUD ในเกม: เลเวล XP เหรียญ ภารกิจ มินิแมพ ฮอตบาร์ คุณภาพน้ำ */
@@ -34,11 +38,12 @@ export class HUD {
   private staticMap: HTMLCanvasElement;
   private hotbar: HTMLDivElement;
   private prompt: HTMLDivElement;
+  private navChip: HTMLDivElement;
   private toasts: HTMLDivElement;
   private hint: HTMLDivElement;
   private mmRotBtn!: HTMLButtonElement;
   private cache: Record<string, string> = {};
-  onButton?: (b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact') => void;
+  onButton?: (b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle') => void;
   onSelectSlot?: (i: number) => void;
   /** มินิแมป: ระยะที่แสดง (เมตร) และโหมดหมุนตามกล้อง */
   mmRange = 80;
@@ -105,11 +110,12 @@ export class HUD {
     tr.append(mmWrap, this.coin, btns);
 
     this.hotbar = el('div', 'hotbar');
+    this.navChip = el('div', 'nav-chip hidden');
     this.prompt = el('div', 'prompt hidden');
     this.prompt.addEventListener('click', () => this.onButton?.('interact'));
     this.toasts = el('div', 'toasts');
     this.hint = el('div', 'crosshair-hint', 'คลิกที่ฉากเพื่อหมุนกล้องด้วยเมาส์ • กด Esc เพื่อปล่อยเมาส์/หยุดเกม');
-    this.root.append(tl, tr, this.hotbar, this.prompt, this.toasts, this.hint);
+    this.root.append(tl, tr, this.hotbar, this.navChip, this.prompt, this.toasts, this.hint);
     uiRoot().appendChild(this.root);
     this.staticMap = buildStaticMap();
     setTimeout(() => this.hint.classList.add('hidden'), 12000);
@@ -153,7 +159,9 @@ export class HUD {
     this.set('title', d.levelTitle, () => (this.pcTitle.textContent = `${d.levelTitle} • ${d.levelTitleTh}`));
     this.set('xp', `${d.xp}/${d.nextXp}/${d.zoneName}`, () => {
       this.xpFill.style.width = `${Math.round(d.progress * 100)}%`;
-      this.pcSub.innerHTML = `<span>XP ${d.xp}${d.nextXp ? ` / ${d.nextXp}` : ' (สูงสุด)'}</span><span>${escapeHtml(d.zoneName)}</span>`;
+      // XP ถึงเลเวลสุดท้ายแล้วแต่ยังไม่ได้ดูฉากจบ (Water Guardian ได้หลังฉากจบ) ไม่แสดงเกินเพดาน เช่น 2640/2400
+      const xpText = d.nextXp === null ? `XP ${d.xp} (สูงสุด)` : d.xp >= d.nextXp ? `XP ${d.nextXp} / ${d.nextXp} ✨` : `XP ${d.xp} / ${d.nextXp}`;
+      this.pcSub.innerHTML = `<span>${xpText}</span><span>${escapeHtml(d.zoneName)}</span>`;
     });
     this.set('coins', `${d.coins}`, () => (this.coin.innerHTML = `${ICON.drop}<b>${d.coins}</b> <small>Water Drop Coins</small>`));
     const qKey = d.quest ? `${d.quest.id}|${d.questReady}|${d.objectives.map((o) => `${o.cur}/${o.max}${o.done}`).join(',')}` : 'none';
@@ -180,10 +188,31 @@ export class HUD {
       });
       this.hotbar.classList.toggle('hidden', d.hotbar.length === 0);
     });
-    this.set('prompt', d.prompt ?? '', () => {
+    const nav = d.nav ?? null;
+    // ระยะปัดเป็นเมตร (ระยะไกลปัดทีละ 5 m) เพื่อไม่ต้องวาด DOM ใหม่ทุกเฟรม
+    const navDist = nav ? (nav.dist < 30 ? Math.round(nav.dist) : Math.round(nav.dist / 5) * 5) : 0;
+    this.set('nav', nav ? `${nav.label}|${navDist}|${nav.arrived}|${!!d.prompt}` : '', () => {
+      this.navChip.classList.toggle('hidden', !nav);
+      if (!nav) return;
+      this.navChip.classList.toggle('arrived', nav.arrived);
+      const touch = document.body.classList.contains('touch');
+      this.navChip.innerHTML = nav.arrived
+        ? `🎯 <b>ถึงแล้ว</b> ${d.prompt ? (touch ? '• แตะปุ่มด้านล่าง' : '• กด <span class="kbd">E</span>') : '• เดินเข้าใกล้อีกนิด'}<span class="nav-label">${escapeHtml(nav.label)}</span>`
+        : `🧭 <b>${navDist} ม.</b><span class="nav-label">${escapeHtml(nav.label)}</span>`;
+    });
+    const alt = d.promptAlt ?? 0;
+    this.set('prompt', `${d.prompt ?? ''}|${alt}`, () => {
       this.prompt.classList.toggle('hidden', !d.prompt);
       const touch = document.body.classList.contains('touch');
-      if (d.prompt) this.prompt.innerHTML = touch ? `👆 แตะ: ${escapeHtml(d.prompt)}` : `${t('hud.press')} <span class="kbd">E</span> ${escapeHtml(d.prompt)}`;
+      if (!d.prompt) return;
+      this.prompt.innerHTML = touch ? `👆 แตะ: ${escapeHtml(d.prompt)}` : `${t('hud.press')} <span class="kbd">E</span> ${escapeHtml(d.prompt)}`;
+      if (alt > 0) {
+        // อยู่ใกล้หลายจุด: ปุ่มสลับเป้าหมาย (คอมกด Tab มือถือแตะปุ่ม)
+        const sw = el('button', 'prompt-alt', touch ? `⇄ สลับ (${alt + 1})` : `<span class="kbd">Tab</span> สลับ (${alt + 1})`);
+        sw.title = 'สลับไปจุดโต้ตอบอื่นที่อยู่ใกล้ ๆ';
+        sw.addEventListener('click', (e) => { e.stopPropagation(); this.onButton?.('cycle'); });
+        this.prompt.appendChild(sw);
+      }
     });
     // มินิแมปวาดด้วย canvas 2D ทุกเฟรมหนักสำหรับมือถือ: จำกัดที่ ~15 ครั้ง/วินาที (คอม ~30)
     const now = performance.now();

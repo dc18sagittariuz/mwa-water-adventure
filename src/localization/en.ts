@@ -8,7 +8,7 @@ export const en: Partial<Record<I18nKey, string>> = {
   'menu.characters': 'Characters',
   'menu.settings': 'Settings',
   'menu.language': 'Language',
-  'menu.phase': 'Prototype Phase 1: Zones A–B, Quests 1–3',
+  'menu.phase': '6 zones, 12 main quests: from raw water to your tap',
   'menu.confirmNew': 'Starting a new game erases your saved progress. Continue?',
   'menu.noSave': 'No saved game yet',
   'home.nav.home': 'Home',

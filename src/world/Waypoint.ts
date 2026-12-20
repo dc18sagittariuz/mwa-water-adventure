@@ -22,7 +22,24 @@ export class WaypointSystem {
   private routeAge = 0;
   private dummy = new THREE.Object3D();
   static CRUMBS = 9;
+  /** จุดหมายทั่วไป (สถานที่ โซน Checkpoint): ถึงแล้วหมุดหายไป */
   onReached?: (t: WaypointTarget) => void;
+  /**
+   * จุดหมายของภารกิจ/NPC: ถึงแล้ว "ไม่ลบหมุด" (หมุดอยู่จนกว่าจะโต้ตอบสำเร็จและภารกิจคืบหน้า)
+   * เรียกครั้งเดียวเมื่อเข้าใกล้ ถ้าเดินออกไปไกลแล้วกลับมาจะเรียกอีกครั้ง
+   */
+  onArrived?: (t: WaypointTarget) => void;
+  /**
+   * ตรวจว่าถึงจุดหมายของภารกิจ/NPC แล้วหรือไม่ (ผูกกับระยะกด E ของจุดโต้ตอบ)
+   * ไม่ได้กำหนด = ใช้ระยะ ARRIVE_QUEST
+   */
+  isAtTarget?: (t: WaypointTarget, p: THREE.Vector3) => boolean;
+  /** อยู่ที่จุดหมายของภารกิจแล้ว (รอผู้เล่นกด E) */
+  arrived = false;
+  /** ระยะถึงจุดหมายทั่วไป */
+  static ARRIVE = 5;
+  /** ระยะถึงจุดหมายของภารกิจ/NPC เมื่อไม่มีจุดโต้ตอบให้เทียบ (ใกล้กว่าระยะกด E ของ NPC 3.2 m) */
+  static ARRIVE_QUEST = 2.6;
 
   constructor(scene: THREE.Scene, private col: CollisionWorld) {
     const beamMat = new THREE.ShaderMaterial({
@@ -53,7 +70,12 @@ export class WaypointSystem {
     scene.add(this.group);
   }
 
+  /** จุดหมายแบบที่ต้องโต้ตอบให้สำเร็จก่อนหมุดจะหาย */
+  static sticky(t: WaypointTarget | null) { return !!t && (t.kind === 'quest' || t.kind === 'npc'); }
+
   set(t: WaypointTarget | null) {
+    const same = !!t && !!this.target && t.kind === this.target.kind && Math.hypot(t.x - this.target.x, t.z - this.target.z) < 0.5;
+    if (!same) this.arrived = false;
     this.target = t;
     this.route = [];
     this.lastRouteAt.set(1e9, 1e9);
@@ -71,11 +93,21 @@ export class WaypointSystem {
 
   /** ระยะทางตามเส้นทางที่เหลือ (เมตร) */
   get remaining() { return this.route.length ? routeLength(this.route) : 0; }
+  /** ระยะที่เหลือ (เมตร) ตามเส้นทาง หรือระยะตรงถ้ายังไม่มีเส้นทาง */
+  distanceFrom(p: THREE.Vector3) {
+    if (!this.target) return 0;
+    return Math.max(this.remaining, Math.hypot(p.x - this.target.x, p.z - this.target.z));
+  }
 
   update(dt: number, p: THREE.Vector3, t: number) {
     if (!this.target) return;
     const tg = this.target;
-    if (Math.hypot(p.x - tg.x, p.z - tg.z) < 5) {
+    const d = Math.hypot(p.x - tg.x, p.z - tg.z);
+    if (WaypointSystem.sticky(tg)) {
+      const at = this.isAtTarget ? this.isAtTarget(tg, p) : d < WaypointSystem.ARRIVE_QUEST;
+      if (at && !this.arrived) { this.arrived = true; this.onArrived?.(tg); }
+      else if (this.arrived && d > 9) this.arrived = false;
+    } else if (d < WaypointSystem.ARRIVE) {
       const done = tg;
       this.set(null);
       this.onReached?.(done);
@@ -98,7 +130,7 @@ export class WaypointSystem {
     const n = WaypointSystem.CRUMBS;
     for (let i = 0; i < n; i++) {
       const sp = sampleRoute(r, 3 + i * 3.5 + ((t * 2) % 3.5));
-      if (!sp || Math.hypot(sp.x - tg.x, sp.z - tg.z) < 3) { this.dummy.scale.setScalar(0); }
+      if (!sp || this.arrived || Math.hypot(sp.x - tg.x, sp.z - tg.z) < 3) { this.dummy.scale.setScalar(0); }
       else {
         this.dummy.position.set(sp.x, this.ground(sp.x, sp.z) + 0.35, sp.z);
         this.dummy.rotation.set(0, sp.dir, 0);
