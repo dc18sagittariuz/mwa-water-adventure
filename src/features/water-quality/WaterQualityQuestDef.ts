@@ -1,4 +1,5 @@
 import type { QuestDef } from '../../config/quests';
+import type { GameState } from '../../core/GameState';
 import { assess, findCriteria } from './WaterQualityCriteria';
 import { paramDef } from './WaterQualityParameters';
 import { BOARD_CONFIG } from './WaterQualityConfig';
@@ -35,6 +36,11 @@ function readyLines(): string[] {
 }
 
 const taps = SCENARIO.locations.map((l) => [l.tap.x, l.tap.z] as [number, number]);
+/** ตัวอย่างของบ้านที่ i (ลำดับเดียวกับ markers ของก๊อก) */
+const sampleAt = (st: GameState, i: number) =>
+  (st.data as { waterQuality?: { samples?: Record<string, SampleRecord> } }).waterQuality?.samples?.[SCENARIO.locations[i]?.locationId ?? ''];
+/** ห้องปฏิบัติการตามลำดับ markers ของขั้น lab */
+const LAB_ORDER = ['physical', 'chemical', 'micro'] as const;
 const boardFront: [number, number] = [BOARD_CONFIG.position.x, BOARD_CONFIG.position.z + 2];
 
 /** ภารกิจย่อย "นักสำรวจคุณภาพน้ำชุมชน" — ใช้ Quest Engine เดิม (src/quests/QuestManager.ts) */
@@ -50,10 +56,17 @@ export const COMMUNITY_WQ_QUEST: QuestDef = {
         const learned = (st.data as { waterQuality?: { learned?: string[] } }).waterQuality?.learned ?? [];
         return LEARN_TOPIC_IDS.every((id) => learned.includes(id)) ? 1 : 0;
       } },
-    { id: 'samples', type: 'interact', target: 'wq_house_sample', count: 3, text: 'เก็บตัวอย่างน้ำจากก๊อก', hint: 'ใช้ขวดเก็บตัวอย่างที่ก๊อกหน้าบ้านป้าสมศรี บ้านป้าฝน และบ้านป้าน้อย (ดูจุดบนแผนที่)', markers: taps },
-    { id: 'field', type: 'interact', target: 'wq_field_test', count: 3, text: 'ตรวจภาคสนามด้วย Water Scanner', hint: 'หลังเก็บตัวอย่าง ตรวจภาคสนามที่ก๊อกเดิมด้วย Water Scanner (เครื่องมือสมมติในเกม)', markers: taps },
+    { id: 'samples', type: 'interact', target: 'wq_house_sample', count: 3, text: 'เก็บตัวอย่างน้ำจากก๊อก', hint: 'ใช้ขวดเก็บตัวอย่างที่ก๊อกหน้าบ้านป้าสมศรี บ้านป้าฝน และบ้านป้าน้อย (ดูจุดบนแผนที่)', markers: taps,
+      markerDone: (st, i) => !!sampleAt(st, i) },
+    { id: 'field', type: 'interact', target: 'wq_field_test', count: 3, text: 'ตรวจภาคสนามด้วย Water Scanner', hint: 'หลังเก็บตัวอย่าง ตรวจภาคสนามที่ก๊อกเดิมด้วย Water Scanner (เครื่องมือสมมติในเกม)', markers: taps,
+      markerDone: (st, i) => !!sampleAt(st, i)?.fieldTestedAt },
     { id: 'deliver', type: 'interact', target: 'wq_lab_deliver', count: 1, text: 'ส่งตัวอย่างให้คุณต้นที่ห้องปฏิบัติการ (Zone D)', hint: 'คุณต้นอยู่ในห้องจุลชีววิทยา ฝั่งขวาสุดของศูนย์ห้องปฏิบัติการ Zone D', markers: [[292.6, 16.5]] },
-    { id: 'lab', type: 'interact', target: 'wq_lab_room', count: 3, text: 'ตรวจวิเคราะห์ในห้องกายภาพ เคมี และจุลชีววิทยา', hint: 'ใช้โต๊ะตรวจทั้ง 3 ห้องในศูนย์ห้องปฏิบัติการ Zone D กับตัวอย่าง F1–F3', markers: [[257, 14.4], [273, 14.4], [290, 14.4]] },
+    { id: 'lab', type: 'interact', target: 'wq_lab_room', count: 3, text: 'ตรวจวิเคราะห์ในห้องกายภาพ เคมี และจุลชีววิทยา', hint: 'ใช้โต๊ะตรวจทั้ง 3 ห้องในศูนย์ห้องปฏิบัติการ Zone D กับตัวอย่าง F1–F3', markers: [[257, 14.4], [273, 14.4], [290, 14.4]],
+      // แต่ละห้องตรวจตัวอย่างทั้ง 3 บ้านพร้อมกัน: ห้องที่ตรวจแล้วหายจากแผนที่ทันที
+      markerDone: (st, i) => {
+        const recs = SCENARIO.locations.map((_, k) => sampleAt(st, k)).filter((r): r is SampleRecord => !!r);
+        return recs.length > 0 && recs.every((r) => !!r.lab?.[LAB_ORDER[i]]);
+      } },
     { id: 'map', type: 'interact', target: 'wq_map_update', count: 1, text: 'อัปเดตผลลงแผนที่จำลองที่ป้ายแผนที่', hint: 'กลับไปที่ป้ายแผนที่คุณภาพน้ำกลางลานชุมชน Zone F แล้วบันทึกผลลงแผนที่จำลอง', markers: [boardFront] },
     { id: 'return', type: 'return', target: 'somsri', text: 'รายงานผลให้ป้าสมศรี', hint: 'ป้าสมศรียืนอยู่หน้าบ้านริมลานชุมชน', markers: [[400, 26.5]] },
   ],

@@ -142,6 +142,10 @@ export function buildZoneF(ctx: ZoneContext) {
     taps.push({ x, y: h(x, z) + 0.02, z, ry, s: 0.47 });
     col.addBox(x - 0.3, -1, z - 0.3, x + 0.3, h(x, z) + 1, z + 0.3);
   };
+  /** ตำแหน่งปากก๊อกของเสาก๊อกหิน (Meshy stone_tap s = 0.47): สูง 0.75 m ยื่นจากแกนเสา 0.27 m ไปทาง ry */
+  const tapSpout = (x: number, z: number, ry: number, out = 0.27): [number, number, number] =>
+    [x + Math.sin(ry) * out, h(x, z) + 0.02 + 0.75, z + Math.cos(ry) * out];
+  const HOUSE_TAP = { x: 392, z: 42.4, ry: Math.PI };
   const H = VILLAGE.home;
   tapPost(H.x, 17.2);
   inter.add({
@@ -196,7 +200,7 @@ export function buildZoneF(ctx: ZoneContext) {
   sb.rbox(0.5, 1.0, 0.4, '#8d6e63', 418.5, h(418.5, 44.4), 44.4, 0, 0.06);
   sb.add(new THREE.TorusGeometry(0.35, 0.08, 6, 16), '#43a047', 418.5, h(418.5, 44.4) + 0.6, 44.15, 0, 0, 0);
   col.addBox(418.2, -1, 44.1, 418.8, h(418.5, 44.4) + 1, 44.7);
-  tapPost(392, 42.4, Math.PI);
+  tapPost(HOUSE_TAP.x, HOUSE_TAP.z, HOUSE_TAP.ry);
   // ก๊อกหน้าบ้านหลังอื่น ๆ (ตกแต่ง) ข้ามบ้านที่มีก๊อกภารกิจหรือก๊อกเก็บตัวอย่างอยู่ใกล้แล้ว
   const questTaps = [...taps.map((t) => [t.x, t.z]), [397.6, 17.6], [408.6, 44.4], [450.2, 14.4]];
   for (const [x, z, ry] of homeTaps) if (!questTaps.some(([qx, qz]) => Math.hypot(qx - x, qz - z) < 5)) tapPost(x, z, ry);
@@ -207,10 +211,24 @@ export function buildZoneF(ctx: ZoneContext) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, len, 6), streamMat);
     m.position.set(tp.id === 'school' ? 430 : tp.x, tp.id === 'school' ? 0.95 + len / 2 + 0.05 : sy + (tp.id === 'park' ? 0.35 : 0.42), tp.id === 'school' ? 16.6 : tp.z - (tp.id === 'park' ? -0.1 : 0.4) * (tp.id === 'house' ? -1 : 1));
     if (tp.id === 'park') { m.rotation.x = Math.PI / 2.4; m.position.z = 43.5; m.position.y = sy + 0.25; }
+    if (tp.id === 'house') {
+      // สายน้ำออกจากปากก๊อกของเสาก๊อกหิน (Meshy) ตกลงแท่นรองน้ำ: ปากก๊อกอยู่ห่างแกนเสา TAP_SPOUT.out ไปทาง ry
+      const [px, py, pz] = tapSpout(HOUSE_TAP.x, HOUSE_TAP.z, HOUSE_TAP.ry);
+      const top = py - 0.02, bot = h(px, pz) + 0.18;
+      m.geometry.dispose();
+      m.geometry = new THREE.CylinderGeometry(0.03, 0.045, top - bot, 6);
+      m.position.set(px, (top + bot) / 2, pz);
+    }
     scene.add(m);
     const pud = new THREE.Mesh(new THREE.CircleGeometry(tp.id === 'school' ? 0.01 : 0.9, 14), new THREE.MeshStandardMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.45, roughness: 0.05 }));
     pud.rotation.x = -Math.PI / 2;
-    pud.position.set(tp.x, sy + 0.03, tp.id === 'house' ? tp.z - 1.0 : tp.z - 1.0);
+    pud.position.set(tp.x, sy + 0.03, tp.z - 1.0);
+    if (tp.id === 'house') {
+      // แอ่งน้ำล้นจากแท่นรองน้ำ ตรงหน้าเสาก๊อก
+      const [px, , pz] = tapSpout(HOUSE_TAP.x, HOUSE_TAP.z, HOUSE_TAP.ry, 0.75);
+      pud.scale.setScalar(0.8);
+      pud.position.set(px, h(px, pz) + 0.03, pz);
+    }
     scene.add(pud);
     // อ่างล้างมือโรงเรียนเดินถึงได้ทั้งสองฝั่ง (ฝั่งอาคารเรียนและฝั่งถนน) จึงวางจุดกดไว้กลางราง
     const tapZ = tp.id === 'house' ? tp.z - 1.0 : tp.id === 'school' ? 16.9 : tp.z + 1.2;
@@ -293,17 +311,18 @@ export function buildZoneF(ctx: ZoneContext) {
   const PK = VILLAGE.park;
   sb.rbox(13, 0.05, 15, '#9ccc65', PK.x, h(PK.x, PK.z) - 0.03, 49, 0, 0.04);
   for (let i = 0; i < 9; i++) { const x = PK.x - 4 + Math.sin(i * 0.9) * 2.4, z = 41 + i * 1.8; sb.rbox(1.0, 0.07, 0.8, '#d7ccc8', x, h(x, z) - 0.02, z, i * 0.5, 0.2); }
-  // แปลงดอกไม้กลม: พุ่มดอกไม้ (โมเดล Meshy) บนแปลงดินเดิม
+  // แปลงดอกไม้กลม: พุ่มชมพู (Pink Petal Hedge) และพุ่มไม้ Meshy บนแปลงดินเดิม
   const bedL = new StaticBuilder(), hedges: ModelPlacement[] = [], blossoms: ModelPlacement[] = [];
   for (const [x, z, c] of [[412, 52, '#f06292'], [420.5, 50, '#ffd54f'], [413, 56.5, '#ba68c8']] as [number, number, string][]) {
     sb.cylR(1.1, 0.35, '#a1887f', x, h(x, z) + 0.17, z, 0, 0, 0, 16);
     for (let k = 0; k < 7; k++) bedL.sphere(0.16, k % 2 ? c : '#66bb6a', x + Math.cos(k) * 0.6, h(x, z) + 0.45, z + Math.sin(k) * 0.6);
-    if (c === '#ffd54f') for (const dz of [-0.45, 0.45]) blossoms.push({ x, y: h(x, z) + 0.33, z: z + dz, ry: dz > 0 ? 0 : Math.PI, s: 1.7 });
+    // แปลงกลางใช้พุ่มไม้ Meshy (Compact Stylized Forest Bush) 2 พุ่ม แทนพุ่มดอกไม้ทรงก้อนเมฆเดิม
+    if (c === '#ffd54f') for (const dz of [-0.45, 0.45]) blossoms.push({ x: x + dz * 0.4, y: h(x, z) + 0.3, z: z + dz, ry: dz * 3, s: 1.0 });
     else hedges.push({ x, y: h(x, z) + 0.33, z, ry: x * 0.7, s: 1.5 });
     col.addCyl(x, z, 1.1, -1, 0.5);
   }
   meshyOr('pink_hedge', hedges, bedL);
-  meshyOr('blossom_bush', blossoms, new StaticBuilder());
+  meshyOr('round_bush', blossoms, new StaticBuilder());
   const benchSpots: [number, number, number][] = [[411.5, 47, Math.PI / 2]];
   // V2: แปลงผักชุมชน (รดน้ำด้วยบัวรดน้ำ ประหยัดกว่าสายยาง)
   const gardens = [{ x: 419.6, z: 54.6 }, { x: 419.6, z: 57.0 }].map((g) => ({ ...g, y: h(g.x, g.z), ry: 0 }));
@@ -314,12 +333,27 @@ export function buildZoneF(ctx: ZoneContext) {
 
   /* ---------- บอร์ดชุมชน (Quest 12: คำแนะนำประหยัดน้ำ) ---------- */
   const BD = VILLAGE.board;
-  for (const s of [-1, 1]) sb.box(0.15, 2.2, 0.15, '#6d4c41', BD.x + s * 1.4, 0, BD.z);
-  sb.rbox(3.2, 1.6, 0.15, '#8d6e63', BD.x, 0.9, BD.z, 0, 0.05);
-  sb.box(2.9, 1.3, 0.04, '#fff8e1', BD.x, 1.05, BD.z + 0.09);
-  for (const [dx, dy, c] of [[-0.8, 1.6, '#81d4fa'], [0.3, 1.4, '#a5d6a7'], [0.9, 1.75, '#ffcc80'], [-0.4, 1.15, '#f48fb1']] as [number, number, string][]) sb.box(0.6, 0.45, 0.02, c, BD.x + dx, dy, BD.z + 0.12);
-  sb.gableRoof(3.6, 0.6, 0.4, '#5d4037', BD.x, 2.5, BD.z);
-  col.addBox(BD.x - 1.6, -1, BD.z - 0.2, BD.x + 1.6, 2.6, BD.z + 0.2);
+  // บอร์ดไม้แกะสลัก (โมเดล Meshy "Carved Wooden Headboard" กว้าง BOARD_W m) ติดกระดาษประกาศ 4 แผ่นบนแผ่นไม้ด้านหน้า (+z)
+  // ถ้าโหลดไม่ได้ใช้บอร์ดหลังคาจั่วเดิม
+  const BOARD_W = 3.2, [, BOARD_H] = modelDims('notice_board', BOARD_W);
+  // กระดาษอยู่ในกรอบแผ่นไม้ (ขอบบนโค้งต่ำลงที่ด้านข้าง จึงวางแผ่นด้านข้างให้ต่ำกว่าตรงกลาง)
+  const notes: [number, number, string][] = [[-0.72, 1.38, '#81d4fa'], [0.15, 1.5, '#a5d6a7'], [0.78, 1.28, '#ffcc80'], [-0.25, 1.02, '#f48fb1']];
+  void placeModels(env, 'notice_board', [{ x: BD.x, y: h(BD.x, BD.z) - 0.02, z: BD.z, ry: 0, s: BOARD_W }], { name: 'zoneF_notice_board' }).then((m) => {
+    const b = new StaticBuilder();
+    if (m) {
+      // แผ่นไม้ของโมเดลอยู่ที่ z ±0.03 x กว้าง: กระดาษแปะชิดผิวด้านหน้า
+      for (const [dx, dy, c] of notes) b.box(0.5, 0.36, 0.015, c, BD.x + dx, dy, BD.z + 0.03 * BOARD_W + 0.012);
+    } else {
+      for (const s of [-1, 1]) b.box(0.15, 2.2, 0.15, '#6d4c41', BD.x + s * 1.4, 0, BD.z);
+      b.rbox(3.2, 1.6, 0.15, '#8d6e63', BD.x, 0.9, BD.z, 0, 0.05);
+      b.box(2.9, 1.3, 0.04, '#fff8e1', BD.x, 1.05, BD.z + 0.09);
+      for (const [dx, dy, c] of notes) b.box(0.6, 0.45, 0.02, c, BD.x + dx, dy, BD.z + 0.12);
+      b.gableRoof(3.6, 0.6, 0.4, '#5d4037', BD.x, 2.5, BD.z);
+    }
+    const mesh = b.build('zoneF_board_notes');
+    if (mesh) env.add(mesh);
+  });
+  col.addBox(BD.x - 1.6, -1, BD.z - 0.2, BD.x + 1.6, Math.max(2.6, BOARD_H), BD.z + 0.2);
   inter.add({
     id: 'advice_quiz', tag: 'advice_quiz', pos: new THREE.Vector3(BD.x, 0, BD.z + 1.4), radius: 2.2, priority: 1,
     label: () => (quests.isActive('q12') && !quests.isObjectiveDone('q12', 'advice') ? 'ติดคำแนะนำประหยัดน้ำ' : 'อ่านบอร์ดชุมชน'),

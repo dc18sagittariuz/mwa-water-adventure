@@ -222,6 +222,20 @@ function buildBridgeMesh(sb: StaticBuilder, b: WorldBridge) {
   }
 }
 
+/** แผ่นกลมวางตามพื้น (ลานหิน) UV เป็นพิกัดโลก / 2.2 m ให้ลายหินต่อกับทางหิน */
+function drapedDisc(cx: number, cz: number, r: number, lift: number, seg = 24, rings = 3) {
+  const g = new THREE.RingGeometry(0, r, seg, rings);
+  g.rotateX(-Math.PI / 2);
+  const pa = g.getAttribute('position') as THREE.BufferAttribute, ua = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < pa.count; i++) {
+    const x = cx + pa.getX(i), z = cz + pa.getZ(i);
+    pa.setXYZ(i, x, pathSurfaceY(x, z) + lift, z);
+    ua.setXY(i, (x - cx) / 2.2, (z - cz) / 2.2);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /* =====================================================================
  * ฐานของโลก (พิกัดโลก): ภูมิประเทศเกาะ ทะเล แม่น้ำ ทางเดิน สะพาน ป่า
  * ===================================================================== */
@@ -286,20 +300,19 @@ export function buildBaseWorld(ctx: ZoneContext) {
     m.receiveShadow = true;
     m.name = `nav_${p.def.id}`;
     scene.add(m);
+    // ปลายทางหินเป็นลานกลมเล็ก ๆ (ไม่ใช่ขอบตัดเหลี่ยม) ทางแยกกับทางดิน/ถนนในโซนจึงดูต่อกันเรียบร้อย
+    if (main) for (const e of [p.pts[0], p.pts[p.pts.length - 1]]) {
+      if (Math.hypot(e[0] - HUB[0], e[1] - HUB[1]) < 1) continue; // ทางแยกกลางเกาะมีลานหินใหญ่อยู่แล้ว
+      const cap = new THREE.Mesh(drapedDisc(e[0], e[1], p.def.width * 0.62, 0.085), cobble());
+      cap.receiveShadow = true;
+      cap.name = `nav_${p.def.id}_end`;
+      scene.add(cap);
+    }
   }
 
   // ลานหินที่ทางแยกกลางเกาะ
   {
-    const R = 7.5, plaza = new THREE.RingGeometry(0, R, 40, 6);
-    plaza.rotateX(-Math.PI / 2);
-    const pa = plaza.getAttribute('position') as THREE.BufferAttribute, ua = plaza.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < pa.count; i++) {
-      const x = HUB[0] + pa.getX(i), z = HUB[1] + pa.getZ(i);
-      pa.setXYZ(i, x, worldHeight(x, z) + 0.075, z);
-      ua.setXY(i, (x - HUB[0]) / 2.2, (z - HUB[1]) / 2.2);
-    }
-    plaza.computeVertexNormals();
-    const pm = new THREE.Mesh(plaza, cobble());
+    const pm = new THREE.Mesh(drapedDisc(HUB[0], HUB[1], 7.5, 0.075, 40, 6), cobble());
     pm.receiveShadow = true; pm.name = 'hub_plaza';
     scene.add(pm);
   }
@@ -481,6 +494,21 @@ async function placeStoneBridge(ctx: ZoneContext, b: WorldBridge) {
  * ===================================================================== */
 const ROAD_SEGMENTS: Record<ZoneId, [number, number]> = { A: [-200, 3], B: [3, 122], C: [122, 237], D: [237, 313], E: [313, 378], F: [378, 460] };
 
+/**
+ * ตัดเส้นถนนให้พอดีช่วง x0..x1 โดยเติมจุดที่ขอบช่วง (interpolate)
+ * เดิมเลือกเฉพาะจุดที่อยู่ในช่วง ถนนในโซนจึงหยุดก่อนขอบโซน 4–14 m ทางหินเชื่อมโซนเลยไปจบกลางหญ้า
+ */
+export function clipRoad(path: V2[], x0: number, x1: number): V2[] {
+  const out: V2[] = [];
+  const lerpAt = (a: V2, b: V2, x: number): V2 => { const t = (x - a[0]) / (b[0] - a[0]); return [x, a[1] + (b[1] - a[1]) * t]; };
+  for (let i = 0; i < path.length; i++) {
+    const p = path[i], prev = path[i - 1];
+    if (prev) for (const e of [x0, x1]) if ((prev[0] - e) * (p[0] - e) < 0) out.push(lerpAt(prev, p, e));
+    if (p[0] >= x0 - 0.01 && p[0] <= x1 + 0.01) out.push(p);
+  }
+  return out;
+}
+
 export function buildZoneBase(ctx: ZoneContext, id: ZoneId) {
   const { scene, col, water } = ctx;
   const preset = GRAPHICS_PRESETS[ctx.quality];
@@ -488,7 +516,7 @@ export function buildZoneBase(ctx: ZoneContext, id: ZoneId) {
   const [rx0, rx1] = ROAD_SEGMENTS[id];
 
   // ทางเดินหลักภายในโซน (ถนนเดิมตัดเฉพาะช่วงของโซนนี้)
-  const seg = ROAD_PATH.filter(([x]) => x >= rx0 - 0.01 && x <= rx1 + 0.01);
+  const seg = clipRoad(ROAD_PATH, rx0, rx1);
   if (seg.length >= 2) {
     const road = new THREE.Mesh(buildRibbon(seg, 6.4, terrainHeight, 0.06, 8, 1.5), roadMat);
     road.receiveShadow = true;

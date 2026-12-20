@@ -276,6 +276,7 @@ export class QuestManager {
           // จุดที่ทำแล้วไม่ต้องแสดงบนแผนที่ ให้เห็นชัดว่าเหลือจุดไหน
           const f = o.flags?.[i];
           if (f && this.state.flag(f)) return;
+          if (o.markerDone?.(this.state, i)) return;
           const w = legacyToWorld(x, z);
           out.push({ x: w.x, z: w.z, kind: 'objective' });
         });

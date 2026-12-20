@@ -7,6 +7,7 @@ import { bus } from '../../core/EventBus';
 import { QUESTS, CURRENT_PHASE } from '../../config/quests';
 import { newSaveData, type SaveData } from '../../save/SaveManager';
 import { legacyToWorld } from '../../world/config/zoneDefinitions';
+import { SCENARIO } from '../../features/water-quality/WaterQualityScenario';
 
 function boot(d: SaveData) {
   const state = new GameState();
@@ -109,6 +110,24 @@ describe('Water Quality Explorer: steps done before accepting', () => {
     const { quests } = boot(saveWithWQ('available', ALL.slice(0, 3)));
     quests.accept(WQ);
     expect(quests.isObjectiveDone(WQ, 'board')).toBe(false);
+  });
+
+  it('each lab room disappears from the map once checked, before the other rooms are done', () => {
+    const d = saveWithWQ('active', ALL);
+    d.activeQuest = WQ;
+    d.quests[WQ].progress = { board: 1, samples: 3, field: 3, deliver: 1, lab: 1 };
+    const rec = (id: string) => ({ sampleId: id, locationId: id, collectedAt: 'x', sampleType: 'tap', status: 'delivered' as const, fieldTestedAt: 'x', lab: { chemical: 'x' } });
+    const wq = (d as SaveData & { waterQuality: { samples: Record<string, unknown> } }).waterQuality;
+    const def = QUESTS.find((q) => q.id === WQ)!;
+    const lab = def.objectives.find((o) => o.id === 'lab')!;
+    // ทุกบ้านตรวจห้องเคมีแล้ว (ห้องกายภาพและจุลชีวฯ ยังไม่ได้ตรวจ)
+    for (const l of SCENARIO.locations) wq.samples[l.locationId] = rec(l.locationId);
+    const { quests } = boot(d);
+    const w = (i: number) => { const [x, z] = lab.markers![i]; const p = legacyToWorld(x, z); return { x: p.x, z: p.z, kind: 'objective' as const }; };
+    const ms = quests.markers();
+    expect(ms).toContainEqual(w(0));
+    expect(ms).not.toContainEqual(w(1));
+    expect(ms).toContainEqual(w(2));
   });
 
   it('the board topic list matches the ids the quest checks', async () => {
