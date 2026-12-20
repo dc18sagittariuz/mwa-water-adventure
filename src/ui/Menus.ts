@@ -94,6 +94,7 @@ export function openSettings(s: GameSettings, onChange: (s: GameSettings) => voi
       m.body.appendChild(row);
     };
     toggle('🌫️ หมอกบนแผนที่ <small>(ปิด = โหมดสำรวจอิสระ)</small>', () => s.mapFog !== false, (v) => (s.mapFog = v));
+    toggle('🎬 คัตซีนวิดีโอ <small>(ปิดเพื่อประหยัดเน็ต)</small>', () => s.cinematics !== false, (v) => (s.cinematics = v));
     toggle('🧭 มินิแมปหมุนตามกล้อง', () => !!s.minimapRotate, (v) => (s.minimapRotate = v));
     const lang = el('div', 'settings-row', `<span>🌐 ${t('settings.language')}</span>`);
     lang.appendChild(languageButtons(s, () => { onChange(s); render(); }));

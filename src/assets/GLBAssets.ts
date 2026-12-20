@@ -22,6 +22,23 @@ const cache = new Map<string, Promise<GLTF>>();
 const inflight = new Set<Promise<GLTF>>();
 export const pendingAssetLoads = () => [...inflight];
 
+/**
+ * แปลง attribute ที่บีบแบบ KHR_mesh_quantization (int8/int16 normalized) เป็น float32
+ * ต้องทำก่อน applyMatrix4/merge ไม่งั้นค่าที่เกินช่วง [-1, 1] จะถูกตัดจนรูปทรงพัง
+ */
+export function toFloatGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  if (src.index) g.setIndex(src.index.clone());
+  for (const [k, a] of Object.entries(src.attributes)) {
+    if (a instanceof THREE.BufferAttribute && (k === 'skinIndex' || (a.array instanceof Float32Array && !a.normalized))) { g.setAttribute(k, a.clone()); continue; }
+    const n = a.count, sz = a.itemSize, out = new Float32Array(n * sz);
+    for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) out[i * sz + c] = a.getComponent(i, c);
+    g.setAttribute(k, new THREE.BufferAttribute(out, sz));
+  }
+  for (const gr of src.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
+  return g;
+}
+
 export function loadGLB(path: string): Promise<GLTF> {
   const url = assetUrl(path);
   let p = cache.get(url);
@@ -50,8 +67,7 @@ export function vcMaterial(kind: 'matte' | 'soft' = 'matte') {
 }
 
 function colorize(mesh: THREE.Mesh): THREE.BufferGeometry {
-  const src = mesh.geometry;
-  let g = src.clone();
+  let g = toFloatGeometry(mesh.geometry);
   // ไฟล์ที่มีสีต่อ vertex อยู่แล้ว (เช่น ต้นไม้ Meshy ที่ bake texture เป็นสี) เก็บสีนั้นไว้
   const keepColor = !!g.getAttribute('color');
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(keepColor && k === 'color')) g.deleteAttribute(k);
@@ -133,7 +149,7 @@ export function loadStaticGeometry(path: string): Promise<THREE.BufferGeometry> 
         if (!m.isMesh) return;
         const pos = m.geometry.getAttribute('position');
         if (!pos || !pos.count) return;
-        const c = m.geometry.clone();
+        const c = toFloatGeometry(m.geometry);
         c.applyMatrix4(m.matrixWorld);
         geos.push(c);
       });

@@ -13,6 +13,8 @@ export interface GameSettings {
   playerModel: 'male' | 'female';
   /** หมอกบนแผนที่ (ปิด = โหมดสำรวจอิสระ/โหมดการเรียนการสอน เห็นทั้งเกาะ) */
   mapFog: boolean;
+  /** เล่นคัตซีนวิดีโอ (ปิดได้สำหรับเน็ตช้า/ประหยัดเน็ต) */
+  cinematics?: boolean;
   /** มินิแมปหมุนตามกล้อง (false = ทิศเหนืออยู่ด้านบนเสมอ) */
   minimapRotate: boolean;
   /** ระยะที่มินิแมปแสดง (เมตร) */
@@ -21,7 +23,7 @@ export interface GameSettings {
 
 export function defaultSettings(): GameSettings {
   const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-  return { master: 0.8, music: 0.5, sfx: 0.8, muted: false, graphics: mobile ? 'low' : 'medium', language: 'th', mouseSensitivity: 1, invertY: false, playerModel: 'male', mapFog: true, minimapRotate: false, minimapRange: 80 };
+  return { master: 0.8, music: 0.5, sfx: 0.8, muted: false, graphics: mobile ? 'low' : 'medium', language: 'th', mouseSensitivity: 1, invertY: false, playerModel: 'male', mapFog: true, cinematics: true, minimapRotate: false, minimapRange: 80 };
 }
 
 export const GRAPHICS_PRESETS = {
