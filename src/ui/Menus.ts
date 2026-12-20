@@ -116,7 +116,7 @@ export function languageButtons(s: GameSettings, after: () => void) {
 
 /* ---------------------------- เมนูหลัก (หน้าแรก) ---------------------------- */
 // หน้าแรกแบบเว็บแลนดิ้ง: แถบนำทาง, Hero (ฉาก 3D ของเกมเป็นพื้นหลัง), จุดเด่น 4 ข้อ, การ์ด 6 โซน และ Aqua ชวนเล่น
-// ภาพตัวละครตัดจากภาพ concept ของโปรเจกต์ ภาพการ์ดโซนและ Aqua เรนเดอร์จากโมเดล GLB ของเกมเอง (public/assets/ui/home)
+// ภาพตัวละครตัดจากภาพ concept ของโปรเจกต์ ภาพการ์ดโซนวาดสีน้ำด้วย Nano Banana 3 ส่วน Aqua เรนเดอร์จากโมเดล GLB ของเกม (public/assets/ui/home)
 const homeImg = (f: string) => `${import.meta.env.BASE_URL}assets/ui/home/${f}`;
 const hi = (body: string, vb = '0 0 24 24') => `<svg class="hi" viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const HOME_ICON = {
