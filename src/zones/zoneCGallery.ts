@@ -7,6 +7,7 @@ import { KEEP_CLEAR } from './common';
 import { glbSign } from './zoneAEnv';
 import { wqTable } from './ZoneA';
 import { buildClarifier } from './zoneCClarifier';
+import { parkBenches } from './buildings';
 
 /**
  * Zone C V2: ลานจำลองกระบวนการผลิตน้ำ (Treatment Process Gallery)
@@ -144,9 +145,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
     col.addCyl(ox, oz, 0.12, yAt(ox, oz) - 0.5, yAt(ox, oz) + 1.1);
   }
   void placeInstances(env, 'assets/environment/bollard_light.glb', bollards, { castShadow: false });
-  const benches: Placement[] = [{ x: 184.5, z: 41.6, ry: 0 }, { x: 205, z: 41.4, ry: 0 }].map((b) => ({ ...b, y: yAt(b.x, b.z), s: 1.15 }));
-  for (const b of benches) col.addBox(b.x - 1.05, b.y - 0.5, b.z - 0.4, b.x + 1.05, b.y + 0.6, b.z + 0.4);
-  void placeInstances(env, 'assets/environment/park_bench.glb', benches);
+  parkBenches(env, col, [{ x: 184.5, z: 41.6, ry: 0 }, { x: 205, z: 41.4, ry: 0 }].map((b) => ({ ...b, y: yAt(b.x, b.z) })), 'zoneC_benches');
 
   /* ---------- ป้ายความรู้ + จุดฝึกซ้ำ ---------- */
   const sim = '<p class="sim-tag">นิทรรศการแบบจำลองเพื่อการเรียนรู้ ไม่ใช่ผังหรือค่าควบคุมของโรงงานจริง</p>';

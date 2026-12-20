@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { StaticBuilder } from '../world/StaticBuilder';
+import { StaticBuilder } from '../world/StaticBuilder';
+import { placeModels } from '../world/MeshyModels';
 import type { CollisionWorld } from '../physics/Collision';
 const BOXG = new THREE.BoxGeometry(1, 1, 1);
 let rboxg: THREE.BufferGeometry | null = null;
@@ -134,6 +135,26 @@ export function bench(sb: StaticBuilder, col: CollisionWorld, x: number, y: numb
     sb.addYXZ(BOXG, '#4b5a63', x + c * k - s * 0.27, y + 0.65, z - s * k - c * 0.27, -0.15, ry, 0, 0.07, 0.4, 0.06);
   }
   col.addCyl(x, z, 0.8, y - 0.5, y + 0.6);
+}
+
+/** ม้านั่งทั้งเกมใช้โมเดล Meshy ตัวเดียวกัน ยาว 1.8 m ทิศเดียวกับ bench() (ด้านนั่งหัน +z เมื่อ ry = 0) */
+export const BENCH_LEN = 1.8;
+export interface BenchSpot { x: number; y: number; z: number; ry?: number }
+
+/** วางม้านั่งโมเดล Meshy (park_bench) พร้อม collider ถ้าโหลดโมเดลไม่ได้ใช้ม้านั่งไม้ระแนงเดิม */
+export function parkBenches(parent: THREE.Object3D, col: CollisionWorld, spots: BenchSpot[], name = 'park_benches') {
+  if (!spots.length) return;
+  for (const p of spots) col.addCyl(p.x, p.z, 0.8, p.y - 0.5, p.y + 0.6);
+  const g = new THREE.Group();
+  g.name = name;
+  parent.add(g);
+  void placeModels(g, 'park_bench', spots.map((p) => ({ x: p.x, y: p.y, z: p.z, ry: p.ry ?? 0, s: BENCH_LEN }))).then((m) => {
+    if (m) return;
+    const sb = new StaticBuilder(), noCol = { addCyl() {} } as unknown as CollisionWorld;
+    for (const p of spots) bench(sb, noCol, p.x, p.y, p.z, p.ry ?? 0);
+    const mesh = sb.build(`${name}_legacy`);
+    if (mesh) g.add(mesh);
+  });
 }
 
 /** เสาไฟริมทาง: เสาเรียว แขนโค้ง โคมทรงมน */

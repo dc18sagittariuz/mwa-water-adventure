@@ -6,7 +6,7 @@ import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
 import { createSign, createGrass, createTextSprite } from '../world/Props';
 import { streetLamps } from './streetLamps';
-import { building, bench, signColliders } from './buildings';
+import { building, parkBenches, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
 import { decorateRoadside, createBirds, createButterflies, wavingFlag } from '../world/Decor';
 import { questAction } from './ZoneE';
@@ -461,14 +461,8 @@ export function buildZoneF(ctx: ZoneContext) {
   signs.push(createSign(sb, 'Zone F: ชุมชนผู้ใช้น้ำ', 'Customer Village', ZONE_F_FENCE_X + 6, h(ZONE_F_FENCE_X + 6, 38.5), 38.5, -0.2, { bg: '#ef6c00', w: 3.8 }));
   streetLamps(scene, col, [[384, 24.6], [404, 24.6], [426, 24.6], [446, 24.6], [398, 39.6], [426, 39.6], [446, 39.6]], h, 'zoneF_lamps');
   benchSpots.push([414, 19.0, 0], [418.5, 26.2, Math.PI]);
-  // ม้านั่งไม้ (โมเดล Meshy) collider เท่าม้านั่งเดิม ถ้าโหลดไม่ได้ใช้ม้านั่งเดิม
-  const benchL = legacy('zoneF_bench_legacy');
-  for (const [x, z] of benchSpots) col.addCyl(x, z, 0.8, h(x, z) - 0.5, h(x, z) + 0.6);
-  void placeModels(env, 'park_bench', benchSpots.map(([x, z, ry]) => ({ x, y: h(x, z), z, ry, s: 1.8 }))).then((m) => {
-    if (m) return;
-    for (const [x, z, ry] of benchSpots) bench(benchL.b, col, x, h(x, z), z, ry);
-    benchL.use();
-  });
+  // ม้านั่งไม้ (โมเดล Meshy) ถ้าโหลดไม่ได้ใช้ม้านั่งเดิม
+  parkBenches(env, col, benchSpots.map(([x, z, ry]) => ({ x, y: h(x, z), z, ry })), 'zoneF_benches');
   // หอนาฬิกา/เสาธงกลางลาน
   sb.cyl(0.07, 6, '#cfd8dc', SQ.x - 6, 0, 18.6, 10);
   col.addCyl(SQ.x - 6, 18.6, 0.15, -1, 6);

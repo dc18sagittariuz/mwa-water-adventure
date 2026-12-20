@@ -1,6 +1,6 @@
 import { ROAD_PATH, TRAIL_PATHS, RIVER_PATH, RIVER_HALF_WIDTH, CANAL, SUMP, ZONE_FENCE_X, type V2 } from '../config/worldLayout';
 import { distToPolyline, mulberry32 } from '../core/math';
-import { terrainHeight, currentFrame, worldReserved, zoneWeightAt } from '../world/Terrain';
+import { terrainHeight, currentFrame, worldReserved, zoneWeightAt, worldRiverDistance } from '../world/Terrain';
 import type { TreeSpot } from '../world/Props';
 import type { CollisionWorld } from '../physics/Collision';
 
@@ -46,6 +46,9 @@ export function outsideZoneArea(x: number, z: number, margin = 1.5) {
   const wx = x + f.ox, wz = z + f.oz;
   const zw = zoneWeightAt(wx, wz);
   if (zw.zone && zw.zone.id !== f.zone && zw.w > 0.2) return true;
+  // แม่น้ำของโลกที่ไหลผ่านขอบโซน (เช่นแม่น้ำใต้ Zone A) อยู่ในพื้นที่ที่ w = 1 ด้วย ต้องกันไว้ก่อน ไม่งั้นต้นไม้ไปขึ้นกลางน้ำ
+  const rv = worldRiverDistance(wx, wz);
+  if (rv.d < rv.hw + 1 + margin || (rv.d < rv.hw + 12 && terrainHeight(x, z) < rv.y + 0.3)) return true;
   if (zw.w > 0.98 && zw.zone?.id === f.zone) return false;
   return worldReserved(wx, wz, margin);
 }
