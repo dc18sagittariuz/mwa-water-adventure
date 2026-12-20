@@ -7,8 +7,8 @@ import type { DataMode, ParameterId, WaterQualityDataset } from './WaterQualityT
 /**
  * ตัววาดแผนที่คุณภาพน้ำบน Canvas 2D (ใช้ทั้งหน้าจอเต็มและ texture บนบอร์ดในฉาก)
  * - โหมดจำลอง: ผังชุมชน Zone F จากพิกัดโลกเกม (ไม่ใช่ภูมิศาสตร์จริง)
- * - โหมดข้อมูลจริง: พิกัด WGS84 (lon/lat) แบบ equirectangular + ชั้น GeoJSON ที่ได้รับอนุญาต (ถ้ามี)
- *   ไม่วาดขอบเขตหรือตำแหน่งใดขึ้นเอง ถ้าไม่มีไฟล์ขอบเขต จะแสดงเฉพาะจุดตรวจตามพิกัดต้นฉบับ
+ * - โหมดข้อมูลจริง: พิกัด WGS84 (lon/lat) ฉายแบบ Web Mercator ให้ตรงกับแผนที่ฐาน OpenStreetMap
+ *   + ชั้น GeoJSON ที่ได้รับอนุญาต (ถ้ามี) ไม่วาดขอบเขตหรือตำแหน่งใดขึ้นเอง
  * - วาดใหม่เฉพาะเมื่อข้อมูล/มุมมองเปลี่ยน (ไม่วาดทุกเฟรม)
  */
 export interface GeoLayer { name: string; kind: 'boundary' | 'service_area'; features: { type: string; coordinates: unknown }[] }
@@ -43,6 +43,19 @@ export function onVillageArt(cb: () => void): () => void {
   return () => artWaiters.delete(cb);
 }
 
+/**
+ * แผนที่ฐาน OpenStreetMap (เฉพาะโหมดข้อมูลจริงบนหน้าจอ ไม่ใช้กับบอร์ดในฉาก)
+ * ต้องแสดงเครดิต "© OpenStreetMap contributors" ทุกครั้งที่แสดงแผ่นแผนที่ (UI แสดงลิงก์ไว้มุมล่างขวา)
+ * นโยบายการใช้งาน: https://operations.osmfoundation.org/policies/tiles/ — โหลดเฉพาะแผ่นที่เห็น แคชในหน่วยความจำ
+ */
+export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_MAX_ZOOM = 19;
+const tiles = new Map<string, HTMLImageElement | 'loading' | 'error'>();
+const TILE_CACHE_MAX = 400;
+
+/** ละติจูด → พิกัด y ของ Web Mercator ในหน่วย "องศา" (ให้สเกลเท่าลองจิจูด) */
+export const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+
 export class WaterQualityMap {
   /** มุมมอง: พิกัดแผนที่ → px (CSS) */
   k = 1; tx = 0; ty = 0; minK = 1;
@@ -54,7 +67,9 @@ export class WaterQualityMap {
   private layers: GeoLayer[] = [];
   selected: string | null = null;
   w = 0; h = 0;
-  constructor(readonly canvas: HTMLCanvasElement, private opts: { board?: boolean; cluster?: boolean } = {}) {}
+  /** เรียกเมื่อแผ่นแผนที่ฐานโหลดเสร็จ (ให้ UI วาดใหม่) */
+  onBasemap: (() => void) | null = null;
+  constructor(readonly canvas: HTMLCanvasElement, private opts: { board?: boolean; cluster?: boolean; basemap?: boolean } = {}) {}
 
   setLayers(l: GeoLayer[]) { this.layers = l; }
 
@@ -70,16 +85,16 @@ export class WaterQualityMap {
     this.views = list;
     if (mode === 'real') {
       const xs = list.map((p) => p.wx), ys = list.map((p) => p.wy);
-      for (const l of this.layers) for (const f of l.features) eachCoord(f.coordinates, (lon, lat) => { xs.push(lon); ys.push(-lat); });
+      for (const l of this.layers) for (const f of l.features) eachCoord(f.coordinates, (lon, lat) => { xs.push(lon); ys.push(-mercY(lat)); });
       this.bounds = xs.length ? pad({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, 0.08) : { x0: 100, x1: 101, y0: -14, y1: -13 };
     } else this.bounds = { ...SIM_BOUNDS };
   }
 
-  /** พิกัดของจุดในระนาบแผนที่ (จำลอง = x/z ของโลกเกม, จริง = lon/-lat) */
+  /** พิกัดของจุดในระนาบแผนที่ (จำลอง = x/z ของโลกเกม, จริง = lon / -mercY(lat)) */
   private project(st: StationView['station']): Pt | null {
     if (this.mode === 'simulation') return st.game ? { x: st.game.x, y: st.game.z } : null;
     if (st.latitude === null || st.longitude === null) return null;
-    return { x: st.longitude, y: -st.latitude };
+    return { x: st.longitude, y: -mercY(st.latitude) };
   }
 
   resize(w: number, h: number, dpr = 1) {
@@ -96,8 +111,8 @@ export class WaterQualityMap {
     this.minK = k; this.k = k;
     this.tx = this.w / 2 - ((b.x0 + b.x1) / 2) * k; this.ty = this.h / 2 - ((b.y0 + b.y1) / 2) * k;
   }
-  /** สเกลแกน x ของข้อมูลจริง (ลองจิจูดหดตามละติจูด) */
-  private sx() { return this.mode === 'real' ? Math.cos(((-(this.bounds.y0 + this.bounds.y1) / 2) * Math.PI) / 180) : 1; }
+  /** สเกลแกน x (Web Mercator ใช้สเกลเท่ากันทั้งสองแกนอยู่แล้ว) */
+  private sx() { return 1; }
   toScreen(x: number, y: number): Pt {
     const cx = (this.bounds.x0 + this.bounds.x1) / 2;
     return { x: (cx + (x - cx) * this.sx()) * this.k + this.tx, y: y * this.k + this.ty };
@@ -193,16 +208,66 @@ export class WaterQualityMap {
   }
   private drawGeo(g: CanvasRenderingContext2D) {
     g.fillStyle = '#e8eef1'; g.fillRect(0, 0, this.w, this.h);
+    if (this.opts.basemap && !this.opts.board) this.drawTiles(g);
     for (const l of this.layers) {
       g.strokeStyle = l.kind === 'service_area' ? '#1565c0' : '#78909c';
       g.fillStyle = l.kind === 'service_area' ? 'rgba(21,101,192,.08)' : 'rgba(255,255,255,.4)';
       g.lineWidth = l.kind === 'service_area' ? 2 : 1;
       for (const f of l.features) {
         g.beginPath();
-        eachRing(f, (ring) => ring.forEach(([lon, lat], i) => { const p = this.toScreen(lon, -lat); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }));
+        eachRing(f, (ring) => ring.forEach(([lon, lat], i) => { const p = this.toScreen(lon, -mercY(lat)); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }));
         g.fill('evenodd'); g.stroke();
       }
     }
+  }
+
+  /** วาดแผ่นแผนที่ OSM ที่อยู่ในจอ (แผ่นที่ยังไม่โหลดใช้แผ่นซูมต่ำกว่าที่มีอยู่แทนชั่วคราว) */
+  private drawTiles(g: CanvasRenderingContext2D) {
+    if (typeof Image === 'undefined' || this.k <= 0) return;
+    const z = Math.max(0, Math.min(OSM_MAX_ZOOM, Math.round(Math.log2((this.k * this.dpr * 360) / 256))));
+    const n = 2 ** z;
+    const lonAt = (px: number) => (px - this.tx) / this.k;
+    const mAt = (py: number) => -(py - this.ty) / this.k;
+    const tileX = (lon: number) => Math.floor(((lon + 180) / 360) * n);
+    const tileY = (m: number) => Math.floor(((180 - m) / 360) * n);
+    const x0 = Math.max(0, tileX(lonAt(0))), x1 = Math.min(n - 1, tileX(lonAt(this.w)));
+    const y0 = Math.max(0, tileY(mAt(0))), y1 = Math.min(n - 1, tileY(mAt(this.h)));
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const lonL = (tx / n) * 360 - 180, lonR = ((tx + 1) / n) * 360 - 180;
+      const mT = 180 - (ty / n) * 360, mB = 180 - ((ty + 1) / n) * 360;
+      const a = this.toScreen(lonL, -mT), b = this.toScreen(lonR, -mB);
+      const img = this.tile(z, tx, ty);
+      if (img) { g.drawImage(img, a.x, a.y, b.x - a.x + 0.5, b.y - a.y + 0.5); continue; }
+      // ใช้แผ่นของซูมที่ต่ำกว่า (ถ้าโหลดไว้แล้ว) ระหว่างรอ
+      for (let up = 1; up <= 4 && z - up >= 0; up++) {
+        const pz = z - up, f = 2 ** up, px = Math.floor(tx / f), py = Math.floor(ty / f);
+        const p = tiles.get(`${pz}/${px}/${py}`);
+        if (p instanceof HTMLImageElement) {
+          const s = 256 / f;
+          g.drawImage(p, (tx - px * f) * s, (ty - py * f) * s, s, s, a.x, a.y, b.x - a.x + 0.5, b.y - a.y + 0.5);
+          break;
+        }
+      }
+    }
+    g.restore();
+  }
+  private tile(z: number, x: number, y: number): HTMLImageElement | null {
+    const key = `${z}/${x}/${y}`;
+    const t = tiles.get(key);
+    if (t instanceof HTMLImageElement) return t;
+    if (t) return null;
+    if (tiles.size >= TILE_CACHE_MAX) { const first = tiles.keys().next().value; if (first !== undefined) tiles.delete(first); }
+    tiles.set(key, 'loading');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => { tiles.set(key, img); this.onBasemap?.(); };
+    img.onerror = () => tiles.set(key, 'error');
+    img.src = OSM_TILE_URL.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+    return null;
   }
 
   /* -------------------- จุดตรวจ (รูปหยดน้ำ) + จัดกลุ่ม -------------------- */

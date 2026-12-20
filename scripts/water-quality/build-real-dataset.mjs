@@ -116,7 +116,7 @@ export function buildDataset(rows, stationsDoc, now = new Date()) {
     datasetVersion: `twq-${now.toISOString().slice(0, 16).replace(/[-:T]/g, '')}`,
     publishedAt: loggedAt ?? now.toISOString(),
     dataAsOf: latestAt || null,
-    criteriaVersion: null,
+    criteriaVersion: 'MWA-2565-10-11',
     stations,
   };
 }

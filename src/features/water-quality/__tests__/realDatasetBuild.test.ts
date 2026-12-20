@@ -39,3 +39,20 @@ describe('real dataset builder (sheet → schemaVersion 1)', () => {
     expect(toIso('bad')).toBeNull();
   });
 });
+
+describe('MWA tap water criteria (11 Oct 2565) on real data', () => {
+  it('assesses chlorine, turbidity and pH; leaves conductivity not assessed', async () => {
+    const { assess, findCriteria } = await import('../WaterQualityCriteria');
+    const r = (parameterId: string, value: number, unit: string) => ({ parameterId, value, unit, qualifier: null, testStatus: 'completed', criteriaId: null }) as never;
+    const a = (pid: 'free_residual_chlorine' | 'turbidity' | 'ph' | 'conductivity', v: number, unit: string, type = 'tap_water') => assess(r(pid, v, unit), findCriteria('real', pid, type));
+    expect(a('free_residual_chlorine', 0.42, 'mg/L')).toBe('within');
+    expect(a('free_residual_chlorine', 0.1, 'mg/L')).toBe('outside');
+    expect(a('free_residual_chlorine', 2.33, 'mg/L', 'treated_water')).toBe('outside');
+    expect(a('turbidity', 1.0, 'NTU')).toBe('within');
+    expect(a('turbidity', 1.2, 'NTU', 'distribution')).toBe('outside');
+    expect(a('ph', 9.02, '')).toBe('outside');
+    expect(a('ph', 7.2, '')).toBe('within');
+    expect(a('conductivity', 400, 'µS/cm')).toBe('not_assessed');
+    expect(findCriteria('real', 'ph', 'raw_water')).toBeNull();
+  });
+});

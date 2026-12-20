@@ -72,6 +72,7 @@ node scripts/water-quality/build-real-dataset.mjs public/data/water-quality-real
 - A row with pH = 0 is treated as a sensor fault and all its values are `invalid`. Conductivity = 0 is `invalid` on its own. Empty cells are left out.
 - The dataset keeps the latest reading per station per day for the last 7 days, so the date filter works.
 - If the fetch fails, the step is `continue-on-error`: the site still deploys, without the file, and the real tab shows "ยังไม่สามารถเรียกดูข้อมูลคุณภาพน้ำจริงได้ในขณะนี้". Players with a cached copy see it marked stale.
-- No real criteria are configured yet, so every real value shows as "not assessed" (grey).
+- Points are coloured with the MWA tap water criteria announced 11 Oct 2565 (`data/real-criteria.json`): free chlorine 0.2–2.0 mg/L, turbidity ≤ 1.0 NTU, pH 6.5–8.5 (plus TDS, colour, coliform and E. coli for future data). Conductivity has no criterion there, so it stays "not assessed". The criteria apply to treated, distribution and tap water, which covers every TWQMS station.
+- The real map draws OpenStreetMap tiles (`tile.openstreetmap.org`) under the stations, with the required "© OpenStreetMap contributors" link in the corner. Only visible tiles are loaded and they are cached in memory, per the OSM tile usage policy. For heavy traffic, switch `OSM_TILE_URL` in `WaterQualityMap.ts` to a commercial tile provider.
 
 Test locally: `node scripts/water-quality/build-real-dataset.mjs public/data/water-quality-real.json`, then `VITE_REAL_DATA_ENABLED=true VITE_WATER_QUALITY_DATA_URL=data/water-quality-real.json npm run dev`. The generated file is git-ignored.
