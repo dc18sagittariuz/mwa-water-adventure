@@ -9,7 +9,7 @@ export interface GameSettings {
   language: 'th' | 'en';
   mouseSensitivity: number;
   invertY: boolean;
-  /** ตัวละครผู้เล่น: ชาย (player.glb) หรือ หญิง (player_female.glb) */
+  /** ตัวละครผู้เล่น: ชาย (player.glb) หรือ หญิง (female worker = technician_female_meshy.glb ตาม manifest) */
   playerModel: 'male' | 'female';
   /** หมอกบนแผนที่ (ปิด = โหมดสำรวจอิสระ/โหมดการเรียนการสอน เห็นทั้งเกาะ) */
   mapFog: boolean;
