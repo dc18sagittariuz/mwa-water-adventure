@@ -1,5 +1,6 @@
 import { openModal } from '../ui/Modal';
 import { el, button } from '../ui/dom';
+import { assetUrl } from '../assets/GLBAssets';
 import { TAP_SIM, POLLUTION_SIM, criterion, meets } from '../config/labCriteria';
 import { feedbackBox, quiz, stepOrder, type Sfx } from './common';
 import type { AskDef } from '../zones/ZoneContext';
@@ -320,41 +321,71 @@ export function openTapTest(onComplete: () => void, onHint: (t: string) => void,
 }
 
 /* ===================== Quest 12: ตรวจสุขลักษณะระบบน้ำในบ้าน ===================== */
-interface Spot { id: string; x: number; y: number; icon: string; name: string; risk: boolean; text: string }
+/** จุดตรวจวางเป็น % ของภาพ home_check.webp (ภาพสีน้ำจาก Nano Banana 3, 16:9) — side = ด้านที่ป้ายชื่อโผล่ */
+interface Spot { id: string; x: number; y: number; icon: string; name: string; risk: boolean; text: string; side?: 'l' | 'r' }
 const HOME_SPOTS: Spot[] = [
-  { id: 'lid', x: 75, y: 0, icon: '🛢️', name: 'ฝาถังเก็บน้ำเปิดค้าง', risk: true, text: 'ฝาถังต้องปิดสนิทเสมอ กันฝุ่น ใบไม้ แมลง และสัตว์ตกลงไปในน้ำ' },
-  { id: 'hose', x: 20, y: 70, icon: '🪣', name: 'สายยางจุ่มอยู่ในถังน้ำสกปรก', risk: true, text: 'ถ้าแรงดันในท่อลดลง น้ำสกปรกอาจไหลย้อนเข้าท่อได้ (Backflow) อย่าจุ่มปลายสายยางในภาชนะ' },
-  { id: 'sticker', x: 75, y: 50, icon: '🗓️', name: 'ป้ายล้างถังล่าสุด: 3 ปีก่อน', risk: true, text: 'ถังเก็บน้ำควรล้างทำความสะอาดเป็นประจำ เช่น ทุก 6 เดือน (คำแนะนำทั่วไป) ตะกอนสะสมทำให้น้ำไม่สะอาด' },
-  { id: 'drip', x: 45, y: 64, icon: '💧', name: 'ก๊อกน้ำหยดตลอดเวลา', risk: true, text: 'ก๊อกหยดวันละนิด รวมกันเป็นน้ำสูญเปล่ามาก ควรเปลี่ยนวาล์วหรือยางก๊อก' },
-  { id: 'vent', x: 57, y: 17, icon: '🕸️', name: 'ช่องระบายอากาศมีตะแกรงกันแมลง', risk: false, text: 'ดีแล้ว! ตะแกรงช่วยกันแมลงและสัตว์เล็กเข้าถัง' },
-  { id: 'float', x: 92, y: 20, icon: '🎈', name: 'ลูกลอยตัดน้ำทำงานปกติ', risk: false, text: 'ดีแล้ว! ลูกลอยช่วยตัดน้ำเมื่อถังเต็ม ไม่ให้น้ำล้นทิ้ง' },
-  { id: 'meter', x: 9, y: 40, icon: '⏱️', name: 'มาตรวัดน้ำหน้าบ้าน', risk: false, text: 'มาตรวัดน้ำปกติ ลองปิดก๊อกทุกตัวแล้วดูว่าเข็มยังหมุนไหม ถ้ายังหมุน อาจมีท่อรั่วในบ้าน' },
+  { id: 'lid', x: 88, y: 15, icon: '🛢️', name: 'ฝาถังเก็บน้ำเปิดค้าง', risk: true, text: 'ฝาถังต้องปิดสนิทเสมอ กันฝุ่น ใบไม้ แมลง และสัตว์ตกลงไปในน้ำ' },
+  { id: 'hose', x: 35.5, y: 82, icon: '🪣', name: 'สายยางจุ่มอยู่ในถังน้ำสกปรก', risk: true, text: 'ถ้าแรงดันในท่อลดลง น้ำสกปรกอาจไหลย้อนเข้าท่อได้ (Backflow) อย่าจุ่มปลายสายยางในภาชนะ' },
+  { id: 'sticker', x: 77.5, y: 37, icon: '🗓️', name: 'ป้ายล้างถังล่าสุด: 3 ปีก่อน', risk: true, side: 'l', text: 'ถังเก็บน้ำควรล้างทำความสะอาดเป็นประจำ เช่น ทุก 6 เดือน (คำแนะนำทั่วไป) ตะกอนสะสมทำให้น้ำไม่สะอาด' },
+  { id: 'drip', x: 51.5, y: 70, icon: '💧', name: 'ก๊อกน้ำหยดตลอดเวลา', risk: true, text: 'ก๊อกหยดวันละนิด รวมกันเป็นน้ำสูญเปล่ามาก ควรเปลี่ยนวาล์วหรือยางก๊อก' },
+  { id: 'vent', x: 76.5, y: 13, icon: '🕸️', name: 'ช่องระบายอากาศมีตะแกรงกันแมลง', risk: false, side: 'l', text: 'ดีแล้ว! ตะแกรงช่วยกันแมลงและสัตว์เล็กเข้าถัง' },
+  { id: 'float', x: 86, y: 35, icon: '🎈', name: 'ลูกลอยตัดน้ำทำงานปกติ', risk: false, text: 'ดีแล้ว! ลูกลอยช่วยตัดน้ำเมื่อถังเต็ม ไม่ให้น้ำล้นทิ้ง' },
+  { id: 'meter', x: 9.5, y: 78, icon: '⏱️', name: 'มาตรวัดน้ำหน้าบ้าน', risk: false, side: 'r', text: 'มาตรวัดน้ำปกติ ลองปิดก๊อกทุกตัวแล้วดูว่าเข็มยังหมุนไหม ถ้ายังหมุน อาจมีท่อรั่วในบ้าน' },
 ];
 export function openHomeCheck(onComplete: () => void, onHint: (t: string) => void, sfx: Sfx) {
   const m = openModal('🏠 ตรวจสุขลักษณะระบบน้ำในบ้าน', { wide: true });
   const risks = HOME_SPOTS.filter((s) => s.risk);
-  m.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> แตะจุดต่าง ๆ รอบบ้านป้าสมศรี หา <b>จุดเสี่ยง ${risks.length} จุด</b> ที่ทำให้น้ำไม่สะอาดหรือสูญเปล่า (บางจุดเป็นสิ่งที่ถูกต้องอยู่แล้ว)`));
+  m.body.appendChild(el('div', 'mg-intro', `<b>เป้าหมาย:</b> แตะแว่นขยาย 🔍 สำรวจรอบบ้านป้าสมศรี หา <b>จุดเสี่ยง ${risks.length} จุด</b> ที่ทำให้น้ำไม่สะอาดหรือสูญเปล่า (บางจุดเป็นสิ่งที่ถูกต้องอยู่แล้ว)`));
   const pic = el('div', 'home-pic');
-  pic.innerHTML = '<div class="hp-house"></div><div class="hp-roof"></div><div class="hp-tank"></div><div class="hp-ground"></div>';
+  pic.appendChild(el('img', 'hp-art')).setAttribute('src', assetUrl('assets/ui/minigames/home_check.webp'));
+  const art = pic.querySelector('img')!;
+  art.alt = 'บ้านป้าสมศรี ถังเก็บน้ำบนขาตั้ง ก๊อกน้ำหน้าบ้าน สายยางในถังน้ำ และมาตรวัดน้ำ';
+  art.draggable = false;
   const found = new Set<string>();
-  const count = el('div', 'pp-status', `พบจุดเสี่ยง 0/${risks.length}`);
+  const seen = new Set<string>();
+  const count = el('div', 'pp-status', `พบจุดเสี่ยง 0/${risks.length} · สำรวจแล้ว 0/${HOME_SPOTS.length} จุด`);
+  const updateCount = () => { count.textContent = `พบจุดเสี่ยง ${found.size}/${risks.length} · สำรวจแล้ว ${seen.size}/${HOME_SPOTS.length} จุด`; };
   const { fb, say } = fbScroll();
   const quizArea = el('div');
   const fin = finishButton(m, onComplete);
+  /** เลื่อนป้ายชื่อเข้าในกรอบภาพ เมื่อภาพเล็ก (เช่นมือถือแนวนอน) จนป้ายล้นขอบ */
+  const fitTag = (b: HTMLElement) => {
+    const tag = b.querySelector<HTMLElement>('.hp-tag')!;
+    tag.style.marginLeft = '0px';
+    const t = tag.getBoundingClientRect();
+    const p = pic.getBoundingClientRect();
+    if (!t.width) return;
+    const shift = t.right > p.right - 4 ? p.right - 4 - t.right : t.left < p.left + 4 ? p.left + 4 - t.left : 0;
+    tag.style.marginLeft = `${shift}px`;
+  };
   for (const s of HOME_SPOTS) {
-    const b = el('button', 'hp-spot', `<span>${s.icon}</span><small>${s.name}</small>`);
+    const b = el('button', `hp-spot side-${s.side ?? 'c'}`, `<span class="hp-pin" aria-hidden="true">🔍</span><small class="hp-tag">${s.icon} ${s.name}</small>`);
     b.style.left = `${s.x}%`;
     b.style.top = `${s.y}%`;
     b.dataset.spot = s.id;
+    b.setAttribute('aria-label', `สำรวจจุดนี้`);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!s.risk) { sfx('click'); b.classList.add('ok'); say(`🟢 ${s.text}`); return; }
-      if (found.has(s.id)) return;
+      seen.add(s.id);
+      b.setAttribute('aria-label', s.name);
+      pic.querySelectorAll('.hp-spot.last').forEach((o) => o.classList.remove('last'));
+      b.classList.add('last');
+      fitTag(b);
+      if (!s.risk) {
+        sfx('click');
+        b.classList.add('ok');
+        b.querySelector('.hp-pin')!.textContent = '✓';
+        say(`🟢 <b>${s.name}</b> — ${s.text}`);
+        updateCount();
+        return;
+      }
+      if (found.has(s.id)) { say(`⚠️ <b>${s.name}</b> — ${s.text}`); return; }
       found.add(s.id);
       b.classList.add('risk');
+      b.querySelector('.hp-pin')!.textContent = '!';
       sfx('pickup');
       say(`⚠️ <b>${s.name}</b> — ${s.text}`);
-      count.textContent = `พบจุดเสี่ยง ${found.size}/${risks.length}`;
+      updateCount();
       if (found.size === risks.length) {
         sfx('success');
         quiz(quizArea, {
