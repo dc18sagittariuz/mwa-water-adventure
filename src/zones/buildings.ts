@@ -77,7 +77,12 @@ export function building(sb: StaticBuilder, col: CollisionWorld, o: {
     sb.box(alongX ? 0.06 : 0.1, 2.35, alongX ? 0.1 : 0.06, frame, X(0.15), y + 0.1, Z(0.15));
     sb.box(alongX ? 0.08 : 0.12, 0.5, alongX ? 0.12 : 0.08, '#cfd8dc', X(0.2) + (alongX ? 0.2 : 0), y + 1.0, Z(0.2) + (alongX ? 0 : 0.2));
     sb.rbox(alongX ? 3.0 : 1.5, 0.18, alongX ? 1.5 : 3.0, o.roof, X(0.75), y + 2.95, Z(0.75), 0, 0.07);
-    for (const k of [-1, 1]) sb.cylR(0.035, 1.25, '#90a4ae', X(1.0) + (alongX ? k * 1.3 : 0), y + 3.0, Z(1.0) + (alongX ? 0 : k * 1.3), alongX ? -0.9 * sz : 0, 0, alongX ? 0 : 0.9 * sx, 10);
+    // ขาค้ำเหล็ก: จากผนังใต้กันสาด เฉียงขึ้นไปรับใต้แผ่นกันสาดใกล้ขอบนอก (ไม่ทะลุแผ่น)
+    for (const k of [-1, 1]) {
+      const lx = alongX ? k * 1.3 : 0, lz = alongX ? 0 : k * 1.3;
+      sb.rod(0.035, '#90a4ae', X(0) + lx, y + 2.05, Z(0) + lz, X(1.2) + lx, y + 2.95, Z(1.2) + lz);
+      sb.box(alongX ? 0.16 : 0.04, 0.2, alongX ? 0.04 : 0.16, '#90a4ae', X(0.01) + lx, y + 1.97, Z(0.01) + lz);
+    }
     sb.rbox(alongX ? 2.6 : 1.6, 0.18, alongX ? 1.6 : 2.6, '#d5dde1', X(0.8), y - 0.12, Z(0.8), 0, 0.06);
     sb.rbox(alongX ? 2.8 : 0.7, 0.1, alongX ? 0.7 : 2.8, '#c4cdd2', X(1.75), y - 0.12, Z(1.75), 0, 0.04);
   }

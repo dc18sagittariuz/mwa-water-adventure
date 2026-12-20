@@ -92,6 +92,10 @@ export class StaticBuilder {
   cylR(r: number, len: number, color: string | number, x: number, y: number, z: number, rx: number, ry: number, rz: number, seg: 10 | 16 = 16) {
     return this.add(seg === 16 ? CYL16 : CYL10, color, x, y, z, rx, ry, rz, r, len, r);
   }
+  /** แท่งกลมจากจุด (ax,ay,az) ถึง (bx,by,bz) เช่น ขาค้ำ/เหล็กยึด ที่ปลายทั้งสองต้องแตะชิ้นอื่นพอดี */
+  rod(r: number, color: string | number, ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+    return this.addBetween(CYL10, color, new THREE.Vector3(ax, ay, az), new THREE.Vector3(bx, by, bz), r);
+  }
   /** ท่อโค้ง 90° (ข้องอ) รัศมีโค้ง R รัศมีท่อ r */
   elbow(R: number, r: number, color: string | number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) {
     const key = `${R}|${r}`;
