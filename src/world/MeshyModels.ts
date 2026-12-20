@@ -18,7 +18,9 @@ export type MeshyModelName =
   | 'info_kiosk' | 'valve_assembly' | 'flow_meter' | 'water_fountain' | 'recycle_bin'
   | 'stone_tap' | 'wash_trough' | 'tap_station' | 'swing_set' | 'blossom_bush' | 'pink_hedge' | 'round_bush'
   // ชุดที่ 9
-  | 'street_lamp' | 'leaking_pipe' | 'schoolhouse' | 'waterfall';
+  | 'street_lamp' | 'leaking_pipe' | 'schoolhouse' | 'waterfall'
+  // ชุดที่ 10
+  | 'monitoring_station';
 
 const path = (n: MeshyModelName) => `assets/environment/meshy_models/${n}.glb`;
 
@@ -66,6 +68,7 @@ export const MODEL_ASPECT: Record<MeshyModelName, [number, number]> = {
   leaking_pipe: [0.461, 0.606],
   schoolhouse: [0.645, 1.297],
   waterfall: [0.668, 1.081],
+  monitoring_station: [2.031, 0.855],
 };
 
 /** สำเนา geometry ที่ทุก attribute เป็น Float32 (ค่าที่ dequantize แล้ว) */

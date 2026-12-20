@@ -15,6 +15,7 @@ import { bus } from '../core/EventBus';
 import { placeInstances } from '../assets/GLBAssets';
 import { dressZoneA, tropicalForest, glbSign } from './zoneAEnv';
 import { placeMeshyProp, PROP_ASPECT, measureDeck } from '../world/MeshyProps';
+import { placeModels } from '../world/MeshyModels';
 
 /** ทิศของโมเดลท่าไม้ (หัวท่าหันไปทางแม่น้ำ) */
 const DOCK_RY = 0;
@@ -167,8 +168,15 @@ export function buildZoneA(ctx: ZoneContext) {
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffeb3b' }));
   beacon.position.set(px - 0.6, 4.0, pz);
   scene.add(beacon);
-  void placeInstances(env, 'assets/environment/monitoring_station.glb', [{ x: px, y: 0.3, z: pz, s: 1.3 }], { onFail: mon.use })
-    .then((m) => { if (m) beacon.position.set(px + 0.58 * 1.3, 0.3 + 2.42 * 1.3 + 0.12, pz); });
+  // Meshy Water Monitoring Station (ตู้มีจอ pH/DO/ความขุ่น แผงโซลาร์ ไฟเตือนสีส้ม) หน้าจอหัน +z ไปทางที่ผู้เล่นเดินมา
+  // ฐานโมเดลวางบนแท่นปูน (y = 0.3) กว้าง 1.45 m สูง ~2.9 m โหลดไม่ได้ใช้ monitoring_station.glb เดิม แล้วค่อยใช้ตู้ procedural
+  const MON_S = 1.45;
+  void placeModels(env, 'monitoring_station', [{ x: px, y: 0.3, z: pz, s: MON_S }], { name: 'zoneA_monitoring_station' }).then((m) => {
+    // ไฟกะพริบซ้อนบนไฟเตือนของโมเดล (สูง 80% ของตัว อยู่บนเสาหลังตู้)
+    if (m) { beacon.position.set(px, 0.3 + 0.8 * 2.031 * MON_S, pz - 0.24 * MON_S); beacon.scale.setScalar(0.6); return; }
+    void placeInstances(env, 'assets/environment/monitoring_station.glb', [{ x: px, y: 0.3, z: pz, s: 1.3 }], { onFail: mon.use })
+      .then((g) => { if (g) beacon.position.set(px + 0.58 * 1.3, 0.3 + 2.42 * 1.3 + 0.12, pz); });
+  });
   ctx.animators.push((_, t) => { (beacon.material as THREE.MeshBasicMaterial).color.setHSL(0.13, 1, 0.5 + 0.3 * Math.sin(t * 5)); });
   signs.push(createSign(sb, 'จุดเฝ้าระวังมลพิษ', 'Pollution Monitoring Point', px + 4, 0, pz + 2.5, -0.3, { bg: '#e65100' }));
   inter.add({
