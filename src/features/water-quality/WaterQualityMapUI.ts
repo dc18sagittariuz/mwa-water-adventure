@@ -4,7 +4,7 @@ import { BOARD_CONFIG, WQ_CONFIG } from './WaterQualityConfig';
 import { assetUrl } from '../../assets/GLBAssets';
 import { ASSESSMENT_UI } from './WaterQualityCriteria';
 import { dayKey, fmtDate, fmtResult, unitOf, viewStation, type StationView } from './WaterQualityFormat';
-import { WaterQualityMap, geoLayerFrom, type GeoLayer } from './WaterQualityMap';
+import { WaterQualityMap, geoLayerFrom, onVillageArt, type GeoLayer } from './WaterQualityMap';
 import { GENERAL_TOPICS, PARAMETERS, paramDef } from './WaterQualityParameters';
 import type { WaterQualityService } from './WaterQualityService';
 import type { DataMode, DatasetState, ParameterId } from './WaterQualityTypes';
@@ -135,6 +135,7 @@ export function openWaterQualityMapUI(o: MapUIOptions): ModalHandle {
   const ro = new ResizeObserver(() => layout());
   ro.observe(mapPane);
   cleanups.push(() => ro.disconnect());
+  cleanups.push(onVillageArt(() => map.draw()));
 
   function availableParams(s: DatasetState): ParameterId[] {
     const have = new Set<string>();

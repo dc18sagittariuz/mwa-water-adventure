@@ -278,6 +278,14 @@ button { font-family: var(--font); cursor: pointer; }
 .slot .n { position: absolute; bottom: 0; right: 4px; font-size: 12px; font-weight: 700; }
 .slot .k { position: absolute; top: 0; left: 4px; font-size: 10px; color: #90a4ae; }
 .prompt { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: rgba(13,43,69,.85); color: #fff; padding: 8px 16px; border-radius: 14px; font-size: 17px; display: flex; gap: 8px; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+/* ระยะทางไปจุดหมายที่กำลังนำทาง (อยู่เหนือป้ายกด E) */
+.nav-chip { position: fixed; bottom: 128px; left: 50%; transform: translateX(-50%); background: rgba(14,34,58,.78); color: #fff3c4; padding: 4px 12px; border-radius: 12px; font-size: 14px; display: flex; gap: 6px; align-items: center; white-space: nowrap; pointer-events: none; max-width: min(560px, 80vw); }
+.nav-chip .nav-label { color: #fff; opacity: .85; overflow: hidden; text-overflow: ellipsis; }
+.nav-chip.arrived { background: rgba(27,94,32,.85); color: #fff; }
+.nav-chip .kbd { padding: 0 6px; }
+.prompt .prompt-alt { margin-left: 6px; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; padding: 2px 8px; font: inherit; font-size: 13px; cursor: pointer; }
+body.touch .prompt .prompt-alt { padding: 6px 12px; font-size: 14px; }
+body.touch .nav-chip { bottom: 74px; font-size: 13px; }
 .kbd { background: #fff; color: var(--blue-d); border-radius: 6px; padding: 0 8px; font-weight: 700; }
 .toasts { position: fixed; z-index: 40; top: 12px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(520px, 50vw); }
 .toast { background: rgba(255,255,255,.96); border-left: 6px solid var(--blue); border-radius: 12px; padding: 7px 14px; box-shadow: var(--shadow); font-size: 15px; animation: tin .3s ease-out; text-align: center; }
@@ -445,17 +453,40 @@ body.touch .icon-btn .key { display: none; }
 .lab-tool:hover { background: #455a64; }
 .lab-tool span { margin-right: 8px; }
 .jar-rack { display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 14px); flex-wrap: wrap; padding: 8px 0; }
-.jar { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--font); cursor: default; }
+/* Jar Test: ภาพเครื่อง Jar Test สีน้ำ (Nano Banana 3) + ชั้นสีความขุ่นวางทับน้ำในบีกเกอร์แต่ละใบ */
+.jar-box { display: block; padding: 0; width: min(100%, calc(54vh * 16 / 9)); margin: 4px auto 8px; container-type: inline-size; }
+.jar-stage { display: block; position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 16px; overflow: hidden; overflow: clip; background: #e9dcc4; box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), 0 6px 18px rgba(10,79,168,.16); }
+.jar-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.jar { position: absolute; border: 0; background: none; padding: 0; font-family: var(--font); cursor: default; border-radius: 10px 10px 18px 18px; -webkit-tap-highlight-color: transparent; }
 .jar:not(:disabled) { cursor: pointer; }
-.jar-water { width: clamp(54px, 10vw, 76px); height: clamp(74px, 13vw, 100px); border: 3px solid #90a4ae; border-top: 0; border-radius: 0 0 14px 14px; position: relative; overflow: hidden; transition: background 1s; }
-.jar.picked .jar-water { outline: 4px solid var(--orange); }
-.jar-flocs i { position: absolute; width: var(--fs, 3px); height: var(--fs, 3px); border-radius: 50%; background: #6d4c41; transition: top 1s ease-in, width .8s, height .8s; }
-.jar-flocs.settled i { top: calc(100% - var(--fs, 3px) - 2px) !important; }
+.jar:not(:disabled):hover, .jar:not(:disabled):focus-visible { background: rgba(255,255,255,.18); box-shadow: 0 0 0 3px rgba(255,255,255,.75); outline: none; }
+.jar:not(:disabled) { animation: jready 1.6s ease-in-out infinite; }
+@keyframes jready { 50% { box-shadow: 0 0 0 3px rgba(255,213,79,.85); } }
+.jar.picked, .jar.picked:hover { animation: none; box-shadow: 0 0 0 4px var(--orange); background: rgba(255,167,38,.12); }
+.jar-water { position: absolute; border-radius: 0 0 22% 22% / 0 0 14% 14%; overflow: hidden; mix-blend-mode: multiply; transition: background 1.2s; pointer-events: none; }
+.jar-flocs { position: absolute; inset: 0; }
+.jar-flocs { --u: .1316cqw; }
+.jar-flocs i { position: absolute; width: max(2px, calc(var(--fs, 3) * var(--u))); height: max(2px, calc(var(--fs, 3) * var(--u))); border-radius: 50%; background: #6d4c41; transition: top 1s ease-in, width .8s, height .8s; }
+.jar-flocs.settled i { top: calc(100% - max(2px, calc(var(--fs, 3) * var(--u))) - 2px) !important; }
 .spin-fast .jar-flocs { animation: jspin .25s linear infinite; }
 .spin-slow .jar-flocs { animation: jspin 1.2s linear infinite; }
+.spin-fast .jar-water::after, .spin-slow .jar-water::after { content: ''; position: absolute; left: -30%; right: -30%; top: 8%; height: 26%; border-radius: 50%; border-top: 3px solid rgba(255,255,255,.65); animation: jswirl .5s linear infinite; }
+.spin-slow .jar-water::after { animation-duration: 1.6s; }
 @keyframes jspin { 50% { transform: translateX(6px); } }
-.jar-label { font-size: 14px; }
-.jar-result { font-size: 13px; text-align: center; min-height: 34px; color: var(--blue-d); font-weight: 700; line-height: 1.2; }
+@keyframes jswirl { 0% { transform: translateX(-12%) scaleY(1); } 50% { transform: translateX(12%) scaleY(.6); } 100% { transform: translateX(-12%) scaleY(1); } }
+.jar-tags { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); padding: 0 14.2% 0 14.1%; margin-top: -10.3cqw; min-height: 10.3cqw; align-content: start; pointer-events: none; }
+.jar-tag { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+@container (max-width: 560px) {
+  .jar-tags { margin-top: 4px; min-height: 0; padding: 0 8%; }
+  .jar-label small, .jar-result small { display: none; }
+  .jar-tags::after { content: 'ตัวเลขบนป้าย = ปริมาณสารสร้างตะกอน (mg/L)'; grid-column: 1 / -1; text-align: center; font-size: 11.5px; color: #5d4a36; margin-top: 2px; }
+}
+.jar-label { background: rgba(255,253,245,.94); color: #3e2c1c; border-radius: 999px; padding: 1px 7px; font-size: clamp(11px, 1.9cqw, 14px); white-space: nowrap; box-shadow: 0 2px 0 rgba(93,64,55,.25); }
+.jar-label small { font-weight: 500; font-size: .82em; }
+.jar-result { font-size: clamp(10.5px, 1.75cqw, 13px); text-align: center; color: var(--blue-d); font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.jar-tag.has-result .jar-result { background: rgba(255,255,255,.92); border-radius: 8px; padding: 2px 7px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.jar-result small { display: block; color: #546e7a; font-weight: 600; font-size: .88em; }
+.jar-tag.picked .jar-label { background: var(--orange); color: #fff; }
 .jar-steps { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .jar-steps .btn.done { background: #66bb6a; box-shadow: 0 4px 0 #2e7d32; }
 .order-slots { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
@@ -495,7 +526,7 @@ body.touch .icon-btn .key { display: none; }
 .cl-green { position: absolute; top: 0; bottom: 0; background: #81c784; }
 .cl-needle { position: absolute; top: -4px; width: 4px; height: 26px; background: #263238; border-radius: 2px; transform: translateX(-2px); transition: left .3s; }
 .cl-scale { display: flex; justify-content: space-between; font-size: 13px; margin-top: 2px; }
-@media (max-height: 520px) { .mg-intro { font-size: 13px; padding: 6px 10px; margin-bottom: 6px; } .jar-water { height: 64px; } .filter-slot { min-height: 44px; } }
+@media (max-height: 520px) { .mg-intro { font-size: 13px; padding: 6px 10px; margin-bottom: 6px; } .filter-slot { min-height: 44px; } }
 
 /* ---------- Phase 3: ห้องปฏิบัติการ ---------- */
 .steps-wrap { background: #f5fbff; border: 2px solid #b3e5fc; border-radius: 14px; padding: 8px 10px; margin: 8px 0; }
@@ -759,6 +790,8 @@ body.touch .icon-btn .key { display: none; }
 .atlas-list li { padding: 3px 0; border-bottom: 1px dashed #d4bf92; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .atlas-cps li .btn { margin-left: auto; padding: 3px 10px; min-height: 30px; font-size: 13.5px; box-shadow: 0 2px 0 var(--blue-d); }
 .atlas-cps li .btn:disabled { box-shadow: none; }
+.atlas-cps li.atlas-cp-best { background: #fff6cf; border-radius: 8px; }
+.atlas-cp-tag { font-size: 12px; color: #8a5a00; background: #ffe08a; border-radius: 8px; padding: 0 6px; margin-left: 4px; }
 .btn.secondary { background: #0277bd; }
 @media (max-width: 760px) {
   .atlas-card { position: absolute; left: 0; right: 0; bottom: 0; width: auto; max-height: 58%; border-left: 0; border-top: 2px solid #6b4a2f; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px rgba(0,0,0,.3); }
@@ -987,3 +1020,11 @@ body.touch .icon-btn .key { display: none; }
 
 /* ตัวนับ FPS (ตั้งค่า > แสดง FPS) */
 .fps-meter { position: fixed; left: 50%; top: calc(4px + var(--safe-t, 0px)); transform: translateX(-50%); z-index: 70; background: rgba(11,31,58,.7); color: #fff; font: 700 12px/1.2 system-ui, sans-serif; padding: 3px 8px; border-radius: 8px; pointer-events: none; }
+
+/* ประกอบถังกรอง: ชื่อวัสดุบนพื้นผิวภาพสีน้ำ */
+.filter-slot .fs-name { background: rgba(27,39,71,.78); color: #fff; padding: 1px 10px; border-radius: 999px; }
+/* ภาพตัดขวางถังกรองพร้อมป้ายชื่อชั้น (หน้าต่างความรู้ / หลังประกอบสำเร็จ) */
+.fc-fig { margin: 8px 0; }
+.fc-fig img { display: block; width: 100%; max-width: 620px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 14px rgba(74,52,35,.18); background: #f3e7c9; aspect-ratio: 4 / 3; }
+.fc-fig figcaption { text-align: center; font-size: 13px; color: #5d4a36; margin-top: 4px; }
+.filter-slot.filled small { background: rgba(255,255,255,.88); color: #37474f; text-shadow: none; border-radius: 999px; padding: 0 8px; margin-bottom: 3px; }

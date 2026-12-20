@@ -1,4 +1,5 @@
 import { VILLAGE } from '../../config/worldLayout';
+import { assetUrl } from '../../assets/GLBAssets';
 import { ASSESSMENT_UI } from './WaterQualityCriteria';
 import { fmtResult, unitOf, viewStation, type StationView } from './WaterQualityFormat';
 import type { DataMode, ParameterId, WaterQualityDataset } from './WaterQualityTypes';
@@ -17,6 +18,30 @@ export interface Cluster { x: number; y: number; items: Projected[] }
 
 const SIM_BOUNDS = { x0: 377, x1: 453, y0: -2, y1: 62 };
 const STYLE = { paper: '#f3e7c9', ink: '#4a3423' };
+
+/**
+ * ภาพผังชุมชน Zone F แบบสีน้ำ (Nano Banana 3 วาดทับภาพมุมบนของฉากจริง)
+ * ภาพครอบคลุม SIM_BOUNDS พอดี (76 × 64 m) จึงวางจุดตรวจตามพิกัดโลกเกมได้ตรงตำแหน่ง
+ * ก่อนโหลดเสร็จ (หรือโหลดไม่ได้) ใช้ผังสี่เหลี่ยมแบบเดิม
+ */
+const VILLAGE_ART = 'assets/ui/map/wq_village_painted.webp';
+let villageArt: HTMLImageElement | null = null;
+let artLoading = false;
+const artWaiters = new Set<() => void>();
+/** เรียก cb เมื่อภาพผังพร้อม (คืนฟังก์ชันยกเลิก) — ใช้วาดแผนที่ใหม่หลังโหลดภาพ */
+export function onVillageArt(cb: () => void): () => void {
+  if (villageArt) return () => {};
+  artWaiters.add(cb);
+  if (!artLoading && typeof Image !== 'undefined') {
+    artLoading = true;
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { villageArt = img; const w = [...artWaiters]; artWaiters.clear(); w.forEach((f) => f()); };
+    img.onerror = () => console.warn('[water-quality] โหลดภาพผังชุมชนไม่สำเร็จ ใช้ผังแบบเรียบแทน');
+    img.src = assetUrl(VILLAGE_ART);
+  }
+  return () => artWaiters.delete(cb);
+}
 
 export class WaterQualityMap {
   /** มุมมอง: พิกัดแผนที่ → px (CSS) */
@@ -123,6 +148,20 @@ export class WaterQualityMap {
     g.fillStyle = this.opts.board ? '#eadbb4' : STYLE.paper;
     g.fillRect(0, 0, this.w, this.h);
     const b = SIM_BOUNDS;
+    if (villageArt) {
+      const a = this.toScreen(b.x0, b.y0), c = this.toScreen(b.x1, b.y1);
+      // ขอบกระดาษนุ่ม ๆ รอบภาพ แล้ววางภาพสีน้ำตรงกรอบพิกัดโลกเกม
+      g.save();
+      g.shadowColor = 'rgba(74,52,35,.28)'; g.shadowBlur = 12; g.shadowOffsetY = 3;
+      g.beginPath(); g.roundRect(a.x, a.y, c.x - a.x, c.y - a.y, Math.min(12, this.k * 0.6)); g.clip();
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(villageArt, a.x, a.y, c.x - a.x, c.y - a.y);
+      g.restore();
+      g.strokeStyle = 'rgba(122,90,58,.55)'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(a.x, a.y, c.x - a.x, c.y - a.y, Math.min(12, this.k * 0.6)); g.stroke();
+      this.villageLabels(g);
+      return;
+    }
     this.rect(g, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.x1 - b.x0, b.y1 - b.y0, '#cfe3a5', '#9fb879', 6);
     // ถนนสายหลักและทางเท้า
     this.rect(g, 415, 32.2, 76, 8.4, '#8f9aa3', '#6f7a83', 0);
@@ -138,6 +177,10 @@ export class WaterQualityMap {
     for (const [x, z] of VILLAGE.homes) this.rect(g, x, z, 8, 7, '#f7e9d7', '#c49a6c');
     // บอร์ดแผนที่กลางลาน
     this.rect(g, 414.6, 21.4, 4.0, 0.8, '#8d5a34', '#5d3a1f', 1);
+    this.villageLabels(g);
+  }
+  private villageLabels(g: CanvasRenderingContext2D) {
+    const sq = VILLAGE.square;
     const fs = Math.max(10, Math.min(15, this.k * 0.9));
     this.label(g, 'ลานชุมชน', sq.x, 25.4, fs);
     this.label(g, 'โรงเรียน', VILLAGE.school.x, VILLAGE.school.z, fs);

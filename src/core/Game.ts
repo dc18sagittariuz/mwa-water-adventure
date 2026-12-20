@@ -193,6 +193,21 @@ export class Game {
     this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
     this.waypoint = new WaypointSystem(scene, this.col);
     this.waypoint.onReached = (t) => { this.state.data.waypoint = null; this.audio.play('checkpoint'); this.hud.toast(`🧭 ถึงจุดหมายแล้ว: ${t.label}`, 'success'); };
+    // จุดหมายของภารกิจ: "ถึงแล้ว" เมื่ออยู่ในระยะกด E ของจุดโต้ตอบที่เป้าหมาย หมุดยังอยู่จนกว่าภารกิจจะคืบหน้า
+    this.waypoint.isAtTarget = (t, p) => {
+      const d = Math.hypot(p.x - t.x, p.z - t.z);
+      if (d < WaypointSystem.ARRIVE_QUEST) return true;
+      const cur = this.inter.current;
+      if (!cur || d > 6) return false;
+      if (t.kind === 'npc' && cur.tag !== 'npc') return false;
+      return Math.hypot(cur.pos.x - t.x, cur.pos.z - t.z) < 4;
+    };
+    this.inter.relevance = (i) => this.questRelevance(i);
+    this.waypoint.onArrived = () => {
+      this.audio.play('checkpoint');
+      const touch = document.body.classList.contains('touch');
+      this.hud.toast(`🎯 ถึงเป้าหมายแล้ว ${touch ? 'แตะปุ่มโต้ตอบ' : 'กด E'} เพื่อทำภารกิจต่อ`, 'success');
+    };
     this.discovery = new Discovery(() => this.state.data);
     this.discovery.onLandmark = (l) => {
       this.audio.play(l.category === 'secret' ? 'quest' : 'pickup');
@@ -412,6 +427,11 @@ export class Game {
       if (this.state.data.visitedCheckpoints.length >= CHECKPOINTS.length) this.prog.unlock('explorer');
       const ok = this.saveGame('checkpoint');
       this.hud.toast(`🚩 Checkpoint: ${cp.name}${ok ? ' • บันทึกเกมแล้ว' : ''}`, 'success');
+      // Checkpoint ที่ 2: บอกว่าเดินทางด่วนได้แล้ว (ผู้เล่นหลายคนไม่รู้ว่ามีระบบนี้)
+      if (this.state.data.visitedCheckpoints.length === 2 && !this.state.flag('tip_fast_travel')) {
+        this.state.setFlag('tip_fast_travel');
+        setTimeout(() => this.aqua.say('Checkpoint ทุกจุดที่เคยแตะ ใช้เดินทางด่วนได้นะ! เปิดแผนที่ (M) แล้วกดปุ่ม ⚡ เดินทางด่วน ไม่ต้องเดินย้อนไกล ๆ', 9), 1500);
+      }
     });
     bus.on('quest:completed', (e) => {
       const q = this.quests.def(e.quest);
@@ -430,8 +450,13 @@ export class Game {
         setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
       }
     });
-    bus.on('quest:ready', () => { this.audio.play('success'); this.saveGame('ready'); });
-    bus.on('quest:updated', () => this.saveGame('progress'));
+    bus.on('quest:ready', () => { this.audio.play('success'); this.saveGame('ready'); this.refreshQuestWaypoint(); });
+    bus.on('quest:updated', () => { this.saveGame('progress'); this.refreshQuestWaypoint(); });
+    bus.on('quest:accepted', () => {
+      this.refreshQuestWaypoint();
+      // รับภารกิจแล้วเป้าหมายแรกอยู่ไกล: แนะนำเดินทางด่วน (รอบทสนทนาปิดก่อน)
+      setTimeout(() => { const w = this.questWaypoint(); if (w && w.kind === 'quest') this.suggestFastTravel(w, 8500); }, 0);
+    });
     bus.on('save', (e) => this.saveGame(e.reason));
     bus.on('level:up', (e) => {
       const lv = LEVELS.find((l) => l.level === e.level)!;
@@ -444,7 +469,7 @@ export class Game {
     });
     bus.on('zone:unlocked', (e) => {
       this.zones.ensure(e.zone);
-      this.hud.banner(`🔓 ปลดล็อก Zone ${e.zone}`, e.zone === 'C' ? 'โรงงานผลิตน้ำ • ประตูเปิดแล้ว' : 'การส่งน้ำดิบ • ประตูเปิดแล้ว');
+      this.hud.banner(`🔓 ปลดล็อก Zone ${e.zone}`, `${zoneDef(e.zone).shortTh} • ประตูเปิดแล้ว`);
     });
     bus.on('item:collected', (e) => {
       if (e.item === 'raw_sample') { this.prog.unlock('sampler'); this.player.play('inspect'); }
@@ -614,11 +639,12 @@ export class Game {
     });
   }
 
-  private onHudButton(b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact') {
+  private onHudButton(b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle') {
     if (this.mode !== 'playing') return;
     this.audio.play('ui');
     this.input.releasePointer();
     if (b === 'interact') { this.triggerInteract(); return; }
+    if (b === 'cycle') { this.inter.cycle(); return; }
     if (this.dialogue.open) return;
     if (anyModalOpen() && b !== 'hint') return;
     if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; });
@@ -741,6 +767,47 @@ export class Game {
     return g ? { x: g.x, z: g.z, label: 'ผู้มอบภารกิจถัดไป', kind: 'npc' } : null;
   }
 
+  /** ข้อมูลเป้าหมายของภารกิจที่กำลังทำ (คำนวณใหม่ไม่เกิน ~4 ครั้ง/วินาที) */
+  private relCache: { at: number; keys: Set<string>; spots: { x: number; z: number }[] } = { at: -1, keys: new Set(), spots: [] };
+  private questTargets() {
+    const now = performance.now();
+    if (now - this.relCache.at < 250) return this.relCache;
+    const keys = new Set<string>();
+    for (const q of QUESTS) {
+      const st = this.quests.rt(q.id).state;
+      if (st === 'active') for (const o of q.objectives) { if (o.type !== 'return' && !this.quests.objectiveDone(q, o)) keys.add(o.target); }
+      else if (st === 'ready') { const r = q.objectives.find((o) => o.type === 'return'); if (r) keys.add(r.target); }
+      else if (st === 'available' && q.giver) keys.add(q.giver);
+    }
+    if (this.quests.needsChiefIntro()) keys.add('chief');
+    const spots = this.quests.markers().filter((m) => m.kind === 'objective').map((m) => ({ x: m.x, z: m.z }));
+    this.relCache = { at: now, keys, spots };
+    return this.relCache;
+  }
+
+  /**
+   * คะแนนพิเศษของจุดโต้ตอบที่เกี่ยวกับภารกิจที่กำลังทำ ให้ปุ่ม E เลือกจุดนั้นก่อนป้าย/ตู้ข้าง ๆ
+   * - ตรงกับเป้าหมายภารกิจ (tag/id/NPC ที่ต้องคุยหรือส่งงาน) = +3
+   * - อยู่ใกล้หมุดเป้าหมายบนแผนที่ (จุดของมินิเกมที่ tag ไม่ตรงชื่อเป้าหมาย) = +2.5
+   */
+  private questRelevance(i: { id: string; tag: string; pos: THREE.Vector3 }) {
+    const { keys, spots } = this.questTargets();
+    if (keys.has(i.tag) || keys.has(i.id)) return 3;
+    if (i.tag === 'npc' && keys.has(i.id.replace(/^npc_/, ''))) return 3;
+    if (i.tag !== 'npc' && spots.some((p) => Math.hypot(p.x - i.pos.x, p.z - i.pos.z) < 3.5)) return 2.5;
+    return 0;
+  }
+
+  /** ภารกิจคืบหน้า: ถ้ากำลังนำทางไปเป้าหมายภารกิจอยู่ ให้ย้ายหมุดไปเป้าหมายถัดไป (หรือเอาออกถ้าไม่มีแล้ว) */
+  private refreshQuestWaypoint() {
+    if (!WaypointSystem.sticky(this.waypoint.target)) return;
+    // รอให้สถานะภารกิจอัปเดตครบก่อน (บางภารกิจตั้ง flag หลังส่ง event)
+    setTimeout(() => {
+      if (!WaypointSystem.sticky(this.waypoint.target)) return;
+      this.setWaypoint(this.questWaypoint());
+    }, 0);
+  }
+
   /** หลังส่ง/จบภารกิจ: เปิดลูกศรนำทางบนพื้นไปยังภารกิจถัดไปทันที (ถึงแล้วลูกศรหายเอง) */
   private guideToNextQuest() {
     const w = this.questWaypoint();
@@ -750,6 +817,18 @@ export class Game {
     if (Math.hypot(w.x - p.x, w.z - p.z) < 6) { this.setWaypoint(null); return; }
     this.setWaypoint(w);
     setTimeout(() => this.hud.toast(`🧭 เดินตามลูกศรสีเหลืองบนพื้นไปยังภารกิจถัดไป: ${w.label}`, 'info'), 1400);
+    this.suggestFastTravel(w);
+  }
+
+  /** เป้าหมายถัดไปอยู่ไกล และมี Checkpoint ที่เคยไปอยู่ใกล้เป้าหมายกว่ามาก: แนะนำให้เดินทางด่วน */
+  private suggestFastTravel(w: WaypointTarget, delay = 4200) {
+    const p = this.player.pos;
+    const far = Math.hypot(w.x - p.x, w.z - p.z);
+    if (far < 90) return;
+    const cp = CHECKPOINTS.filter((c) => !this.canFastTravel(c.id))
+      .sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z))[0];
+    if (!cp || Math.hypot(cp.x - w.x, cp.z - w.z) > far - 60) return;
+    setTimeout(() => this.aqua.say(`ไกลหน่อยนะ! เปิดแผนที่ (M) กด ⚡ เดินทางด่วน ไป "${cp.name}" จะใกล้เป้าหมายกว่าเยอะเลย`, 8), delay);
   }
 
   /** เดินทางด่วนได้หรือไม่ (null = ได้, ข้อความ = เหตุผลที่ไม่ได้) */
@@ -812,6 +891,7 @@ export class Game {
       return;
     }
     if (i.wasPressed('KeyE')) this.triggerInteract();
+    if (i.wasPressed('Tab') && this.inter.cycle()) this.audio.play('ui');
     if (i.wasPressed('KeyF')) { const it = this.inv.selectedItem(); if (it) this.useItem(it.id); }
     if (i.wasPressed('KeyM')) this.onHudButton('map');
     if (i.wasPressed('KeyI')) this.onHudButton('inv');
@@ -923,9 +1003,11 @@ export class Game {
       hotbar: this.inv.hotbar(),
       selected: Math.min(this.inv.selected, Math.max(0, this.inv.hotbar().length - 1)),
       prompt,
+      promptAlt: prompt ? Math.max(0, this.inter.candidates.length - 1) : 0,
       wq: this.wq.stageAt(this.player.pos.x, this.player.pos.z),
       zoneName: this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh.split(':')[0],
       map: this.mapData(),
+      nav: this.waypoint.target ? { label: this.waypoint.target.label, dist: this.waypoint.distanceFrom(this.player.pos), arrived: this.waypoint.arrived } : null,
     };
   }
 }

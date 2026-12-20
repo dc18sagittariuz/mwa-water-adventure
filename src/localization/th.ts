@@ -7,7 +7,7 @@ export const th = {
   'menu.characters': 'ดูตัวละคร',
   'menu.settings': 'ตั้งค่า',
   'menu.language': 'ภาษา',
-  'menu.phase': 'เวอร์ชันทดลอง Phase 1: Zone A–B, ภารกิจ 1–3',
+  'menu.phase': 'ครบ 6 โซน 12 ภารกิจหลัก: จากแหล่งน้ำดิบถึงก๊อกน้ำในบ้าน',
   'menu.confirmNew': 'เริ่มเกมใหม่จะลบความคืบหน้าเดิม ต้องการเริ่มใหม่ใช่ไหม?',
   'menu.noSave': 'ยังไม่มีข้อมูลที่บันทึกไว้',
   'home.nav.home': 'หน้าแรก',
