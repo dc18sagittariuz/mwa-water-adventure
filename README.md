@@ -21,7 +21,7 @@
 
 - ตัวละครผู้เล่น (ชาย/หญิง เลือกได้ในตั้งค่า), Aqua และ NPC ทุกคนใช้โมเดล GLB จาก Asset Pack V1 พร้อม AnimationMixer และ crossfade
 - กล้องใกล้ขึ้น ตัวละครสูงประมาณ 28% ของจอ กด **V** เพื่อสลับมุมกว้าง
-- Zone A ใช้ props GLB (สะพานไม้, ท่าเก็บตัวอย่าง, สถานีตรวจวัด, ศาลา, ป่าเขตร้อน), HUD สีกรมท่า และ Water Scanner แบบพับได้
+- Zone A ใช้ props GLB (สะพานไม้, ท่าเก็บตัวอย่าง, สถานีตรวจวัด, ศาลา, ป่าเขตร้อน) จุดเฝ้าระวังมลพิษริมแม่น้ำใช้โมเดล Meshy Water Monitoring Station (`meshy_models/monitoring_station.glb` 230 KB, 8k สามเหลี่ยม), HUD สีกรมท่า และ Water Scanner แบบพับได้
 - Asset Pack V2 ครอบคลุม Zone B–F และไอเทม ได้แก่ ลานจำลองกระบวนการผลิตน้ำ (Zone C) และเครื่องมือแล็บบนโต๊ะ (Zone D) รายละเอียดอยู่ใน [docs/VISUAL_OVERHAUL_PLAN.md](docs/VISUAL_OVERHAUL_PLAN.md) หัวข้อ 8
   - ถังตกตะกอนกลม Zone C: โมเดล Meshy (LOD 3 ระดับ) ชุดใบกวาดหมุนรอบแกนกลาง ผิวน้ำ shader ฟล็อก จุดตรวจสอบ 4 จุด ภาพตัดขวาง และปรับความเร็วได้ (`src/config/clarifier.ts`)
   - Zone E: เครื่องสูบ วาล์ว ถังน้ำใส และท่อตัดขวาง
