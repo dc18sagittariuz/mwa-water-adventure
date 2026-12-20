@@ -153,6 +153,12 @@ export const CHARACTER_CONFIGS: Record<string, CharacterConfig> = {
     shirt: '#5b9ee6', shirtAccent: '#78b2ee', pants: '#1f2c52', shoes: '#4a3022',
     outfit: 'uniform', headwear: 'helmet', headwearColor: '#ffc62e', logo: true,
     shoulderBag: '#2e3440', badge: true, beltBottle: true, reflective: true, watch: true,
+  }, {
+    // โมเดล Thai Engineer Female (SkinnedMesh) มีคลิป Walking/Running แบบเดียวกับผู้เล่นชาย ท่ายืนและกระโดดสร้างจากคลิปเดิน/วิ่ง
+    clips: { ...DEFAULT_CLIPS, walk: 'Walking', run: 'Running' },
+    clipSpeeds: { walk: 2.6, run: 5.2 },
+    // SkinnedMesh: วัดความสูงตอนโหลดไม่ได้ จึงกำหนดสเกลเอง (โมเดลสูง 1.4 m → 2.0 m)
+    fitHeight: false, scale: 2.0 / 1.4,
   }),
   // เจ้าหน้าที่แหล่งน้ำดิบ (Zone A)
   source_officer: base('source_officer', {
