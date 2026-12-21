@@ -1,4 +1,5 @@
 import { el } from '../ui/dom';
+import { bus } from '../core/EventBus';
 
 export type Sfx = (n: 'click' | 'success' | 'error' | 'motor' | 'pickup') => void;
 
@@ -28,6 +29,7 @@ export function quiz(container: HTMLElement, q: { text: string; options: string[
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (done) return;
+      bus.emit('quiz:answer', { question: q.text, option: t, index: i, correct: i === q.correct });
       if (i === q.correct) {
         done = true;
         b.classList.add('right');

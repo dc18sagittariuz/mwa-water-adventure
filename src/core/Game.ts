@@ -38,6 +38,9 @@ import { Discovery } from '../world/Discovery';
 import { WaypointSystem, type WaypointTarget } from '../world/Waypoint';
 import { LANDMARKS } from '../world/config/landmarks';
 import { openCompletionScreen } from '../ui/CompletionScreen';
+import { analytics } from '../analytics/Analytics';
+import { connectAnalytics } from '../analytics/gameHooks';
+import { activeEvent } from '../analytics/liveConfig';
 import { playCinematic, cinematicOpen, skipCinematic, type CinematicId } from '../ui/Cinematic';
 import { MobileControls } from '../ui/MobileControls';
 import { openModal, anyModalOpen, closeTopModal } from '../ui/Modal';
@@ -252,6 +255,14 @@ export class Game {
     this.menu.onLangChange = () => this.applySettings(this.settings);
     this.bindEvents();
     this.applySettings(this.settings);
+    // ระบบหลังบ้าน: สถิติการเล่น + ค่าเกมที่แก้จาก admin.html (ไม่รอ เกมเปิดได้แม้หลังบ้านล่ม)
+    this.quests.rewardMultiplier = () => { const e = activeEvent(analytics.config); return e ? { xp: e.xpMultiplier, coins: e.coinMultiplier } : { xp: 1, coins: 1 }; };
+    connectAnalytics(this.quests, () => this.state.data.activeQuest);
+    this.menu.live = analytics.config;
+    void analytics.init().then((cfg) => {
+      this.menu.live = cfg;
+      if (this.mode === 'menu' && !this.menu.root.classList.contains('hidden')) this.menu.render();
+    });
 
     loading.progress(1, 'พร้อมแล้ว!');
     await nextFrame();
@@ -274,7 +285,7 @@ export class Game {
     // V3: บันทึกพื้นที่ที่ค้นพบแล้ว (ใช้กับหมอกบนแผนที่ใน Phase 4)
     const disc = (this.state.data.discovered ??= []);
     const firstVisit = !disc.includes(id);
-    if (firstVisit) disc.push(id);
+    if (firstVisit) { disc.push(id); analytics.track('zone', id); }
     const t0 = performance.now();
     try {
       await nextFrame(); await nextFrame();
@@ -343,8 +354,12 @@ export class Game {
     this.aqua.place(this.player.pos);
     this.beginPlay();
     this.saveGame('new');
+    analytics.startSession('new');
+    analytics.track('zone', 'A'); // เริ่มเกมใหม่ที่ Zone A เสมอ (ไม่ผ่านหน้าโหลดโซน)
+    this.announceLive();
     let i = 0;
-    const next = () => { if (i < AQUA.greeting.length && this.mode === 'playing') { this.aqua.say(AQUA.greeting[i++], 5.5); setTimeout(next, 5600); } };
+    const lines = [analytics.config.welcomeMessage, ...AQUA.greeting].filter(Boolean);
+    const next = () => { if (i < lines.length && this.mode === 'playing') { this.aqua.say(lines[i++], 5.5); setTimeout(next, 5600); } };
     void (async () => {
       await this.cinematic('intro', true);
       await this.cinematic('zone_a', true);
@@ -365,7 +380,21 @@ export class Game {
     if (cpZone && order.includes(cpZone)) this.zones.ensure(cpZone); // ZoneManager สร้างโซนก่อนหน้าให้เอง
     this.placeAtCheckpoint();
     this.beginPlay();
-    this.aqua.say(`ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, 7);
+    analytics.startSession('continue');
+    this.announceLive();
+    const welcome = analytics.config.welcomeMessage;
+    this.aqua.say(welcome ? `${welcome} ${this.quests.hint()}` : `ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, welcome ? 10 : 7);
+  }
+
+  /** ประกาศและกิจกรรมพิเศษจากหน้าหลังบ้าน แสดงตอนเริ่มเล่น */
+  private announceLive() {
+    const c = analytics.config;
+    if (c.announcement.enabled && c.announcement.text) setTimeout(() => this.hud.toast(`📢 ${c.announcement.text}`, c.announcement.style === 'warn' ? 'warn' : 'info'), 1500);
+    const e = activeEvent(c);
+    if (e) {
+      const parts = [e.xpMultiplier > 1 ? `XP x${e.xpMultiplier}` : '', e.coinMultiplier > 1 ? `เหรียญ x${e.coinMultiplier}` : ''].filter(Boolean).join(' • ');
+      setTimeout(() => this.hud.toast(`🎉 ${e.name || 'กิจกรรมพิเศษ'}: ${parts} จากทุกภารกิจ${e.end ? ` ถึง ${e.end}` : ''}`, 'success'), 3500);
+    }
   }
 
   private placeAtCheckpoint() {
@@ -437,13 +466,15 @@ export class Game {
       const q = this.quests.def(e.quest);
       this.audio.play('quest');
       this.player.play('celebrate');
-      this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${q.rewards.xp} XP • 💧 +${q.rewards.coins}`);
+      const got = this.quests.reward(e.quest);
+      this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${got.xp} XP • 💧 +${got.coins}${activeEvent(analytics.config) ? ' 🎉' : ''}`);
       this.guideToNextQuest();
       this.saveGame('quest');
       const phase = Number(Object.keys(PHASE_FINAL_QUESTS).find((k) => PHASE_FINAL_QUESTS[+k] === e.quest) ?? 0);
       if (phase && !this.state.flag(`completion_p${phase}`)) {
         this.state.setFlag(`completion_p${phase}`);
         this.saveGame('quest');
+        if (phase === 4 && this.quests.allMainDone()) analytics.track('complete');
         if (phase === 4) setTimeout(() => this.playEnding(() => void this.cinematic('ending', true).then(() => this.showCompletion(4))), 2600);
         else setTimeout(() => this.showCompletion(phase), 2600);
       } else {
@@ -934,6 +965,7 @@ export class Game {
         this.cam.rotate(this.input.lookDX, this.input.lookDY);
         this.state.data.playTime += dt;
       }
+      analytics.tick(dt); // นับเวลาในมินิเกม/บทสนทนาด้วย (หน้าต่างถูกซ่อน = ไม่นับ)
       this.player.update(dt, this.cam.yaw, !blocked);
       this.cam.baseFov = this.world.baseFov;
       this.cam.setRunAmount((Math.hypot(this.player.vel.x, this.player.vel.z) - 5.5) / 3.5);

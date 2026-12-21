@@ -16,6 +16,8 @@ export interface GameEvents {
   'progress:changed': {};
   'inventory:changed': {};
   'save': { reason: string };
+  /** ตอบคำถามแบบเลือกตอบในมินิเกม (ใช้เก็บสถิติข้อที่ตอบผิดบ่อย) */
+  'quiz:answer': { question: string; option: string; index: number; correct: boolean };
 }
 
 type Handler<T> = (payload: T) => void;
