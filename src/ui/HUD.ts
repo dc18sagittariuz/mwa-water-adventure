@@ -203,6 +203,8 @@ export class HUD {
     const alt = d.promptAlt ?? 0;
     this.set('prompt', `${d.prompt ?? ''}|${alt}`, () => {
       this.prompt.classList.toggle('hidden', !d.prompt);
+      // ให้ป้ายระยะทาง (nav-chip) ขยับขึ้นเหนือป้ายแตะ/กด E เมื่อป้ายนี้แสดง ไม่ให้ทับกัน
+      this.root.classList.toggle('has-prompt', !!d.prompt);
       const touch = document.body.classList.contains('touch');
       if (!d.prompt) return;
       this.prompt.innerHTML = touch ? `👆 แตะ: ${escapeHtml(d.prompt)}` : `${t('hud.press')} <span class="kbd">E</span> ${escapeHtml(d.prompt)}`;
