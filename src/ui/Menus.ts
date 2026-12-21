@@ -1,4 +1,5 @@
 import { openModal, type ModalHandle } from './Modal';
+import { DEFAULT_LIVE_CONFIG, activeEvent, type LiveConfig } from '../analytics/liveConfig';
 import { el, button, uiRoot, LOGO_SVG } from './dom';
 import type { GameSettings, GraphicsQuality } from '../config/settings';
 import { t, setLanguage, getLanguage } from '../localization/i18n';
@@ -146,6 +147,8 @@ export class MainMenu {
   hasSave: () => boolean = () => false;
   settings!: GameSettings;
   onLangChange?: () => void;
+  /** ค่าจากหน้าหลังบ้าน: ประกาศ และโหมดปิดปรับปรุง */
+  live: LiveConfig = DEFAULT_LIVE_CONFIG;
 
   constructor() { uiRoot().appendChild(this.root); }
 
@@ -219,6 +222,20 @@ export class MainMenu {
     const copy = el('div', 'home-copy');
     copy.appendChild(el('h1', 'home-title', `<span class="t1">MWA</span><span class="t2">Water Adventure</span><span class="ribbon">${th['game.subtitle']}</span>`));
     copy.appendChild(el('p', 'home-tagline', t('home.tagline')));
+    const ann = this.live.announcement;
+    if (ann.enabled && ann.text) {
+      const box = el('div', `home-announce ${ann.style}`);
+      box.setAttribute('role', 'status');
+      box.textContent = `${ann.style === 'warn' ? '⚠️' : ann.style === 'event' ? '🎉' : '📢'} ${ann.text}`;
+      copy.appendChild(box);
+    }
+    const ev = activeEvent(this.live);
+    if (ev) {
+      const parts = [ev.xpMultiplier > 1 ? `XP x${ev.xpMultiplier}` : '', ev.coinMultiplier > 1 ? `เหรียญ x${ev.coinMultiplier}` : ''].filter(Boolean).join(' • ');
+      const box = el('div', 'home-announce event');
+      box.textContent = `🎉 ${ev.name || 'กิจกรรมพิเศษ'}: ${parts}${ev.end ? ` ถึง ${ev.end}` : ''}`;
+      copy.appendChild(box);
+    }
     const cta = el('div', 'home-cta-buttons');
     const play = el('button', 'home-btn play', `${HOME_ICON.play}<span>${t('home.play')}</span>`);
     play.addEventListener('click', () => this.play());
@@ -227,8 +244,16 @@ export class MainMenu {
     const howBtn = el('button', 'home-btn ghost', `${HOME_ICON.book}<span>${t('menu.howto')}</span>`);
     howBtn.addEventListener('click', () => openHowToPlay());
     cta.append(play, newBtn, howBtn);
-    copy.appendChild(cta);
-    copy.appendChild(el('p', 'home-save-hint', `${has ? '💾' : '✨'} ${t(has ? 'home.playContinue' : 'home.playNew')}`));
+    const closed = this.live.maintenance.enabled;
+    if (closed) {
+      const box = el('div', 'home-announce warn home-maint');
+      box.setAttribute('role', 'alert');
+      box.textContent = `🛠️ ${this.live.maintenance.text || 'ขณะนี้เกมปิดปรับปรุงชั่วคราว กรุณากลับมาใหม่ภายหลัง'}`;
+      copy.appendChild(box);
+    } else {
+      copy.appendChild(cta);
+      copy.appendChild(el('p', 'home-save-hint', `${has ? '💾' : '✨'} ${t(has ? 'home.playContinue' : 'home.playNew')}`));
+    }
     const art = el('div', 'home-art');
     // Aqua อยู่ใน .art-stack เดียวกับภาพทีม (วางเป็น % ของภาพทีม) และอยู่ด้านหลัง แอบโผล่จากหลังหมวกเหลือง
     art.innerHTML = `<div class="art-stack"><img class="aqua" src="${homeImg('aqua_hd.webp')}" alt="Aqua" draggable="false"><img class="team" src="${homeImg('team.webp')}" alt="" draggable="false"><img class="trainee" src="${homeImg('trainee.webp')}" alt="" draggable="false"></div>`;
@@ -270,7 +295,7 @@ export class MainMenu {
     ctaBand.innerHTML = `<img class="aqua-big" src="${homeImg('aqua_hd.webp')}" alt="" loading="lazy" draggable="false"><div class="bubble"><b>${t('home.cta.title')}</b><span>${t('home.cta.text')}</span></div>`;
     const play2 = el('button', 'home-btn play small', `${HOME_ICON.play}<span>${t('home.play')}</span>`);
     play2.addEventListener('click', () => this.play());
-    ctaBand.appendChild(play2);
+    if (!closed) ctaBand.appendChild(play2);
 
     const foot = el('footer', 'home-foot', `<span>${t('menu.phase')}</span><span>${t('home.footer')}</span>`);
 

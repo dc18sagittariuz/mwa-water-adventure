@@ -28,6 +28,13 @@ export class QuestManager {
   }
 
   def(id: string) { return QUESTS.find((q) => q.id === id)!; }
+  /** ตัวคูณรางวัลจากกิจกรรมพิเศษ (ตั้งค่าจากหน้าหลังบ้าน) */
+  rewardMultiplier: () => { xp: number; coins: number } = () => ({ xp: 1, coins: 1 });
+  /** XP และเหรียญที่ได้จริงเมื่อจบภารกิจ (รวมกิจกรรมพิเศษ) */
+  reward(id: string) {
+    const rw = this.def(id).rewards, m = this.rewardMultiplier();
+    return { xp: Math.round(rw.xp * m.xp), coins: Math.round(rw.coins * m.coins) };
+  }
   /** ภารกิจหลักทั้งหมดที่เปิดใน Phase ปัจจุบันสำเร็จแล้ว */
   allMainDone() {
     return QUESTS.filter((x) => x.kind === 'main' && x.phase <= CURRENT_PHASE && x.objectives.length).every((x) => this.rt(x.id).state === 'completed');
@@ -187,8 +194,9 @@ export class QuestManager {
     const r = this.rt(id);
     r.state = 'completed';
     const rw = q.rewards;
-    this.prog.addXP(rw.xp);
-    this.prog.addCoins(rw.coins);
+    const got = this.reward(id);
+    this.prog.addXP(got.xp);
+    this.prog.addCoins(got.coins);
     rw.items?.forEach((it) => this.inv.add(it.id, it.count));
     if (id === 'q01' && this.inv.has('trash')) this.inv.remove('trash', this.inv.count('trash'));
     if (rw.achievement) this.prog.unlock(rw.achievement);

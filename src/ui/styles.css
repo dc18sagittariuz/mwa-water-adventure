@@ -92,6 +92,11 @@ button { font-family: var(--font); cursor: pointer; }
 .home-btn.ghost .hi { color: var(--h-blue); }
 .home-btn.ghost:active { box-shadow: 0 1px 0 #b3d9f5; }
 .home-save-hint { margin: 12px 0 0 14px; font-size: 14px; font-weight: 600; color: var(--h-ink); opacity: .85; text-shadow: 0 0 6px #fff; }
+.home-announce { margin: -6px 0 16px; max-width: 32em; padding: 10px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; line-height: 1.45; color: #0d3b66; background: rgba(255,255,255,.92); border: 2px solid #64b5f6; box-shadow: 0 4px 14px rgba(13,71,161,.15); }
+.home-announce.event { border-color: #ffb300; background: #fff8e1; color: #6d4c00; }
+.home-announce.warn { border-color: #ef6c00; background: #fff3e0; color: #7a2e00; }
+.home-maint { margin-top: 6px; font-size: 16px; }
+@media (max-height: 500px) { .home-announce { margin: 0 0 8px; padding: 6px 10px; font-size: 12.5px; } }
 .home-art { position: relative; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 380px; pointer-events: none; }
 .home-art img { -webkit-user-drag: none; user-select: none; }
 .home-art .art-stack { position: relative; display: flex; align-items: flex-end; max-width: 100%; max-height: 100%; }
@@ -1028,3 +1033,21 @@ body.touch .icon-btn .key { display: none; }
 .fc-fig img { display: block; width: 100%; max-width: 620px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 14px rgba(74,52,35,.18); background: #f3e7c9; aspect-ratio: 4 / 3; }
 .fc-fig figcaption { text-align: center; font-size: 13px; color: #5d4a36; margin-top: 4px; }
 .filter-slot.filled small { background: rgba(255,255,255,.88); color: #37474f; text-shadow: none; border-radius: 999px; padding: 0 8px; margin-bottom: 3px; }
+
+/* ---------- ให้คะแนนความพึงพอใจ + โรงเรียน/หน่วยงาน (หน้าจบเกม) ---------- */
+.feedback-panel { margin: 14px 0; padding: 12px 14px; border-radius: 14px; background: #f1f8ff; border: 2px solid #bbdefb; }
+.feedback-panel h4 { margin: 0 0 8px; }
+.fb-faces { display: flex; gap: 6px; flex-wrap: wrap; }
+.fb-face { flex: 1 1 64px; min-width: 58px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: 12px; border: 2px solid #cfd8dc; background: #fff; cursor: pointer; font: inherit; color: #37474f; }
+.fb-face span { font-size: 28px; line-height: 1; }
+.fb-face small { font-size: 12px; font-weight: 600; }
+.fb-face:hover { border-color: #64b5f6; }
+.fb-face.on { border-color: #1976d2; background: #e3f2fd; box-shadow: 0 0 0 2px #90caf9; }
+.fb-row { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; }
+.fb-comment { flex: 1; min-width: 0; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 2px solid #cfd8dc; font: inherit; font-size: 14px; }
+.fb-row .btn:disabled { opacity: .5; cursor: not-allowed; }
+.fb-thanks { margin: 0; font-weight: 600; color: #0d47a1; }
+.cert-org { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 12px; font-weight: 600; }
+.cert-org small { font-weight: 400; opacity: .75; }
+.cert-org input { padding: 10px 12px; border-radius: 10px; border: 2px solid #cfd8dc; font: inherit; font-size: 15px; }
+@media (max-width: 560px) { .fb-row { flex-direction: column; } .fb-face small { font-size: 10.5px; } }

@@ -5,6 +5,52 @@ import { QUESTS, CURRENT_PHASE } from '../config/quests';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { QuestManager } from '../quests/QuestManager';
 import type { Progression } from '../core/Progression';
+import { analytics } from '../analytics/Analytics';
+
+const ORG_KEY = 'mwa_cert_org';
+const FACES = ['😞', '🙁', '😐', '🙂', '😍'];
+const FACE_LABEL = ['ไม่ชอบเลย', 'ไม่ค่อยชอบ', 'เฉย ๆ', 'ชอบ', 'ชอบมาก'];
+
+/** ให้คะแนนความพึงพอใจ + ความคิดเห็นสั้น ๆ (ส่งไปหลังบ้านแบบไม่ระบุตัวตน) คืนฟังก์ชันส่งค้างไว้ตอนปิดหน้า */
+function feedbackPanel(): { root: HTMLElement; flush: () => void } {
+  const root = el('div', 'feedback-panel no-print');
+  root.appendChild(el('h4', '', `💬 ${escapeHtml(analytics.config.feedback.question)}`));
+  const faces = el('div', 'fb-faces');
+  faces.setAttribute('role', 'radiogroup');
+  faces.setAttribute('aria-label', 'ให้คะแนน 1 ถึง 5');
+  const comment = el('textarea', 'fb-comment') as HTMLTextAreaElement;
+  comment.maxLength = 200;
+  comment.rows = 2;
+  comment.placeholder = 'อยากบอกอะไรเรา? (ไม่บังคับ ไม่ต้องใส่ชื่อ)';
+  comment.setAttribute('aria-label', 'ความคิดเห็น');
+  let rating = 0, sent = false;
+  const send = button('ส่งความคิดเห็น', 'small', () => submit());
+  send.disabled = true;
+  FACES.forEach((f, i) => {
+    const b = el('button', 'fb-face', `<span>${f}</span><small>${FACE_LABEL[i]}</small>`) as HTMLButtonElement;
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', 'false');
+    b.addEventListener('click', () => {
+      rating = i + 1;
+      faces.querySelectorAll('.fb-face').forEach((x, j) => { x.classList.toggle('on', j === i); x.setAttribute('aria-checked', String(j === i)); });
+      send.disabled = false;
+    });
+    faces.appendChild(b);
+  });
+  const row = el('div', 'fb-row');
+  row.append(comment, send);
+  root.append(faces, row);
+  const submit = () => {
+    if (sent || !rating) return;
+    sent = true;
+    analytics.track('rate', String(rating), undefined, comment.value.trim());
+    analytics.flush();
+    root.innerHTML = '<p class="fb-thanks">💙 ขอบคุณที่ช่วยบอกเรา! ความคิดเห็นของเธอจะช่วยให้เกมดีขึ้น</p>';
+  };
+  return { root, flush: submit };
+}
+
 
 export function formatTime(sec: number) {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
@@ -48,7 +94,8 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
   // ใบประกาศให้เฉพาะเมื่อจบภารกิจหลักครบทุกภารกิจจนถึงภารกิจสุดท้าย (ภารกิจย่อยไม่มีผล)
   const final = phase === 4 && qm.allMainDone();
   const title = phase === 4 && !final ? '🎉 จบภารกิจสุดท้ายแล้ว! แต่ยังมีภารกิจหลักที่ยังไม่สำเร็จ' : T.title;
-  const m = openModal(title, { wide: true, onClose: onContinue });
+  let flushFeedback: () => void = () => {};
+  const m = openModal(title, { wide: true, onClose: () => { flushFeedback(); onContinue(); } });
   const done = QUESTS.filter((q) => qm.rt(q.id).state === 'completed');
   const mainTotal = QUESTS.filter((q) => q.kind === 'main' && q.phase <= Math.min(phase, CURRENT_PHASE)).length;
   const mainDone = done.filter((q) => q.kind === 'main').length;
@@ -78,6 +125,20 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     m.foot.append(button('▶ เล่นต่อ', 'green', () => m.close()));
     return;
   }
+  // ระบบหลังบ้าน (ถ้าตั้งค่าไว้): ให้คะแนนความพึงพอใจ และช่องโรงเรียน/หน่วยงานเพื่อนับใบประกาศ
+  let org: HTMLInputElement | null = null;
+  if (analytics.enabled) {
+    if (analytics.config.feedback.enabled) { const fb = feedbackPanel(); flushFeedback = fb.flush; m.body.appendChild(fb.root); }
+    if (analytics.config.orgField.enabled) {
+      const wrap = el('label', 'cert-org no-print', `<span>🏫 ${escapeHtml(analytics.config.orgField.label)} <small>(ไม่บังคับ ใช้นับจำนวนใบประกาศ)</small></span>`);
+      org = el('input') as HTMLInputElement;
+      org.maxLength = 80;
+      org.placeholder = 'เช่น โรงเรียนวัดสุทธิวราราม';
+      try { org.value = localStorage.getItem(ORG_KEY) ?? ''; } catch { /* ข้าม */ }
+      wrap.appendChild(org);
+      m.body.appendChild(wrap);
+    }
+  }
   // ใบประกาศ: หน้าตา ข้อความ ผู้อนุมัติ และลายเซ็น ตั้งค่าได้ที่ public/certificate/certificate.json
   const slot = el('div', 'cert-slot');
   m.body.appendChild(slot);
@@ -88,7 +149,14 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     slot.appendChild(c.root);
   });
   m.foot.append(
-    button('🖨️ พิมพ์ / บันทึก PDF', 'white no-print', () => { if (page) printCertificate(page); }),
+    button('🖨️ พิมพ์ / บันทึก PDF', 'white no-print', () => {
+      if (!page) return;
+      const o = org?.value.trim() ?? '';
+      try { if (o) localStorage.setItem(ORG_KEY, o); } catch { /* ข้าม */ }
+      analytics.track('cert', '', undefined, o);
+      analytics.flush();
+      printCertificate(page);
+    }),
     button('▶ สำรวจต่อ', 'green no-print', () => m.close()),
   );
 }
