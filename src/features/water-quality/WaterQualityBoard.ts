@@ -95,45 +95,63 @@ export function buildWaterQualityBoard(ctx: ZoneContext, service: WaterQualitySe
   local.add(screen);
   const cw = D.canvasWidth, ch = Math.round(cw * PH / PW);
   const map = new WaterQualityMap(document.createElement('canvas'), { board: true, cluster: false });
+  const pr = low ? 1 : D.pixelRatio;
   map.resize(cw - 40, ch - 96, 1);
   let image: HTMLImageElement | null = null;
-  if (D.source === 'image' && D.image) {
+  if (D.source === 'image' && D.boardImage) {
     const img = new Image();
     img.onload = () => { image = img; redraw(); };
-    img.onerror = () => console.warn('[water-quality] โหลดภาพบนบอร์ดไม่สำเร็จ', D.image);
-    img.src = assetUrl(D.image);
+    img.onerror = () => console.warn('[water-quality] โหลดภาพบนบอร์ดไม่สำเร็จ', D.boardImage);
+    img.src = assetUrl(D.boardImage);
   }
   function redraw() {
-    canvas.width = cw; canvas.height = ch;
+    canvas.width = Math.round(cw * pr); canvas.height = Math.round(ch * pr);
     const g = canvas.getContext('2d')!;
+    g.setTransform(canvas.width / cw, 0, 0, canvas.height / ch, 0, 0);
+    if (image) drawImageBoard(g, image); else drawSimulationBoard(g);
+    tex.needsUpdate = true;
+  }
+  /** ภาพแผนที่เต็มบอร์ด ป้ายกำกับวางทับมุมล่าง 2 มุม (นอกพื้นที่จุดตรวจ) */
+  function drawImageBoard(g: CanvasRenderingContext2D, img: HTMLImageElement) {
+    // cover: เต็มพื้นที่ คงสัดส่วน (ภาพทำมาพอดีสัดส่วนบอร์ด จึงแทบไม่ถูกตัด)
+    const k = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+    const w = img.naturalWidth * k, h = img.naturalHeight * k;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    g.strokeStyle = '#a67c4e'; g.lineWidth = 8; g.strokeRect(4, 4, cw - 8, ch - 8);
+    const pill = (text: string, y: number, size: number, weight: number, bg: string, fg: string, right: boolean, mx: number) => {
+      g.font = `${weight} ${size}px ${THAI_FONT}`; g.textBaseline = 'middle'; g.textAlign = 'center';
+      const pw = g.measureText(text).width + size * 1.1, ph = size * 1.6;
+      const x = right ? cw - mx - pw : mx;
+      g.fillStyle = bg; g.beginPath(); g.roundRect(x, y - ph / 2, pw, ph, ph / 2); g.fill();
+      g.fillStyle = fg; g.fillText(text, x + pw / 2, y + size * 0.04);
+    };
+    // แถวล่างเว้นขอบมากกว่าเพื่อหลบหมุดทองที่มุมบอร์ด
+    const [osm, mwa] = D.imageCredit.split(' • ');
+    pill(D.imageTag, ch - 66, 18, 700, '#1565c0', '#fff', false, 20);
+    pill(osm, ch - 34, 14, 500, 'rgba(255,250,235,.9)', '#4a3423', false, 40);
+    pill(`${D.imageNote} • กด E`, ch - 66, 18, 700, 'rgba(255,250,235,.95)', '#4a3423', true, 20);
+    pill(mwa, ch - 34, 14, 500, 'rgba(255,250,235,.9)', '#4a3423', true, 40);
+  }
+  function drawSimulationBoard(g: CanvasRenderingContext2D) {
     const grad = g.createRadialGradient(cw / 2, ch / 2, ch * 0.2, cw / 2, ch / 2, cw * 0.62);
     grad.addColorStop(0, '#f3e6c4'); grad.addColorStop(1, '#dcc493');
     g.fillStyle = grad; g.fillRect(0, 0, cw, ch);
     g.strokeStyle = '#a67c4e'; g.lineWidth = 5; g.strokeRect(10, 10, cw - 20, ch - 20);
-    const area = { x: 20, y: 20, w: cw - 40, h: ch - 96 };
-    if (image) {
-      // contain: ทั้งภาพอยู่ในกรอบ คงสัดส่วน ไม่ตัด ไม่ยืด
-      const k = Math.min(area.w / image.naturalWidth, area.h / image.naturalHeight);
-      const w = image.naturalWidth * k, h = image.naturalHeight * k;
-      g.drawImage(image, area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h);
-    } else {
-      const st = service.state('simulation');
-      map.setData(st.dataset, 'simulation', 'free_residual_chlorine', 'latest');
-      map.fit();
-      map.draw();
-      g.drawImage(map.canvas, area.x, area.y);
-    }
+    const st = service.state('simulation');
+    map.setData(st.dataset, 'simulation', 'free_residual_chlorine', 'latest');
+    map.fit();
+    map.draw();
+    g.drawImage(map.canvas, 20, 20);
     // แถบสถานะด้านล่าง: ระบุชัดว่าเป็นข้อมูลจำลอง
     g.font = `700 30px ${THAI_FONT}`; g.textBaseline = 'middle';
-    const tag = image ? D.imageTag : 'ข้อมูลจำลองในเกม';
+    const tag = 'ข้อมูลจำลองในเกม';
     const tw = g.measureText(tag).width + 36;
-    g.fillStyle = image ? '#1565c0' : '#ef6c00';
+    g.fillStyle = '#ef6c00';
     g.beginPath(); g.roundRect(24, ch - 66, tw, 44, 22); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(tag, 24 + tw / 2, ch - 43);
     g.fillStyle = '#4a3423'; g.textAlign = 'right'; g.font = `600 26px ${THAI_FONT}`;
-    g.fillText(image ? `${D.imageNote} • กด E` : 'คลอรีนอิสระคงเหลือ • กด E หรือแตะเพื่อดูแบบเต็มจอ', cw - 28, ch - 43);
-    if (image) { g.font = `500 17px ${THAI_FONT}`; g.fillStyle = '#5d4a36'; g.textAlign = 'right'; g.fillText(D.imageCredit, cw - 28, ch - 84); }
-    tex.needsUpdate = true;
+    g.fillText('คลอรีนอิสระคงเหลือ • กด E หรือแตะเพื่อดูแบบเต็มจอ', cw - 28, ch - 43);
   }
   redraw();
   service.onChange((st) => { if (st.mode === 'simulation') redraw(); });

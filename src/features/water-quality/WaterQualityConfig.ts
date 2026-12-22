@@ -66,16 +66,21 @@ export const BOARD_CONFIG = {
     /**
      * แหล่งภาพบนบอร์ด:
      *   'map'   = วาดแผนที่จากชุดข้อมูลจำลองด้วย CanvasTexture (อัปเดตเมื่อข้อมูลเปลี่ยน ไม่วาดทุกเฟรม)
-     *   'image' = ภาพ PNG/JPG ที่ระบุใน image (ย่อแบบ contain ไม่ตัด ไม่ยืด) เปลี่ยนไฟล์ได้โดยไม่แก้ GLB
+     *   'image' = ภาพที่ระบุใน boardImage วางเต็มบอร์ด (cover) เปลี่ยนไฟล์ได้โดยไม่แก้ GLB
      */
     source: 'image' as 'map' | 'image',
+    /** ภาพหน้าจอต้นฉบับ (ใช้ในหน้าต่างข้อมูลจริง) */
     image: 'assets/textures/water_quality_map.png' as string | null,
+    /** ภาพเดียวกันที่ต่อแผนที่ฐานซ้าย/ขวาให้เต็มสัดส่วนบอร์ด (scripts/water-quality/build-board-map.py) */
+    boardImage: 'assets/textures/water_quality_map_board.webp' as string | null,
     /** ป้ายกำกับภาพ: ภาพหน้าจอจากเว็บไซต์ กปน. (ไม่มีวันที่ในภาพ จึงระบุว่าไม่ใช่ข้อมูลปัจจุบัน) */
     imageTag: 'ภาพหน้าจอจาก twqonline.mwa.co.th',
     imageNote: 'ภาพตัวอย่าง ไม่ใช่ข้อมูลปัจจุบัน',
     /** แผนที่ฐานในภาพมาจาก OpenStreetMap ต้องให้เครดิต */
     imageCredit: 'แผนที่ฐาน © OpenStreetMap contributors • ข้อมูลคุณภาพน้ำ: การประปานครหลวง',
+    /** ความกว้างของผังบนบอร์ด (หน่วยวาด) และตัวคูณความละเอียดของ texture (กราฟิก Low ใช้ 1) */
     canvasWidth: 1024,
+    pixelRatio: 1.5,
   },
   /** ป้ายชื่อด้านบน (หน่วยไฟล์) */
   plaque: { x0: -0.475, x1: 0.475, y0: 0.333, y1: 0.457, z: 0.0905, title: 'แผนที่คุณภาพน้ำ' },
