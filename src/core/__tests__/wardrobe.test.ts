@@ -3,9 +3,6 @@ import { GameState } from '../GameState';
 import { Progression } from '../Progression';
 import { Wardrobe } from '../Wardrobe';
 import { QUESTS } from '../../config/quests';
-import { WILD_SITES } from '../../world/config/wildAreas';
-import { HIDDEN_DROPS } from '../../config/quests';
-import { DROP_COINS } from '../../world/Collectibles';
 import { SHOP_ITEMS, SHOP_SLOTS } from '../../config/shop';
 import { newSaveData } from '../../save/SaveManager';
 
@@ -57,10 +54,9 @@ describe('ร้านแต่งตัว', () => {
     expect(new Wardrobe(again, new Progression(again)).outfit).toEqual({ aquaHat: 'aqua_bow' });
   });
 
-  it('เหรียญที่หาได้ทั้งเกมพอซื้อของได้ครบทุกชิ้น', () => {
-    const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-    const earnable = sum(QUESTS.map((q) => q.rewards.coins)) + sum(WILD_SITES.map((w) => w.reward.coins)) + HIDDEN_DROPS.length * DROP_COINS;
-    expect(sum(SHOP_ITEMS.map((i) => i.price))).toBeLessThanOrEqual(earnable);
+  it('ของทุกชิ้นซื้อได้ด้วยเหรียญจากภารกิจหลักอย่างเดียว', () => {
+    const main = QUESTS.filter((q) => q.kind === 'main').reduce((n, q) => n + q.rewards.coins, 0);
+    for (const i of SHOP_ITEMS) expect(i.price, i.id).toBeLessThanOrEqual(main);
     expect(new Set(SHOP_ITEMS.map((i) => i.id)).size).toBe(SHOP_ITEMS.length);
     for (const s of SHOP_SLOTS) expect(SHOP_ITEMS.some((i) => i.slot === s.id)).toBe(true);
   });
