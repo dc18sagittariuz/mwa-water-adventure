@@ -280,6 +280,11 @@ button { font-family: var(--font); cursor: pointer; }
 .hotbar { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(255,255,255,.6); padding: 6px; border-radius: 16px; }
 .slot { width: 52px; height: 52px; border-radius: 12px; background: #fff; border: 3px solid transparent; display: flex; align-items: center; justify-content: center; font-size: 26px; position: relative; cursor: pointer; }
 .slot.sel { border-color: var(--yellow); }
+.hotbar .slot { touch-action: manipulation; }
+.hotbar .slot:active { transform: scale(.94); }
+/* ชื่อไอเทมเหนือแถบ: ขึ้นชั่วครู่ตอนเลือก/ใช้/ชี้เมาส์ และดันข้อความอื่นให้พ้น */
+.slot-name { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: rgba(14, 34, 58, .88); color: #fff; padding: 2px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.hud.has-slot-name .prompt, .hud.has-slot-name .nav-chip { translate: 0 -30px; }
 .slot .n { position: absolute; bottom: 0; right: 4px; font-size: 12px; font-weight: 700; }
 .slot .k { position: absolute; top: 0; left: 4px; font-size: 10px; color: #90a4ae; }
 .prompt { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: rgba(13,43,69,.85); color: #fff; padding: 8px 16px; border-radius: 14px; font-size: 17px; display: flex; gap: 8px; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; }
@@ -408,6 +413,10 @@ body.touch .hud.has-prompt .nav-chip { bottom: 84px; }
 .tbtn.big { background: rgba(67,160,71,.85); }
 .tbtn.on { background: rgba(251,140,0,.9); }
 body.touch .hotbar { bottom: auto; top: 10px; transform: translateX(-50%) scale(.8); transform-origin: top center; }
+/* แท็บเล็ต: แถบอยู่บนจอ ชื่อไอเทมจึงอยู่ใต้แถบ */
+body.touch .slot-name { bottom: auto; top: calc(100% + 6px); font-size: 17px; }
+body.touch .hud.has-slot-name .prompt, body.touch .hud.has-slot-name .nav-chip { translate: none; }
+body.touch:has(.hud.has-slot-name) .toasts { translate: 0 30px; }
 body.touch .prompt { bottom: 30px; }
 body.touch .toasts { top: 70px; }
 body.touch .crosshair-hint { display: none; }
@@ -875,6 +884,9 @@ body.touch .icon-btn .key { display: none; }
   body.touch .tbtn.act { grid-area: act; }
   body.touch .tbtn.jump { grid-area: jump; width: 62px; height: 62px; font-size: 20px; }
   body.touch .hud .hotbar { top: auto; bottom: calc(6px + var(--safe-b)); transform: translateX(-50%) scale(.72); transform-origin: bottom center; }
+  body.touch .slot-name { top: auto; bottom: calc(100% + 6px); font-size: 18px; }
+  body.touch .hud.has-slot-name .prompt, body.touch .hud.has-slot-name .nav-chip { translate: 0 -28px; }
+  body.touch:has(.hud.has-slot-name) .toasts { translate: none; }
   body.touch .hud .prompt { bottom: calc(52px + var(--safe-b)); font-size: 13.5px; padding: 5px 12px; border-radius: 12px; max-width: calc(100vw - 360px); overflow: hidden; text-overflow: ellipsis; }
   /* ป้ายระยะทาง: อยู่เหนือฮอตบาร์ และเมื่อมีป้ายแตะ ให้ขึ้นไปอยู่เหนือป้ายแตะอีกชั้น (ไม่ซ้อนกัน) */
   body.touch .hud .nav-chip { bottom: calc(54px + var(--safe-b)); font-size: 12.5px; padding: 3px 10px; max-width: calc(100vw - 360px); }
@@ -953,6 +965,8 @@ body.touch .icon-btn .key { display: none; }
 }
 /* แนวตั้งบนมือถือ: ข้อความโต้ตอบ (แตะ: ...) อยู่เหนือจอยและปุ่ม ไม่ถูกบีบจนเหลือแค่ไอคอน */
 @media (orientation: portrait) and (max-width: 760px) {
+  /* แนวตั้งจอแคบ: ยกแถบไอเทมให้พ้นจอยสติ๊กและปุ่ม ไม่งั้นช่องริมถูกบังแตะไม่ได้ */
+  body.touch .hud .hotbar { bottom: calc(132px + var(--safe-b)); }
   body.touch .hud .prompt { bottom: calc(190px + var(--safe-b)); max-width: calc(100vw - 24px); }
   body.touch .hud .nav-chip { bottom: calc(190px + var(--safe-b)); max-width: calc(100vw - 24px); }
   body.touch .hud.has-prompt .nav-chip { bottom: calc(230px + var(--safe-b)); }
