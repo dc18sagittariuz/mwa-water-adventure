@@ -33,7 +33,7 @@ export class HUD {
   private pcSub: HTMLDivElement;
   private tracker: HTMLDivElement;
   private wqCard: HTMLDivElement;
-  private coin: HTMLDivElement;
+  private coin: HTMLButtonElement;
   private mapCanvas: HTMLCanvasElement;
   private staticMap: HTMLCanvasElement;
   private hotbar: HTMLDivElement;
@@ -45,7 +45,7 @@ export class HUD {
   private hint: HTMLDivElement;
   private mmRotBtn!: HTMLButtonElement;
   private cache: Record<string, string> = {};
-  onButton?: (b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle') => void;
+  onButton?: (b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle' | 'shop') => void;
   /** คลิก/แตะช่องในแถบไอเทม = เลือกและใช้ไอเทมนั้นทันที */
   onUseSlot?: (i: number) => void;
   /** มินิแมป: ระยะที่แสดง (เมตร) และโหมดหมุนตามกล้อง */
@@ -96,7 +96,10 @@ export class HUD {
     mmBtn('－', 'ซูมมินิแมปออก', () => (this.mmRange = Math.min(220, this.mmRange * 1.4)));
     this.mmRotBtn = mmBtn('🧭', 'สลับ: ทิศเหนือด้านบน / หมุนตามกล้อง', () => (this.mmRotate = !this.mmRotate));
     mmWrap.append(mm, mmBtns);
-    this.coin = el('div', 'coin-pill');
+    this.coin = el('button', 'coin-pill');
+    this.coin.type = 'button';
+    this.coin.title = 'ร้านแต่งตัว (B)';
+    this.coin.addEventListener('click', (e) => { e.stopPropagation(); this.coin.blur(); this.onButton?.('shop'); });
     const btns = el('div', 'hud-buttons');
     const mk = (icon: string, key: string, id: 'quest' | 'map' | 'inv' | 'hint' | 'pause', title: string) => {
       const b = el('button', 'icon-btn', `${icon}<span class="key">${key}</span>`);
@@ -180,7 +183,7 @@ export class HUD {
       const xpText = d.nextXp === null ? `XP ${d.xp} (สูงสุด)` : d.xp >= d.nextXp ? `XP ${d.nextXp} / ${d.nextXp} ✨` : `XP ${d.xp} / ${d.nextXp}`;
       this.pcSub.innerHTML = `<span>${xpText}</span><span>${escapeHtml(d.zoneName)}</span>`;
     });
-    this.set('coins', `${d.coins}`, () => (this.coin.innerHTML = `${ICON.drop}<b>${d.coins}</b> <small>Water Drop Coins</small>`));
+    this.set('coins', `${d.coins}`, () => (this.coin.innerHTML = `${ICON.drop}<b>${d.coins}</b> <small>Water Drop Coins</small><span class="coin-shop">👕<i> ร้าน</i></span>`));
     const qKey = d.quest ? `${d.quest.id}|${d.questReady}|${d.objectives.map((o) => `${o.cur}/${o.max}${o.done}`).join(',')}` : 'none';
     this.set('quest', qKey, () => {
       if (!d.quest) { this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>${t('hud.quest')}</span></div><div class="qt-sub">${t('hud.noQuest')}</div>`; return; }

@@ -15,6 +15,8 @@ export interface GameEvents {
   'toast': { text: string; kind?: 'info' | 'success' | 'warn' };
   'progress:changed': {};
   'inventory:changed': {};
+  /** ซื้อ/สวม/ถอดของจากร้านแต่งตัว */
+  'wardrobe:changed': {};
   'save': { reason: string };
   /** ตอบคำถามแบบเลือกตอบในมินิเกม (ใช้เก็บสถิติข้อที่ตอบผิดบ่อย) */
   'quiz:answer': { question: string; option: string; index: number; correct: boolean };

@@ -1,5 +1,5 @@
 import { openModal } from './Modal';
-import { el, escapeHtml } from './dom';
+import { button, el, escapeHtml } from './dom';
 import { ITEMS } from '../config/items';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { Inventory } from '../inventory/Inventory';
@@ -8,7 +8,7 @@ import { badgeArt, itemArt } from './gameArt';
 import { t } from '../localization/i18n';
 
 /** กระเป๋า + เหรียญรางวัล */
-export function openInventoryPanel(inv: Inventory, prog: Progression, onUse: (id: string) => void) {
+export function openInventoryPanel(inv: Inventory, prog: Progression, onUse: (id: string) => void, onShop: () => void) {
   const m = openModal(`🎒 ${t('inv.title')}`, { wide: true });
   const tabs = el('div', 'tabs');
   const content = el('div');
@@ -47,6 +47,7 @@ export function openInventoryPanel(inv: Inventory, prog: Progression, onUse: (id
         content.appendChild(det);
       }
       content.appendChild(el('p', '', `💧 Water Drop Coins: <b>${prog.coins}</b> • หยดน้ำลับ: <b>${inv.count('water_drop')}/5</b>`));
+      content.appendChild(button('👕 ร้านแต่งตัว', 'small', () => { m.close(); onShop(); }));
     } else {
       const grid = el('div', 'badges');
       for (const a of ACHIEVEMENTS) {

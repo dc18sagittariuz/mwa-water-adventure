@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadGLB } from '../assets/GLBAssets';
 import { hdCharacters } from '../world/detail';
+import { dressAqua } from '../characters/Cosmetics';
+import type { Outfit } from '../core/Wardrobe';
 import { bus } from '../core/EventBus';
 
 type AquaClip = 'Idle' | 'Walk' | 'Run' | 'Jump' | 'Wave' | 'Celebrate' | 'Talk';
@@ -164,6 +166,7 @@ export class Aqua {
       this.body.visible = false;
       this.root.add(model);
       this.glb = model;
+      dressAqua(model, this.outfit);
       this.kind = 'glb';
       this.fade('Idle');
     } catch (e) {
@@ -210,6 +213,10 @@ export class Aqua {
     this.fade('Celebrate', 0.2);
     this.oneShot = a.getClip().duration;
   }
+
+  private outfit: Outfit = {};
+  /** ของแต่งตัวจากร้าน (ถ้าโมเดลยังโหลดไม่เสร็จ จะแต่งให้ตอนโหลดเสร็จ) */
+  setOutfit(o: Outfit) { this.outfit = o; if (this.glb) dressAqua(this.glb, o); }
 
   place(p: THREE.Vector3) { this.root.position.set(p.x + 1.2, p.y + 2.6, p.z + 1.2); }
 

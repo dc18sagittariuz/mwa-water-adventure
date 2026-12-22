@@ -19,6 +19,9 @@ function swapToGLB(old: THREE.Object3D, path: string, place: (m: THREE.Mesh) => 
   }).catch(() => { /* ใช้รูปทรงเดิม */ });
 }
 
+/** เหรียญต่อหยดน้ำลับ 1 หยด (แยกจากรางวัลของภารกิจ Hidden Water Drops) */
+export const DROP_COINS = 5;
+
 type Kind = 'trash_bottle' | 'trash_can' | 'trash_bag' | 'drop' | 'tool';
 
 interface Item {
@@ -33,6 +36,8 @@ interface Item {
 export class CollectibleSystem {
   private items: Item[] = [];
   onCollect?: (kind: Kind) => void;
+  /** หยดน้ำลับให้เหรียญทันทีที่เก็บ */
+  onDropCoins?: (n: number) => void;
 
   constructor(private scene: THREE.Scene, private inter: InteractionSystem, private state: GameState, private inv: Inventory) {}
 
@@ -167,8 +172,9 @@ export class CollectibleSystem {
         } else if (d < 1.4 && Math.abs(player.y + 1 - (it.group.position.y + 1)) < 2.2) {
           this.collect(it);
           this.inv.add('water_drop', 1, true);
+          this.onDropCoins?.(DROP_COINS);
           bus.emit('item:collected', { item: 'water_drop', count: 1, source: it.id });
-          bus.emit('toast', { text: `พบหยดน้ำลับ! 💧 ${this.inv.count('water_drop')}/5`, kind: 'success' });
+          bus.emit('toast', { text: `พบหยดน้ำลับ ${this.inv.count('water_drop')}/5 • 💧 +${DROP_COINS} Water Drop Coins`, kind: 'success' });
         }
       }
     }

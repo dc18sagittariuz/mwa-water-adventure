@@ -1,3 +1,4 @@
+import type { WardrobeSave } from '../core/Wardrobe';
 import type { WaterQualitySave } from '../features/water-quality/WaterQualityScenario';
 import type { GameSettings } from '../config/settings';
 import { defaultSettings } from '../config/settings';
@@ -9,7 +10,8 @@ export interface QuestRuntime { state: 'locked' | 'available' | 'active' | 'read
 
 export interface SaveData {
   version: 1;
-  player: { xp: number; coins: number };
+  /** coins = เหรียญที่เหลือ, spent = เหรียญที่ใช้ในร้านแต่งตัวไปแล้ว (เซฟเก่าไม่มี = 0) */
+  player: { xp: number; coins: number; spent?: number };
   quests: Record<string, QuestRuntime>;
   activeQuest: string | null;
   inventory: { id: string; count: number }[];
@@ -32,6 +34,8 @@ export interface SaveData {
   waypoint?: { x: number; z: number; label: string; kind: string } | null;
   /** Water Quality Explorer: ตัวอย่างน้ำและผลตรวจจำลองของผู้เล่น (ไม่มีข้อมูลจริงหรือข้อมูลส่วนบุคคล) */
   waterQuality?: WaterQualitySave;
+  /** ของจากร้านแต่งตัว: ที่ซื้อแล้ว และที่สวมอยู่ */
+  wardrobe?: WardrobeSave;
 }
 
 /**
