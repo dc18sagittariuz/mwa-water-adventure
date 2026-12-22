@@ -42,6 +42,13 @@ export class QuestManager {
   allMainDone() {
     return QUESTS.filter((x) => x.kind === 'main' && x.phase <= CURRENT_PHASE && x.objectives.length).every((x) => this.rt(x.id).state === 'completed');
   }
+  /** ภารกิจทั้งหมดที่เล่นได้ (หลัก + ย่อย) และจำนวนที่สำเร็จแล้ว */
+  totals() {
+    const all = QUESTS.filter((x) => x.phase <= CURRENT_PHASE && x.objectives.length);
+    return { done: all.filter((x) => this.rt(x.id).state === 'completed').length, total: all.length };
+  }
+  /** สำเร็จครบทั้งภารกิจหลักและภารกิจย่อย */
+  allDone() { const t = this.totals(); return t.done === t.total; }
   rt(id: string): QuestRuntime {
     let r = this.state.data.quests[id];
     if (!r) { r = { state: 'locked', progress: {} }; this.state.data.quests[id] = r; }
@@ -285,6 +292,7 @@ export class QuestManager {
       const giver = NPCS.find((x) => x.id === n.giver);
       return `ภารกิจถัดไป "${n.title}" ไปคุยกับ${giver?.name ?? ''} (${giver?.role ?? ''}) ได้เลย ดูตำแหน่งบนแผนที่ (M)`;
     }
+    if (this.allDone()) return AQUA.allDoneHint;
     const drops = this.inv.count('water_drop');
     if (this.allMainDone()) return drops < 5 ? `${AQUA.phaseDoneHint} (หยดน้ำลับ ${drops}/5)` : AQUA.phaseDoneHint;
     return AQUA.noQuestHint;

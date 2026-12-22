@@ -77,6 +77,7 @@ import { setLanguage } from '../localization/i18n';
 import { Wardrobe } from './Wardrobe';
 import { openShop } from '../ui/ShopPanel';
 import { CHEAPEST_PRICE } from '../config/shop';
+import { openFinaleScreen } from '../ui/FinaleScreen';
 import { requestGameFullscreen, fullscreenHint } from '../ui/Fullscreen';
 
 type Mode = 'loading' | 'menu' | 'playing';
@@ -317,16 +318,16 @@ export class Game {
     if (firstVisit && id !== 'A') void this.cinematic(`zone_${id.toLowerCase()}` as CinematicId);
   }
 
-  /** เล่นคัตซีน (วิดีโอ + ซับไทย) ครั้งเดียวต่อเซฟ ระหว่างเล่นปิดเสียงเกมไว้ */
-  private async cinematic(id: CinematicId, force = false) {
+  /** เล่นคัตซีน (วิดีโอ + ซับไทย) ครั้งเดียวต่อเซฟ ระหว่างเล่นปิดเสียงเกมไว้ (replay = ผู้เล่นกดดูเอง จึงเล่นแม้ปิดคัตซีนไว้) */
+  private async cinematic(id: CinematicId, force = false, replay = false) {
     const key = `cine_${id}`;
-    if ((!force && this.state.flag(key)) || cinematicOpen() || this.settings.cinematics === false) return;
+    if ((!force && this.state.flag(key)) || cinematicOpen() || (!replay && this.settings.cinematics === false)) return;
     this.state.setFlag(key);
     this.input.releasePointer();
     this.aqua.hideBubble();
     this.audio.setDucked(true);
     const s = this.settings;
-    await playCinematic(id, { volume: s.muted ? 0 : Math.min(1, s.master * 1.1) });
+    await playCinematic(id, { volume: s.muted ? 0 : Math.min(1, s.master * 1.1), playerPreset: this.player.character.config.id });
     this.audio.setDucked(false);
   }
 
@@ -397,6 +398,41 @@ export class Game {
     this.announceLive();
     const welcome = analytics.config.welcomeMessage;
     this.aqua.say(welcome ? `${welcome} ${this.quests.hint()}` : `ยินดีต้อนรับกลับมา! ${this.quests.hint()}`, welcome ? 10 : 7);
+    this.queueFinale();
+  }
+
+  /**
+   * ฉากจบพิเศษเมื่อทำภารกิจหลักและภารกิจย่อยครบทุกภารกิจ (เล่นเองครั้งเดียวต่อเซฟ)
+   * รอให้บทสนทนา มินิเกม และหน้าต่างอื่นปิดก่อน เซฟเก่าที่ทำครบไว้แล้วจะได้ดูตอนกดเล่นต่อ
+   */
+  private finaleTimer = 0;
+  private queueFinale() {
+    clearInterval(this.finaleTimer);
+    const due = () => this.quests.allDone() && !this.state.flag('finale_seen');
+    if (!due()) return;
+    const from = performance.now() + 2600;
+    this.finaleTimer = window.setInterval(() => {
+      if (this.mode !== 'playing' || !due()) { clearInterval(this.finaleTimer); return; }
+      if (performance.now() < from || this.dialogue.open || anyModalOpen() || cinematicOpen() || this.cine || this.respawning || this.zoneLoading) return;
+      clearInterval(this.finaleTimer);
+      void this.cinematic('finale', true).then(() => this.openFinale());
+    }, 400);
+  }
+
+  /** หน้าภาพอวดเพื่อน (เปิดซ้ำได้จากแผงภารกิจ) */
+  private openFinale() {
+    this.input.releasePointer();
+    if (!this.state.flag('finale_seen')) { this.state.setFlag('finale_seen'); this.saveGame('quest'); }
+    const { done, total } = this.quests.totals();
+    openFinaleScreen({
+      stats: {
+        quests: done, questTotal: total, score: this.prog.score(), playTime: this.state.data.playTime,
+        badges: ACHIEVEMENTS.filter((a) => this.prog.hasAchievement(a.id)).length, badgeTotal: ACHIEVEMENTS.length,
+      },
+      playerPreset: this.player.character.config.id,
+      outfit: this.wardrobe.outfit,
+      onReplay: () => void this.cinematic('finale', true, true).then(() => this.openFinale()),
+    });
   }
 
   /** ประกาศและกิจกรรมพิเศษจากหน้าหลังบ้าน แสดงตอนเริ่มเล่น */
@@ -509,9 +545,10 @@ export class Game {
         if (phase === 4 && this.quests.allMainDone()) analytics.track('complete');
         if (phase === 4) setTimeout(() => this.playEnding(() => void this.cinematic('ending', true).then(() => this.showCompletion(4))), 2600);
         else setTimeout(() => this.showCompletion(phase), 2600);
-      } else {
+      } else if (!this.quests.allDone()) {
         setTimeout(() => this.aqua.say(this.quests.hint(), 8), 2600);
       }
+      this.queueFinale();
     });
     bus.on('quest:ready', () => { this.audio.play('success'); this.saveGame('ready'); this.refreshQuestWaypoint(); });
     bus.on('quest:updated', () => { this.saveGame('progress'); this.refreshQuestWaypoint(); });
@@ -721,7 +758,7 @@ export class Game {
     if (b === 'cycle') { this.inter.cycle(); return; }
     if (this.dialogue.open) return;
     if (anyModalOpen() && b !== 'hint') return;
-    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; });
+    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; }, () => this.openFinale());
     if (b === 'map') this.openAtlas();
     if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id), () => this.openShop());
     if (b === 'shop') this.openShop();

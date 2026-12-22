@@ -1,10 +1,14 @@
 import './ui/styles.css';
 import { Game } from './core/Game';
 import { showCertificatePreview } from './ui/CertificatePreview';
+import { showFinalePreview } from './ui/FinalePreview';
 
-// เปิดดูตัวอย่างใบประกาศโดยไม่ต้องเล่นจบเกม: index.html?certificate
-if (new URLSearchParams(location.search).has('certificate')) {
+// เปิดดูตัวอย่างโดยไม่ต้องเล่นจบเกม: index.html?certificate (ใบประกาศ) หรือ ?finale (ฉากจบครบทุกภารกิจ + ภาพแชร์)
+const query = new URLSearchParams(location.search);
+if (query.has('certificate')) {
   showCertificatePreview();
+} else if (query.has('finale')) {
+  void showFinalePreview();
 } else {
   const game = new Game();
   game.start().catch((e) => {
