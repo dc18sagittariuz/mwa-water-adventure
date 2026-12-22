@@ -469,5 +469,10 @@ export function openAsk(title: string, html: string, q: AskDef, sfx: Sfx, onCorr
   const m = openModal(title, { wide: false });
   m.body.appendChild(el('div', 'mg-intro', html));
   const fin = finishButton(m, () => undefined, '👍 ปิด');
-  quiz(m.body, q, sfx, () => { onCorrect(); fin.classList.remove('hidden'); });
+  const box = quiz(m.body, q, sfx, () => {
+    onCorrect();
+    fin.classList.remove('hidden');
+    // จอเตี้ย (มือถือแนวนอน): เลื่อนให้เห็นคำอธิบายครบ หลังข้อความแสดงแล้ว
+    requestAnimationFrame(() => box.querySelector('.feedback')?.scrollIntoView({ block: 'end', behavior: 'smooth' }));
+  });
 }

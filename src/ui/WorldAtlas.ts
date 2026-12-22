@@ -77,7 +77,7 @@ export function openWorldAtlas(host: AtlasHost) {
   const legend = el('div', 'atlas-legend collapsed', `<button class="atlas-legend-btn" type="button">คำอธิบายสัญลักษณ์ ▾</button><div class="atlas-legend-body">
     <div><span class="lg-arrow"></span> ตำแหน่งของเธอ</div>
     <div><span class="lg-dot" style="background:#ffeb3b;border-color:#e65100"></span> เป้าหมายภารกิจ</div>
-    <div><b style="color:#f9a825">!</b> มีภารกิจใหม่ &nbsp;<b style="color:#f9a825">?</b> ส่งภารกิจได้</div>
+    <div><b style="color:#f9a825">!</b> มีภารกิจใหม่ &nbsp;<b style="color:#f9a825">?</b> ส่งภารกิจได้ &nbsp;💬 มีคำถามเรื่องน้ำ</div>
     <div><span class="lg-diamond" style="background:#29b6f6"></span> Checkpoint (<span style="color:#2e7d32">เขียว</span> = ล่าสุด, ขาว = ยังไม่เคยไป)</div>
     <div><span class="lg-pin"></span> จุดหมายที่เลือก + เส้นทาง</div>
     <div>✨ พื้นที่ลับ (แสดงเมื่อค้นพบ) &nbsp;🔒 พื้นที่ที่ยังไม่เปิด</div>
@@ -315,7 +315,7 @@ export function openWorldAtlas(host: AtlasHost) {
       const mk = d.npcMarks[n.id];
       body.innerHTML = `<div class="atlas-card-band" style="background:#6a1b9a">${hasPortrait(n.id) ? `<img class="atlas-portrait" src="${portraitUrl(n.id)}" alt="">` : n.portrait} ${escapeHtml(n.name)}</div>
         <p class="atlas-card-sub">${escapeHtml(n.role)} • ${escapeHtml(zoneDef(w.zone).nameTh)}</p>
-        <p>${mk === '!' ? '❗ มีภารกิจใหม่ให้เธอ' : mk === '?' ? '❓ ส่งภารกิจได้แล้ว' : 'แวะไปคุยได้ทุกเมื่อ'}</p>`;
+        <p>${mk === '!' ? '❗ มีภารกิจใหม่ให้เธอ' : mk === '?' ? '❓ ส่งภารกิจได้แล้ว' : mk === '💬' ? '💬 มีคำถามเรื่องน้ำอยากถามเธอ' : 'แวะไปคุยได้ทุกเมื่อ'}</p>`;
       btns.appendChild(waypointBtn({ x: w.x, z: w.z, label: n.name, kind: 'npc' }));
     } else if (h.kind === 'objective') {
       const o = host.objective();

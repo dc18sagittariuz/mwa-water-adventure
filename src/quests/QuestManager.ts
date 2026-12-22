@@ -1,6 +1,7 @@
 import { QUESTS, CURRENT_PHASE, type QuestDef, type ObjectiveDef } from '../config/quests';
 import { legacyToWorld } from '../world/config/zoneDefinitions';
 import { NPCS, AQUA } from '../config/npcs';
+import { VILLAGER_QUESTIONS, questionFlag, type VillagerQuestion } from '../config/villagerQuestions';
 import { ITEMS } from '../config/items';
 import type { GameState } from '../core/GameState';
 import type { Progression } from '../core/Progression';
@@ -8,7 +9,7 @@ import type { Inventory } from '../inventory/Inventory';
 import type { QuestRuntime } from '../save/SaveManager';
 import { bus } from '../core/EventBus';
 
-export type DialogueAction = 'accept' | 'turnin' | 'hint' | 'close';
+export type DialogueAction = 'accept' | 'turnin' | 'hint' | 'answer' | 'close';
 export interface DialoguePlan {
   npcId: string;
   name: string;
@@ -17,6 +18,8 @@ export interface DialoguePlan {
   lines: string[];
   actions: DialogueAction[];
   questId?: string;
+  /** คำถามของชาวบ้าน (ภารกิจย่อย Water Q&A) */
+  question?: VillagerQuestion;
 }
 
 /** ระบบภารกิจแบบขับเคลื่อนด้วยข้อมูล (data-driven) */
@@ -211,6 +214,19 @@ export class QuestManager {
     if (next) bus.emit('toast', { text: `ภารกิจใหม่พร้อมแล้ว: ${next.title} (ดูเครื่องหมาย ! )`, kind: 'info' });
   }
 
+  /** คำถามเรื่องน้ำที่ NPC คนนี้ยังรอคำตอบ (เฉพาะตอนภารกิจ Water Q&A เปิดอยู่) */
+  openQuestion(npcId: string): VillagerQuestion | null {
+    if (!this.isActive('side_questions')) return null;
+    return VILLAGER_QUESTIONS.find((v) => v.npc === npcId && !this.state.flag(questionFlag(v.id))) ?? null;
+  }
+
+  /** ตอบคำถามชาวบ้านถูกแล้ว (นับครั้งเดียวต่อคำถาม) */
+  answerQuestion(v: VillagerQuestion) {
+    if (this.state.flag(questionFlag(v.id))) return;
+    this.state.setFlag(questionFlag(v.id));
+    bus.emit('interact', { tag: 'villager_question', id: v.id });
+  }
+
   /** สร้างบทสนทนาตามสถานะภารกิจ */
   dialogueFor(npcId: string): DialoguePlan {
     const npc = NPCS.find((n) => n.id === npcId)!;
@@ -221,6 +237,8 @@ export class QuestManager {
     if (q) return { ...base, lines: q.dialogue!.ready, actions: ['turnin'], questId: q.id };
     q = pick('available');
     if (q) return { ...base, lines: q.dialogue!.offer, actions: ['accept', 'close'], questId: q.id };
+    const ask = this.openQuestion(npcId);
+    if (ask) return { ...base, lines: ask.lines, actions: ['answer', 'close'], question: ask };
     q = pick('active');
     if (q) return { ...base, lines: q.dialogue!.progress, actions: ['hint', 'close'], questId: q.id };
     const allDone = this.allMainDone();
@@ -230,15 +248,17 @@ export class QuestManager {
     if (quests.length) {
       return { ...base, lines: [...npc.idleLines, 'ตอนนี้พี่ยังไม่มีงานให้ ลองไปช่วยคนอื่นที่มีเครื่องหมาย ! ก่อนนะ'], actions: ['close'] };
     }
-    return { ...base, lines: npc.idleLines, actions: ['close'] };
+    const thanks = VILLAGER_QUESTIONS.filter((v) => v.npc === npcId && this.state.flag(questionFlag(v.id))).map((v) => v.thanks);
+    return { ...base, lines: [...thanks, ...npc.idleLines], actions: ['close'] };
   }
 
   /** สัญลักษณ์เหนือหัว NPC */
-  markerFor(npcId: string): '!' | '?' | '' {
+  markerFor(npcId: string): '!' | '?' | '💬' | '' {
     const quests = QUESTS.filter((q) => q.giver === npcId);
     if (quests.some((q) => this.rt(q.id).state === 'ready')) return '?';
     if (quests.some((q) => this.rt(q.id).state === 'available')) return '!';
     if (npcId === 'chief' && this.needsChiefIntro()) return '!';
+    if (this.openQuestion(npcId)) return '💬';
     return '';
   }
 

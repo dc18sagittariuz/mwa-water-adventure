@@ -129,6 +129,7 @@ export class DialogueBox {
       accept: [`✔ ${t('dlg.accept')}`, 'green small'],
       turnin: [`🎉 ${t('dlg.turnin')}`, 'orange small'],
       hint: [`💡 ${t('dlg.hint')}`, 'white small'],
+      answer: ['💬 ตอบคำถาม', 'green small'],
       close: [t('dlg.close'), 'white small'],
     };
     for (const a of this.plan.actions) {
