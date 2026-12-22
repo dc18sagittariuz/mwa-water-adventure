@@ -37,6 +37,8 @@ export class HUD {
   private mapCanvas: HTMLCanvasElement;
   private staticMap: HTMLCanvasElement;
   private hotbar: HTMLDivElement;
+  private slotName = el('div', 'slot-name hidden');
+  private slotNameTimer = 0;
   private prompt: HTMLDivElement;
   private navChip: HTMLDivElement;
   private toasts: HTMLDivElement;
@@ -44,7 +46,8 @@ export class HUD {
   private mmRotBtn!: HTMLButtonElement;
   private cache: Record<string, string> = {};
   onButton?: (b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle') => void;
-  onSelectSlot?: (i: number) => void;
+  /** คลิก/แตะช่องในแถบไอเทม = เลือกและใช้ไอเทมนั้นทันที */
+  onUseSlot?: (i: number) => void;
   /** มินิแมป: ระยะที่แสดง (เมตร) และโหมดหมุนตามกล้อง */
   mmRange = 80;
   mmRotate = false;
@@ -138,6 +141,20 @@ export class HUD {
     setTimeout(() => tEl.remove(), ms);
   }
 
+  /** ขึ้นชื่อไอเทมเหนือแถบไอเทมชั่วครู่ */
+  showItemName(id: string) {
+    const def = ITEMS[id];
+    if (!def) return;
+    this.slotName.textContent = def.name;
+    this.slotName.classList.remove('hidden');
+    this.root.classList.add('has-slot-name'); // ขยับข้อความอื่นให้พ้นชื่อไอเทม
+    clearTimeout(this.slotNameTimer);
+    this.slotNameTimer = window.setTimeout(() => {
+      this.slotName.classList.add('hidden');
+      this.root.classList.remove('has-slot-name');
+    }, 2500);
+  }
+
   private bannerQueue: [string, string][] = [];
   private bannerBusy = false;
   /** ป้ายประกาศกลางจอ แสดงทีละอันตามลำดับ */
@@ -176,17 +193,23 @@ export class HUD {
       const v = d.wq.values;
       this.wqCard.innerHTML = `<div class="wq-head">${ICON.scanner}<b>Water Scanner</b><span class="wq-stage">${escapeHtml(d.wq.name)}</span>${ICON.caret}</div><div class="wq-body"><div class="wq-sim">${t('hud.wq')}</div><div class="wq-grid"><span>ความขุ่น ${v.turbidity} NTU</span><span>pH ${v.ph}</span><span>TDS ${v.tds} mg/L</span><span>EC ${v.conductivity} µS/cm</span><span>คลอรีน ${v.chlorine} mg/L</span><span>จุลชีวะ: ⚠️ ต้องตรวจในห้องแล็บ</span></div><button class="wq-more" type="button">รายละเอียด ›</button></div>`;
     });
-    const hb = d.hotbar.map((i) => `${i.id}:${i.count}`).join(',') + `|${d.selected}`;
+    const hb = d.hotbar.map((i) => `${i.id}:${i.count}`).join(',');
     this.set('hotbar', hb, () => {
       this.hotbar.innerHTML = '';
       d.hotbar.forEach((it, i) => {
         const def = ITEMS[it.id];
-        const s = el('div', `slot${i === d.selected ? ' sel' : ''}`, `<span class="k">${i + 1}</span>${itemArt(def.id, def.icon)}${it.count > 1 ? `<span class="n">${it.count}</span>` : ''}`);
+        const s = el('div', 'slot', `<span class="k">${i + 1}</span>${itemArt(def.id, def.icon)}${it.count > 1 ? `<span class="n">${it.count}</span>` : ''}`);
         s.title = `${def.name} — ${def.description}`;
-        s.addEventListener('click', () => this.onSelectSlot?.(i));
+        s.addEventListener('click', () => this.onUseSlot?.(i));
+        s.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.showItemName(it.id); });
         this.hotbar.appendChild(s);
       });
+      this.hotbar.appendChild(this.slotName);
       this.hotbar.classList.toggle('hidden', d.hotbar.length === 0);
+    });
+    // เปลี่ยนแค่กรอบที่เลือก ไม่สร้างช่องใหม่ (ถ้าสร้างใหม่ใต้เมาส์ pointerenter จะยิงซ้ำและขึ้นชื่อผิดช่อง)
+    this.set('hotbarSel', `${hb}|${d.selected}`, () => {
+      this.hotbar.querySelectorAll('.slot').forEach((s, i) => s.classList.toggle('sel', i === d.selected));
     });
     const nav = d.nav ?? null;
     // ระยะปัดเป็นเมตร (ระยะไกลปัดทีละ 5 m) เพื่อไม่ต้องวาด DOM ใหม่ทุกเฟรม

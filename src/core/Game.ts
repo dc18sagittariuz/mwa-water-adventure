@@ -227,7 +227,11 @@ export class Game {
     this.hud = new HUD();
     this.hud.show(false);
     this.hud.onButton = (b) => this.onHudButton(b);
-    this.hud.onSelectSlot = (i) => { this.inv.selected = i; this.audio.play('ui'); };
+    this.hud.onUseSlot = (i) => {
+      if (this.mode !== 'playing' || this.dialogue.open || anyModalOpen()) return;
+      this.selectSlot(i);
+      this.useSelected();
+    };
     this.hud.fogLayer = () => this.fogLayer();
     this.hud.mmRange = this.settings.minimapRange ?? 80;
     this.hud.mmRotate = !!this.settings.minimapRotate;
@@ -705,6 +709,19 @@ export class Game {
     this.info('💧 สถานะคุณภาพน้ำ (ข้อมูลจำลอง)', `${wqTable(st.id)}<h4>พารามิเตอร์หมายถึงอะไร?</h4><ul>${params}</ul><p>📌 ค่าคุณภาพน้ำแยกจาก <b>คะแนนเกม</b> ทั้งหมด การทำภารกิจสำเร็จไม่ได้ทำให้ค่าเหล่านี้ดีขึ้นเอง และ <b>น้ำใสไม่ได้แปลว่าปลอดภัยเสมอไป</b></p>`);
   }
 
+  private selectSlot(i: number) {
+    this.inv.selected = i;
+    this.audio.play('ui');
+    const it = this.inv.selectedItem();
+    if (it) this.hud.showItemName(it.id);
+  }
+  private useSelected() {
+    const it = this.inv.selectedItem();
+    if (!it) return;
+    this.hud.showItemName(it.id);
+    this.useItem(it.id);
+  }
+
   useItem(id: string) {
     const def = ITEMS[id];
     if (!def || !this.inv.has(id)) return;
@@ -923,12 +940,12 @@ export class Game {
     }
     if (i.wasPressed('KeyE')) this.triggerInteract();
     if (i.wasPressed('Tab') && this.inter.cycle()) this.audio.play('ui');
-    if (i.wasPressed('KeyF')) { const it = this.inv.selectedItem(); if (it) this.useItem(it.id); }
+    if (i.wasPressed('KeyF')) this.useSelected();
     if (i.wasPressed('KeyM')) this.onHudButton('map');
     if (i.wasPressed('KeyI')) this.onHudButton('inv');
     if (i.wasPressed('KeyJ') || i.wasPressed('KeyQ')) this.onHudButton('quest');
     if (i.wasPressed('KeyH')) this.onHudButton('hint');
-    for (let n = 1; n <= 6; n++) if (i.wasPressed(`Digit${n}`)) { this.inv.selected = n - 1; this.audio.play('ui'); }
+    for (let n = 1; n <= 6; n++) if (i.wasPressed(`Digit${n}`)) this.selectSlot(n - 1);
     if (i.wheel) this.cam.zoom(i.wheel);
     if (i.wasPressed('KeyV')) this.hud.toast(this.cam.toggleWide() ? '🔭 กล้องมุมกว้าง (กด V อีกครั้งเพื่อกลับ)' : '🎥 กล้องมุมปกติ', 'info');
   }
