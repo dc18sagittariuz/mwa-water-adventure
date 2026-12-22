@@ -327,7 +327,7 @@ export class Game {
     this.aqua.hideBubble();
     this.audio.setDucked(true);
     const s = this.settings;
-    await playCinematic(id, { volume: s.muted ? 0 : Math.min(1, s.master * 1.1) });
+    await playCinematic(id, { volume: s.muted ? 0 : Math.min(1, s.master * 1.1), playerPreset: this.player.character.config.id });
     this.audio.setDucked(false);
   }
 

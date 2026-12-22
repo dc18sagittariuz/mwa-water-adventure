@@ -27,13 +27,17 @@ export const cinematicOpen = () => current !== null;
 /** ข้ามวิดีโอที่กำลังเล่น (Esc/Enter/Space) */
 export function skipCinematic() { current?.finish(); }
 
-export function playCinematic(id: CinematicId, opts: { volume?: number } = {}): Promise<void> {
+/** ชื่อไฟล์วิดีโอ: ฉากจบพิเศษมีตัวผู้เล่นอยู่ในภาพ จึงมีคลิปแยกสำหรับตัวละครหญิง (เพลงและความยาวเท่ากัน) */
+export const cinematicFile = (id: CinematicId, playerPreset = 'player') => (id === 'finale' && playerPreset === 'player_female' ? 'finale_female' : id);
+
+export function playCinematic(id: CinematicId, opts: { volume?: number; playerPreset?: string } = {}): Promise<void> {
   if (current) current.finish();
   return new Promise((resolve) => {
     const root = el('div', 'cinematic');
     const video = document.createElement('video');
-    video.src = assetUrl(`assets/cinematics/${id}.mp4`);
-    video.poster = assetUrl(`assets/cinematics/${id}.jpg`);
+    const file = cinematicFile(id, opts.playerPreset);
+    video.src = assetUrl(`assets/cinematics/${file}.mp4`);
+    video.poster = assetUrl(`assets/cinematics/${file}.jpg`);
     video.playsInline = true;
     video.preload = 'auto';
     video.volume = opts.volume ?? 1;
