@@ -9,21 +9,55 @@ import type { Outfit } from '../core/Wardrobe';
 
 const LOAD_TIMEOUT = 8000;
 
-/** หมุนกระดูกให้ชี้จาก a ไป b ตามทิศที่ต้องการ (พิกัดโลก) */
-function aim(a: THREE.Object3D, b: THREE.Object3D, dir: THREE.Vector3) {
-  a.updateWorldMatrix(true, true);
-  const from = b.getWorldPosition(new THREE.Vector3()).sub(a.getWorldPosition(new THREE.Vector3())).normalize();
-  const world = new THREE.Quaternion().setFromUnitVectors(from, dir.clone().normalize()).multiply(a.getWorldQuaternion(new THREE.Quaternion()));
-  a.quaternion.copy(a.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+type Dir = [number, number, number];
+/** ทิศของกระดูกแขน (x ลบ = ซ้ายของภาพ, z บวก = เข้าหากล้อง) และการบิดรอบแนวแขน (เรเดียน) */
+interface ArmPose { upper: Dir; lower: Dir; hand: Dir; twist: Dir }
+interface Pose { right: ArmPose; left: ArmPose }
+
+/** ศอกอยู่ต่ำไว้ เพราะยกสูงแล้วเป้ของตัวละครชายยืดตามแขน */
+const POSE: Pose = {
+  right: { upper: [-0.6, -1, 0.1], lower: [-0.7, 1, 0.5], hand: [-0.25, 1, 0.1], twist: [0, 0.8, 0.75] },
+  left: { upper: [0.42, -1, 0.02], lower: [0.22, -1, 0.28], hand: [0.12, -1, 0.2], twist: [0, 0, 0] },
+};
+
+const UP = new THREE.Vector3(0, 1, 0);
+const worldQ = (o: THREE.Object3D) => o.getWorldQuaternion(new THREE.Quaternion());
+
+/** กลับไปท่าตั้งต้นของโมเดล เพื่อให้แขนไม่ติดการบิดจากท่าเดิน */
+function restPose(mesh: THREE.SkinnedMesh) {
+  const { bones, boneInverses } = mesh.skeleton;
+  const s = new THREE.Vector3(), t = new THREE.Vector3();
+  bones.forEach((bone, i) => {
+    const pi = bones.indexOf(bone.parent as THREE.Bone);
+    if (pi < 0) return;
+    const m = boneInverses[pi].clone().multiply(boneInverses[i].clone().invert());
+    m.decompose(t, bone.quaternion, s);
+  });
 }
 
-/** ชูแขนข้างซ้ายของภาพ (แขนขวาของตัวละคร) ขึ้นแบบดีใจ โมเดลที่ไม่มีกระดูกแขนจะอยู่ท่าเดิม */
-function raiseArm(root: THREE.Object3D) {
-  const find = (re: RegExp) => { let hit: THREE.Object3D | null = null; root.traverse((o) => { if (!hit && re.test(o.name)) hit = o; }); return hit as THREE.Object3D | null; };
-  const arm = find(/Right_?(Upper)?Arm$/i), fore = find(/Right_?(Fore|Lower)Arm$/i), hand = find(/Right_?Hand$/i);
-  if (!arm || !fore || !hand) return;
-  aim(arm, fore, new THREE.Vector3(-1, 0.55, 0.25));
-  aim(fore, hand, new THREE.Vector3(-0.25, 1, 0.2));
+/** หมุนกระดูกให้แนวของมัน (แกน y ชี้ไปข้อถัดไป) ชี้ตามทิศที่ต้องการในพิกัดโลก แล้วบิดรอบแนวนั้น */
+function aim(bone: THREE.Object3D, to: Dir, twist: number) {
+  bone.updateWorldMatrix(true, false);
+  const dir = new THREE.Vector3(...to).normalize();
+  const q = worldQ(bone), from = UP.clone().applyQuaternion(q);
+  const world = new THREE.Quaternion().setFromUnitVectors(from, dir).multiply(q);
+  world.premultiply(new THREE.Quaternion().setFromAxisAngle(dir, twist));
+  bone.quaternion.copy(worldQ(bone.parent!).invert().multiply(world));
+}
+
+/** จัดท่ายืนโบกมือ โมเดลที่ไม่มีกระดูกแขนครบจะอยู่ท่าเดิม */
+function strikePose(root: THREE.Object3D) {
+  let mesh: THREE.SkinnedMesh | null = null;
+  root.traverse((o) => { if (!mesh && (o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
+  if (!mesh) return;
+  const { bones } = (mesh as THREE.SkinnedMesh).skeleton;
+  const arms = (['Right', 'Left'] as const).map((side) => ['UpperArm', 'LowerArm', 'Hand'].map((n) => bones.find((b) => b.name === side + n)));
+  if (arms.flat().some((b) => !b)) return;
+  restPose(mesh);
+  arms.forEach((chain, i) => {
+    const a = i ? POSE.left : POSE.right;
+    [a.upper, a.lower, a.hand].forEach((dir, k) => aim(chain[k]!, dir, a.twist[k]));
+  });
 }
 
 /** เงาบนพื้นใต้เท้า */
@@ -70,11 +104,11 @@ export async function renderHero(preset: string, outfit: Outfit, w = 1080, h = 1
     }).catch(() => { /* ไม่มีโมเดล Aqua: เหลือผู้เล่นคนเดียว */ });
     await Promise.all([ready, Promise.race([aqua, new Promise((r) => setTimeout(r, LOAD_TIMEOUT))])]);
 
-    // เล่นท่าดีใจจนถึงกลางท่า แล้วชูแขนก่อนถ่ายภาพ
+    // ให้โมเดลเข้าที่ก่อน แล้วจัดท่าโบกมือ (โมเดลที่ไม่มีกระดูกแขนใช้ท่าดีใจแทน)
     const still = { speed: 0, vy: 0, grounded: true, turnRate: 0, groundGap: 0 };
     p.play('celebrate');
     for (let i = 0; i < 24; i++) p.update(1 / 30, still);
-    if (p.kind === 'glb') raiseArm(p.root);
+    if (p.kind === 'glb') strikePose(p.root);
     scene.add(floorShadow(-0.62, 0, 0.42), floorShadow(0.7, 0.1, 0.46));
 
     const tall = outfit.back === 'back_balloon' ? 3.2 : 2.55;
