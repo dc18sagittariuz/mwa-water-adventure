@@ -108,19 +108,12 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
   boxCol(196.9, 47.3, 1.75, 0.35, 2.9);
   boxCol(210, 52.2, 3.3 * S, 1.93 * S, 1.45 * S);
 
-  /* ---------- เครื่องจักรที่เคลื่อนไหว + อนุภาคฟล็อก ---------- */
+  /* ---------- เครื่องจักรที่เคลื่อนไหว ---------- */
   const anims: AnimatedModel[] = [];
   const keep = (p: Promise<AnimatedModel | null>) => p.then((m) => { if (m) anims.push(m); return m; });
   // ถังตกตะกอนกลม: โมเดล Meshy + ใบพัดกวน + ชุดกวาดหมุน + ภาพตัดขวาง (ถ้าโหลดไม่ได้ใช้ circular_clarifier เดิม)
   // แทนถังกวนเร็ว (rapid_mix_tank) และถังกวนช้า (flocculation_basin) แบบสี่เหลี่ยมเดิม
   buildClarifier(ctx, env, CLAR.x, CLAR.z, (m) => anims.push(m));
-  let floc: AnimatedModel | null = null;
-  const fx = CLAR.x + 5.4, fz = 47.6; // ตู้จัดแสดงฟล็อก ข้างถังฝั่งตะวันออก (ทางไปถังกรอง)
-  void keep(placeAnimated(env, 'assets/effects/floc_particles.glb', { x: fx, y: yAt(fx, fz) + 0.95, z: fz, s: 1.3 }, undefined, { castShadow: false })).then((m) => { floc = m; m?.play('Settle', true); });
-  // แท่นตั้งอนุภาคฟล็อก (ตู้จัดแสดงเล็ก)
-  sb.cyl(0.75, 0.95, '#eceff1', fx, yAt(fx, fz), fz, 20);
-  sb.cyl(0.8, 0.06, '#399cd2', fx, yAt(fx, fz) + 0.95, fz, 20);
-  col.addCyl(fx, fz, 0.8, yAt(fx, fz) - 1, yAt(fx, fz) + 1.2);
   // ตัวชี้ทิศทางน้ำ (Flow) บนทางเดิน: บอกลำดับกระบวนการ
   for (const i of [14, 30, 46, 58]) {
     const [x, z] = path[i], [nx, nz] = path[i + 1];
@@ -158,7 +151,7 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
       html: `<p>สารสร้างตะกอน (เช่น สารส้ม) ถูกเตรียมเป็นสารละลายแล้ว <b>เติมในปริมาณที่เหมาะสม</b> ซึ่งหาได้จากการทดลอง Jar Test ในห้องปฏิบัติการ</p><p>ถ้าเติมน้อยไป ตะกอนจับตัวไม่ดี ถ้าเติมมากไป เปลืองสารและอาจทำให้น้ำมีสารตกค้างเกินจำเป็น</p>${sim}` },
       // ไม่มีจุดฝึกซ้ำ Jar Test ในอาคารเติมสาร: เกม Jar Test มีที่ห้องปฏิบัติการ Zone C แล้ว ไม่ให้ซ้ำสองที่
     { n: 2, title: 'ถังตกตะกอนกลม', sub: 'กวนเร็ว • กวนช้า • ตกตะกอน', x: CLAR.x - 7.8, z: 47.4,
-      html: `<p>ถังตกตะกอนแบบกลมของ กปน. (Solids Contact Clarifier) ทำ <b>3 ขั้นในถังเดียว</b> ไม่ต้องมีถังกวนเร็ว ถังกวนช้า และถังตกตะกอนแยกกัน</p><ul><li><b>กวนเร็ว</b>: ใบพัดกลางถังผสมสารสร้างตะกอนให้ทั่วน้ำ</li><li><b>กวนช้า</b>: น้ำไหลขึ้นในกรวยกลางถัง ฟล็อกชนกันจนโตขึ้น</li><li><b>ตกตะกอน</b>: น้ำลอดใต้กรวยออกสู่วงรอบนอกที่ไหลช้ามาก ฟล็อกที่หนักจมลงก้นถัง ใบกวาดดันตะกอนไปยังจุดระบาย</li></ul><p>น้ำใสล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b> ตู้จัดแสดงข้างถังแสดงฟล็อกค่อย ๆ จม (กด E ที่ตู้เพื่อเล่นซ้ำ)</p>${wqTable('settled')}${sim}`,
+      html: `<p>ถังตกตะกอนแบบกลมของ กปน. (Solids Contact Clarifier) ทำ <b>3 ขั้นในถังเดียว</b> ไม่ต้องมีถังกวนเร็ว ถังกวนช้า และถังตกตะกอนแยกกัน</p><ul><li><b>กวนเร็ว</b>: ใบพัดกลางถังผสมสารสร้างตะกอนให้ทั่วน้ำ</li><li><b>กวนช้า</b>: น้ำไหลขึ้นในกรวยกลางถัง ฟล็อกชนกันจนโตขึ้น</li><li><b>ตกตะกอน</b>: น้ำลอดใต้กรวยออกสู่วงรอบนอกที่ไหลช้ามาก ฟล็อกที่หนักจมลงก้นถัง ใบกวาดดันตะกอนไปยังจุดระบาย</li></ul><p>น้ำใสล้นเข้ารางรอบถัง แล้ว <b>ไหลไปถังกรองทันที</b></p>${wqTable('settled')}${sim}`,
       practice: { id: 'sed_lab', flag: 'sed_done', label: 'ฝึกซ้ำ: ทดลองการตกตะกอน', at: [CLAR.x - 9.6, 46.9] } },
     { n: 3, title: 'ถังกรอง', sub: 'Filtration', x: 200.8, z: 47.4,
       get html() { return `<p>น้ำไหลผ่านชั้นกรอง เช่น ทรายและกรวด เพื่อ <b>ดักอนุภาคเล็ก ๆ</b> ที่ยังเหลือหลังการตกตะกอน ป้ายภาพตัดขวางข้างทางแสดงตัวอย่างการเรียงชั้นหนึ่งแบบเท่านั้น โรงงานแต่ละแห่งอาจออกแบบต่างกัน</p>${filterCutawayFigure()}<p>การกรองช่วยลดความขุ่นได้มาก แต่ <b>ไม่ได้กำจัดสิ่งปนเปื้อนได้ทุกชนิด</b> จึงยังต้องฆ่าเชื้อและตรวจคุณภาพต่อ</p>${sim}`; },
@@ -184,11 +177,6 @@ export function buildProcessGallery(ctx: ZoneContext, sb: StaticBuilder, env: TH
       });
     }
   }
-  inter.add({
-    id: 'gallery_floc', tag: 'gallery', pos: new THREE.Vector3(fx, yAt(fx, fz - 1.6), fz - 1.6), radius: 1.6,
-    label: () => 'ดูอนุภาคฟล็อกจมตัว (เล่นซ้ำ)',
-    onInteract: () => { (floc as AnimatedModel | null)?.play('Settle', true); ctx.ui.toast('ดูสิ! ฟล็อกที่หนักค่อย ๆ จมลงก้นถัง (ภาพจำลอง)'); },
-  });
   glbSign(env, col, 'ลานจำลองกระบวนการผลิตน้ำ', 'Treatment Process Gallery • 1 ➜ 4', 155.6, 40.2, Math.PI * 0.85, '#399cd2');
 }
 
