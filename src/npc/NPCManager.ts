@@ -13,6 +13,8 @@ interface NPCInstance {
   character: Character;
   markerEx: THREE.Sprite;
   markerQ: THREE.Sprite;
+  /** ชาวบ้านมีคำถามเรื่องน้ำ */
+  markerAsk: THREE.Sprite;
   talking: boolean;
   waved: boolean;
   baseFacing: number;
@@ -65,7 +67,9 @@ export class NPCManager {
     markerEx.position.set(0, markerY, 0);
     const markerQ = createTextSprite('?', { color: '#ffd600', size: 96, scale: 1.6 });
     markerQ.position.set(0, markerY, 0);
-    character.root.add(markerEx, markerQ);
+    const markerAsk = createTextSprite('💬', { bg: 'rgba(255,255,255,0.92)', size: 72, scale: 0.5 });
+    markerAsk.position.set(0, markerY, 0);
+    character.root.add(markerEx, markerQ, markerAsk);
 
     const c = character.config.collider;
     this.col.addCyl(w.x, w.z, c.radius + 0.13, y - 1, y + c.height, `npc_${id}`);
@@ -74,7 +78,7 @@ export class NPCManager {
       label: () => `คุยกับ${def.name}`,
       onInteract: () => this.onTalk?.(id),
     });
-    this.npcs.set(id, { def, character, markerEx, markerQ, talking: false, waved: false, baseFacing: def.facing, facing: def.facing, markerY, nameTag: name, roleTag: role });
+    this.npcs.set(id, { def, character, markerEx, markerQ, markerAsk, talking: false, waved: false, baseFacing: def.facing, facing: def.facing, markerY, nameTag: name, roleTag: role });
   }
 
   setTalking(id: string | null) {
@@ -97,9 +101,11 @@ export class NPCManager {
       const m = this.quests.markerFor(n.def.id);
       n.markerEx.visible = m === '!';
       n.markerQ.visible = m === '?';
+      n.markerAsk.visible = m === '💬';
       const bob = Math.sin(t * 3 + n.def.x) * 0.15;
       n.markerEx.position.y = n.markerY + bob;
       n.markerQ.position.y = n.markerY + bob;
+      n.markerAsk.position.y = n.markerY + bob;
       const root = n.character.root;
       const dx = player.x - root.position.x, dz = player.z - root.position.z;
       const d = Math.hypot(dx, dz);

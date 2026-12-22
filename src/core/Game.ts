@@ -66,6 +66,7 @@ import { SPAWN } from '../world/config/spawnPoints';
 import { zoneDef, legacyToWorld, worldToLegacy } from '../world/config/zoneDefinitions';
 import { worldRiverDistance } from '../world/Terrain';
 import { NPCS, AQUA } from '../config/npcs';
+import { VILLAGER_QUESTIONS, type VillagerQuestion } from '../config/villagerQuestions';
 import { ACHIEVEMENTS } from '../config/achievements';
 import { ITEMS } from '../config/items';
 import { QUESTS, PHASE_FINAL_QUESTS } from '../config/quests';
@@ -247,6 +248,7 @@ export class Game {
     this.dialogue.onAction = (a, plan) => {
       if (a === 'accept' && plan.questId) { this.quests.accept(plan.questId); this.audio.play('accept'); this.saveGame('accept'); this.aqua.say(this.quests.hint(), 8); }
       if (a === 'turnin' && plan.questId) this.quests.turnIn(plan.questId);
+      if (a === 'answer' && plan.question) this.askVillager(plan.name, plan.question);
     };
     if (document.body.classList.contains('touch')) this.mobile = new MobileControls(this.input, canvas);
     this.mobile?.show(false);
@@ -536,6 +538,16 @@ export class Game {
     this.aqua.hideBubble();
     this.dialogue.show(this.quests.dialogueFor(id));
     bus.emit('npc:talk', { npc: id });
+  }
+
+  /** ภารกิจย่อย Water Q&A: ชาวบ้านถาม ผู้เล่นเลือกคำตอบ (ตอบผิดลองใหม่ได้) */
+  private askVillager(name: string, v: VillagerQuestion) {
+    const explain = v.source ? `${v.q.explain}<br><small>ที่มา: ${v.source}</small>` : v.q.explain;
+    this.ctx.ui.ask(v.topic, `<b>${name}:</b> ${v.lines[0]}`, { ...v.q, explain }, () => {
+      this.quests.answerQuestion(v);
+      const left = VILLAGER_QUESTIONS.filter((x) => this.quests.openQuestion(x.npc)).length;
+      if (left) this.hud.toast(`💬 ตอบคำถามชาวบ้านแล้ว เหลืออีก ${left} คน`, 'success');
+    });
   }
 
   private info(title: string, html: string) {
@@ -840,6 +852,8 @@ export class Game {
    */
   private questRelevance(i: { id: string; tag: string; pos: THREE.Vector3 }) {
     const { keys, spots } = this.questTargets();
+    // คนที่มี 💬 บนหัวมาก่อนจุดอื่นข้างตัว (เช่น ลุงศักดิ์ยืนติดรถที่กำลังล้าง)
+    if (i.tag === 'npc' && this.quests.openQuestion(i.id.replace(/^npc_/, ''))) return 4.5;
     if (keys.has(i.tag) || keys.has(i.id)) return 3;
     if (i.tag === 'npc' && keys.has(i.id.replace(/^npc_/, ''))) return 3;
     if (i.tag !== 'npc' && spots.some((p) => Math.hypot(p.x - i.pos.x, p.z - i.pos.z) < 3.5)) return 2.5;

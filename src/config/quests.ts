@@ -1,8 +1,10 @@
 /**
  * ข้อมูลภารกิจ (แยกจาก Game Logic)
- * เล่นได้ครบทุกภารกิจ: Quest 01–12 และภารกิจย่อย 7 ภารกิจ
+ * เล่นได้ครบทุกภารกิจ: Quest 01–12 และภารกิจย่อย 8 ภารกิจ
  */
 import type { GameState } from '../core/GameState';
+import { NPCS } from './npcs';
+import { VILLAGER_QUESTIONS, questionFlag } from './villagerQuestions';
 import { COMMUNITY_WQ_QUEST } from '../features/water-quality/WaterQualityQuestDef';
 export type ObjectiveType = 'collect' | 'interact' | 'minigame' | 'return';
 
@@ -504,6 +506,20 @@ export const QUESTS: QuestDef[] = [
     ],
     rewards: { xp: 70, coins: 25, achievement: 'water_saver' },
     knowledge: ['ใช้ถังน้ำล้างรถแทนสายยาง รดน้ำต้นไม้ตอนเช้าหรือเย็น และซ่อมลูกลอยถังน้ำที่เสีย ช่วยประหยัดน้ำได้มาก'],
+  },
+  {
+    id: 'side_questions', number: 0, title: 'Water Q&A', titleTh: 'ชาวบ้านถาม เจ้าหน้าที่ตอบ', phase: 4, kind: 'side', requires: ['q11'],
+    summary: `ชาวบ้านในชุมชน ${VILLAGER_QUESTIONS.length} คนมีคำถามเรื่องคุณภาพน้ำประปา ช่วยตอบให้ถูกต้อง (ไม่บังคับ)`,
+    objectives: [
+      { id: 'answer', type: 'interact', target: 'villager_question', count: VILLAGER_QUESTIONS.length, text: 'ตอบคำถามเรื่องน้ำของชาวบ้าน', hint: 'มองหาคนที่มีเครื่องหมาย 💬 บนหัวในชุมชน Zone F แล้วเข้าไปคุย',
+        markers: VILLAGER_QUESTIONS.map((v) => { const n = NPCS.find((x) => x.id === v.npc)!; return [n.x, n.z] as [number, number]; }),
+        flags: VILLAGER_QUESTIONS.map((v) => questionFlag(v.id)) },
+    ],
+    rewards: { xp: 90, coins: 30, achievement: 'water_advisor' },
+    knowledge: [
+      'น้ำประปาใช้หุงข้าวได้ ถ้าไม่ชอบกลิ่นคลอรีน เปิดฝาภาชนะพักน้ำไว้ประมาณ 30 นาที',
+      'ถังพักน้ำในบ้านควรล้างทุก 6 เดือนและปิดฝาให้สนิท',
+    ],
   },
   // Water Quality Explorer (ข้อมูลภารกิจอยู่ใน src/features/water-quality/WaterQualityQuestDef.ts)
   COMMUNITY_WQ_QUEST,
