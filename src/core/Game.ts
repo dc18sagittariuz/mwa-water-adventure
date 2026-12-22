@@ -74,6 +74,9 @@ import { LEVELS } from '../config/levels';
 import { WQ_PARAMS, PHASE2_SIM } from '../config/waterQuality';
 import type { GameSettings } from '../config/settings';
 import { setLanguage } from '../localization/i18n';
+import { Wardrobe } from './Wardrobe';
+import { openShop } from '../ui/ShopPanel';
+import { CHEAPEST_PRICE } from '../config/shop';
 import { requestGameFullscreen, fullscreenHint } from '../ui/Fullscreen';
 
 type Mode = 'loading' | 'menu' | 'playing';
@@ -92,6 +95,7 @@ export class Game {
   state = new GameState();
   prog = new Progression(this.state);
   inv = new Inventory(this.state);
+  wardrobe = new Wardrobe(this.state, this.prog);
   quests = new QuestManager(this.state, this.prog, this.inv);
   inter = new InteractionSystem();
   audio = new AudioManager();
@@ -220,6 +224,7 @@ export class Game {
       if (all.every((x) => this.discovery.hasLandmark(x.id))) this.prog.unlock('island_explorer');
     };
     this.npcs.onTalk = (id) => this.talkTo(id);
+    this.collectibles.onDropCoins = (n) => this.prog.addCoins(n);
     this.collectibles.onCollect = (k) => { this.audio.play(k === 'drop' ? 'drop' : 'pickup'); this.player.play('pickup'); };
     this.zones.onZoneLoaded = (id) => { if (this.mode === 'playing' && id !== 'A') this.hud?.toast(`โหลดพื้นที่ Zone ${id} แล้ว`); };
 
@@ -358,6 +363,7 @@ export class Game {
     this.player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
     this.cam.yaw = SPAWN.yaw + Math.PI; this.cam.pitch = 0.25; this.cam.snap();
     this.aqua.place(this.player.pos);
+    this.applyOutfit();
     this.beginPlay();
     this.saveGame('new');
     analytics.startSession('new');
@@ -385,6 +391,7 @@ export class Game {
     const order = ['C', 'D', 'E', 'F'];
     if (cpZone && order.includes(cpZone)) this.zones.ensure(cpZone); // ZoneManager สร้างโซนก่อนหน้าให้เอง
     this.placeAtCheckpoint();
+    this.applyOutfit();
     this.beginPlay();
     analytics.startSession('continue');
     this.announceLive();
@@ -401,6 +408,19 @@ export class Game {
       const parts = [e.xpMultiplier > 1 ? `XP x${e.xpMultiplier}` : '', e.coinMultiplier > 1 ? `เหรียญ x${e.coinMultiplier}` : ''].filter(Boolean).join(' • ');
       setTimeout(() => this.hud.toast(`🎉 ${e.name || 'กิจกรรมพิเศษ'}: ${parts} จากทุกภารกิจ${e.end ? ` ถึง ${e.end}` : ''}`, 'success'), 3500);
     }
+  }
+
+  private applyOutfit() {
+    this.player.setOutfit(this.wardrobe.outfit);
+    this.aqua.setOutfit(this.wardrobe.outfit);
+  }
+
+  private openShop() {
+    openShop({
+      wardrobe: this.wardrobe, prog: this.prog,
+      playerPreset: this.player.character.config.id,
+      sfx: (n) => this.audio.play(n),
+    });
   }
 
   private placeAtCheckpoint() {
@@ -475,6 +495,12 @@ export class Game {
       const got = this.quests.reward(e.quest);
       this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${got.xp} XP • 💧 +${got.coins}${activeEvent(analytics.config) ? ' 🎉' : ''}`);
       this.guideToNextQuest();
+      // ครั้งแรกที่เหรียญพอซื้อของ: บอกว่ามีร้านแต่งตัว
+      if (this.prog.coins >= CHEAPEST_PRICE && !this.state.flag('tip_shop')) {
+        this.state.setFlag('tip_shop');
+        const touch = document.body.classList.contains('touch');
+        setTimeout(() => this.hud.toast(`👕 เหรียญพอซื้อของในร้านแต่งตัวแล้ว! ${touch ? 'แตะ' : 'กด B หรือคลิก'}ช่องเหรียญ 💧 ด้านบน`, 'hint'), 9000);
+      }
       this.saveGame('quest');
       const phase = Number(Object.keys(PHASE_FINAL_QUESTS).find((k) => PHASE_FINAL_QUESTS[+k] === e.quest) ?? 0);
       if (phase && !this.state.flag(`completion_p${phase}`)) {
@@ -495,6 +521,7 @@ export class Game {
       setTimeout(() => { const w = this.questWaypoint(); if (w && w.kind === 'quest') this.suggestFastTravel(w, 8500); }, 0);
     });
     bus.on('save', (e) => this.saveGame(e.reason));
+    bus.on('wardrobe:changed', () => this.applyOutfit());
     bus.on('level:up', (e) => {
       const lv = LEVELS.find((l) => l.level === e.level)!;
       this.audio.play('levelup');
@@ -686,7 +713,7 @@ export class Game {
     });
   }
 
-  private onHudButton(b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle') {
+  private onHudButton(b: 'quest' | 'map' | 'inv' | 'hint' | 'pause' | 'wq' | 'interact' | 'cycle' | 'shop') {
     if (this.mode !== 'playing') return;
     this.audio.play('ui');
     this.input.releasePointer();
@@ -696,7 +723,8 @@ export class Game {
     if (anyModalOpen() && b !== 'hint') return;
     if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; });
     if (b === 'map') this.openAtlas();
-    if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id));
+    if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id), () => this.openShop());
+    if (b === 'shop') this.openShop();
     if (b === 'hint') this.aqua.say(this.quests.hint(), 9);
     if (b === 'pause') this.openPause();
     if (b === 'wq') this.openWQInfo();
@@ -949,7 +977,7 @@ export class Game {
       return;
     }
     if (anyModalOpen()) {
-      if (i.wasPressed('KeyM') || i.wasPressed('KeyI') || i.wasPressed('KeyJ')) closeTopModal();
+      if (i.wasPressed('KeyM') || i.wasPressed('KeyI') || i.wasPressed('KeyJ') || i.wasPressed('KeyB')) closeTopModal();
       return;
     }
     if (i.wasPressed('KeyE')) this.triggerInteract();
@@ -958,6 +986,7 @@ export class Game {
     if (i.wasPressed('KeyM')) this.onHudButton('map');
     if (i.wasPressed('KeyI')) this.onHudButton('inv');
     if (i.wasPressed('KeyJ') || i.wasPressed('KeyQ')) this.onHudButton('quest');
+    if (i.wasPressed('KeyB')) this.onHudButton('shop');
     if (i.wasPressed('KeyH')) this.onHudButton('hint');
     for (let n = 1; n <= 6; n++) if (i.wasPressed(`Digit${n}`)) this.selectSlot(n - 1);
     if (i.wheel) this.cam.zoom(i.wheel);

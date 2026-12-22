@@ -112,7 +112,7 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
       <div><b>${prog.score().toLocaleString('th-TH')}</b>คะแนน</div>
       <div><b>${formatTime(playTime)}</b>เวลาเล่น</div>
       <div><b>Lv.${prog.level.level}</b>${prog.level.title}</div>
-      <div><b>💧 ${prog.coins}</b>Water Drop Coins</div>
+      <div><b>💧 ${prog.coinsEarned}</b>Water Drop Coins ที่สะสมได้</div>
     </div>
     <h4>🏅 เหรียญรางวัล (${badges.length}/${ACHIEVEMENTS.length})</h4>
     <p>${badges.map((b) => `${b.icon} ${escapeHtml(b.name)}`).join(' • ') || '-'}</p>

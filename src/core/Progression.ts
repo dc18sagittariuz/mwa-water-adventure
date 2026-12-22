@@ -30,6 +30,17 @@ export class Progression {
     bus.emit('progress:changed', {});
   }
   addCoins(n: number) { this.state.data.player.coins += n; bus.emit('progress:changed', {}); }
+  /** เหรียญที่เคยได้ทั้งหมด (รวมที่ใช้ไปแล้ว) ใช้คิดคะแนน การซื้อของจึงไม่ทำให้คะแนนลด */
+  get coinsEarned() { return this.coins + (this.state.data.player.spent ?? 0); }
+  /** ใช้เหรียญ คืน false ถ้าไม่พอ */
+  spendCoins(n: number) {
+    const p = this.state.data.player;
+    if (n < 0 || p.coins < n) return false;
+    p.coins -= n;
+    p.spent = (p.spent ?? 0) + n;
+    bus.emit('progress:changed', {});
+    return true;
+  }
   hasAchievement(id: string) { return this.state.data.achievements.includes(id); }
   unlock(id: string) {
     if (this.hasAchievement(id) || !ACHIEVEMENTS.find((a) => a.id === id)) return;
@@ -41,6 +52,6 @@ export class Progression {
   score() {
     const d = this.state.data;
     const done = Object.values(d.quests).filter((q) => q.state === 'completed').length;
-    return d.player.xp * 10 + d.player.coins * 5 + d.achievements.length * 100 + done * 200;
+    return d.player.xp * 10 + this.coinsEarned * 5 + d.achievements.length * 100 + done * 200;
   }
 }

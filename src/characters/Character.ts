@@ -5,6 +5,8 @@ import { buildProceduralBody, type ProceduralBody } from './ProceduralBody';
 import { ProceduralAnimator } from './ProceduralAnimator';
 import { GLBCharacter, loadGLTF } from './GLBCharacter';
 import { assetUrl } from '../assets/GLBAssets';
+import { dressPlayer } from './Cosmetics';
+import type { Outfit } from '../core/Wardrobe';
 import { hdCharacters } from '../world/detail';
 
 /**
@@ -100,6 +102,7 @@ export class Character {
       this.root.remove(this.visual);
       this.glb = g;
       this.visual = g.object;
+      if (this.outfit) dressPlayer(g.object, this.config.id, this.outfit);
       if (!this.shadowOn) { this.shadowOn = true; this.setCastShadow(false); }
       this.root.add(this.visual);
       this.kind = 'glb';
@@ -111,6 +114,13 @@ export class Character {
       this.onVisualChange?.('procedural', `โหลด ${file} ไม่สำเร็จ`);
       return false;
     }
+  }
+
+  private outfit: Outfit | null = null;
+  /** แต่งตัวด้วยของจากร้าน (ถ้าโมเดล GLB ยังโหลดไม่เสร็จ จะแต่งให้ตอนโหลดเสร็จ) */
+  setOutfit(o: Outfit) {
+    this.outfit = o;
+    if (this.glb) dressPlayer(this.glb.object, this.config.id, o);
   }
 
   /** ซ่อนเฉพาะโมเดล (ป้ายชื่อ/เครื่องหมายยังแสดง) ใช้ลดภาระเมื่ออยู่ไกลมาก */

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Character } from '../characters/Character';
 import { CHARACTER_CONFIGS, type AnimName, type OneShot } from '../characters/CharacterConfig';
 import type { CollisionWorld } from '../physics/Collision';
+import type { Outfit } from '../core/Wardrobe';
 import type { Input } from '../core/Input';
 import { PLAY_BOUNDS } from '../world/config/worldLayout';
 import { clamp, damp, dampAngle } from '../core/math';
@@ -53,7 +54,12 @@ export class PlayerController {
     old.root.parent?.add(c.root);
     old.dispose();
     this.character = c;
+    c.setOutfit(this.outfit);
   }
+
+  private outfit: Outfit = {};
+  /** ของแต่งตัวจากร้าน (คงไว้เมื่อสลับตัวละครชาย/หญิง) */
+  setOutfit(o: Outfit) { this.outfit = o; this.character.setOutfit(o); }
 
   /** เล่นท่าครั้งเดียว (หยิบของ ตรวจตัวอย่าง ดีใจ กดปุ่ม โบกมือ) */
   play(a: OneShot) { this.character.play(a); }
