@@ -26,7 +26,6 @@ export function openFinaleScreen(o: FinaleOptions) {
   let file: File | null = null;
   let src = '';
   let closed = false;
-  let turn = 0;
 
   const m = openModal('🏆 พิชิตครบทุกภารกิจ!', { wide: true, onClose: () => { closed = true; clearTimeout(timer); URL.revokeObjectURL(src); o.onClose?.(); } });
   m.root.classList.add('finale-back');
@@ -82,19 +81,18 @@ export function openFinaleScreen(o: FinaleOptions) {
 
   const draw = () => {
     if (!art || closed) return;
-    const t = ++turn, cv = document.createElement('canvas');
+    const cv = document.createElement('canvas');
     drawShareCard(cv, format, name.value, o.stats, art);
-    cv.toBlob((b) => {
-      if (!b || closed || t !== turn) return;
-      // เตรียมไฟล์ไว้ก่อน เพราะ iOS ยอมให้แชร์เฉพาะทันทีที่แตะปุ่ม
-      file = new File([b], `mwa-water-guardian-${format}.jpg`, { type: 'image/jpeg' });
-      URL.revokeObjectURL(src);
-      src = URL.createObjectURL(b);
-      img.src = src;
-      img.classList.remove('hidden');
-      stage.querySelector('.finale-wait')?.remove();
-      shareBtn.disabled = saveBtn.disabled = false;
-    }, 'image/jpeg', 0.92);
+    // แปลงเป็นไฟล์ทันที ไม่ใช้ toBlob เพราะเบราว์เซอร์รอช่วงว่างก่อนทำ ภาพจึงค้างเป็นแบบเก่าได้หลายวินาที
+    // และ iOS ยอมให้แชร์เฉพาะทันทีที่แตะปุ่ม ไฟล์จึงต้องพร้อมไว้ก่อน
+    const bytes = Uint8Array.from(atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), (ch) => ch.charCodeAt(0));
+    file = new File([bytes], `mwa-water-guardian-${format}.jpg`, { type: 'image/jpeg' });
+    URL.revokeObjectURL(src);
+    src = URL.createObjectURL(file);
+    img.src = src;
+    img.classList.remove('hidden');
+    stage.querySelector('.finale-wait')?.remove();
+    shareBtn.disabled = saveBtn.disabled = false;
   };
   const renderTabs = () => {
     tabs.innerHTML = '';
