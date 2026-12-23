@@ -22,7 +22,9 @@ export type MeshyModelName =
   // ชุดที่ 10
   | 'monitoring_station'
   // ชุดที่ 11: รถตู้ Citroën สีขาว (ลานจอดห้องปฏิบัติการ) และบอร์ดไม้แกะสลัก (บอร์ดชุมชน)
-  | 'van' | 'notice_board';
+  | 'van' | 'notice_board'
+  // ชุดที่ 12: ถ้ำคริสตัล และลานกางเต็นท์ (treasure_chest.glb มีหีบปิด/เปิดในไฟล์เดียว จึงโหลดแยกใน WildAreas)
+  | 'cave_entrance' | 'campfire' | 'tent_orange' | 'tent_olive';
 
 const path = (n: MeshyModelName) => `assets/environment/meshy_models/${n}.glb`;
 
@@ -73,6 +75,10 @@ export const MODEL_ASPECT: Record<MeshyModelName, [number, number]> = {
   monitoring_station: [2.031, 0.855],
   van: [0.415, 0.466],
   notice_board: [0.733, 0.065],
+  cave_entrance: [0.53, 1.047],
+  campfire: [0.743, 0.996],
+  tent_orange: [0.709, 0.837],
+  tent_olive: [0.549, 0.999],
 };
 
 /** สำเนา geometry ที่ทุก attribute เป็น Float32 (ค่าที่ dequantize แล้ว) */

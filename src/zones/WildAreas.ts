@@ -3,13 +3,14 @@ import type { ZoneContext } from './ZoneContext';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { createSign } from '../world/Props';
 import { worldHeight } from '../world/Terrain';
-import { placeInstances, vcMaterial } from '../assets/GLBAssets';
+import { loadGLB, placeInstances, vcMaterial } from '../assets/GLBAssets';
 import { LANDMARKS } from '../world/config/landmarks';
 import { WATERFALLS } from '../world/config/waterNetwork';
 import { wildSite } from '../world/config/wildAreas';
 import { SHORTCUTS } from '../world/config/navigationPaths';
 import { parkBenches } from './buildings';
 import { placeModels, modelDims } from '../world/MeshyModels';
+import { placeDecor, type DecorPlacement } from '../world/MeshyDecor';
 
 /**
  * World Map V3 Phase 3 — พื้นที่ลับ จุดชมวิว และทางลัด (นอกเขตโซน สร้างพร้อมโลกหลัก พิกัดโลก)
@@ -129,25 +130,36 @@ export function buildWildAreas(ctx: ZoneContext) {
   // ---------------- 3) ลานกางเต็นท์ ----------------
   {
     const { x, z } = lm('riverside_camp');
-    const tent = (tx: number, tz: number, ry: number, color: string) => {
-      const ty = H(tx, tz);
-      sb.add(new THREE.CylinderGeometry(0, 1.9, 2.2, 4, 1), color, tx, ty + 1.1, tz, 0, ry + Math.PI / 4, 0, 1, 1, 1.35);
-      sb.add(new THREE.CylinderGeometry(0, 0.7, 1.2, 3, 1), '#3e2723', tx + Math.sin(ry) * 1.25, ty + 0.6, tz + Math.cos(ry) * 1.25, 0, ry, 0);
-      col.addCyl(tx, tz, 1.6, ty - 1, ty + 2.2);
+    const fz = z + 1.5, fy = H(x, fz);
+    // เต็นท์โดม 2 หลัง (โมเดล Meshy ประตูอยู่ด้าน +z ของไฟล์) หันประตูเข้าหากองไฟ
+    const tent = (name: 'tent_orange' | 'tent_olive', tx: number, tz: number, size: number, color: string) => {
+      const ty = H(tx, tz), ry = Math.atan2(x - tx, fz - tz);
+      const [w, h, d] = modelDims(name, size);
+      col.addCyl(tx, tz, Math.max(w, d) * 0.46, ty - 1, ty + h);
+      void placeModels(group, name, [{ x: tx, y: ty - 0.05, z: tz, ry, s: size }]).then((m) => {
+        if (m) return;
+        const fb = new StaticBuilder();
+        fb.add(new THREE.CylinderGeometry(0, 1.9, 2.2, 4, 1), color, tx, ty + 1.1, tz, 0, ry + Math.PI / 4, 0, 1, 1, 1.35);
+        const mesh = fb.build(`wild_${name}_legacy`);
+        if (mesh) group.add(mesh);
+      });
     };
-    tent(x - 5, z - 3, 0.5, '#ef6c00');
-    tent(x + 4.5, z - 4, -0.4, '#1e88e5');
-    const fy = H(x, z + 1.5);
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; sb.sphere(0.28, '#8d8f86', x + Math.cos(a) * 0.85, fy + 0.12, z + 1.5 + Math.sin(a) * 0.85, 1, 0.7, 1); }
-    sb.add(new THREE.CylinderGeometry(0.09, 0.09, 1.2, 6), '#5d4037', x, fy + 0.2, z + 1.5, 0, 0.4, Math.PI / 2);
-    sb.add(new THREE.CylinderGeometry(0.09, 0.09, 1.2, 6), '#5d4037', x, fy + 0.25, z + 1.5, 0, -0.9, Math.PI / 2);
-    col.addCyl(x, z + 1.5, 1.1, fy - 1, fy + 0.6);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 7), new THREE.MeshBasicMaterial({ color: '#ffb300', transparent: true, opacity: 0.9 }));
-    flame.position.set(x, fy + 0.7, z + 1.5);
+    tent('tent_orange', x - 5, z - 3, 3.8, '#ef6c00');
+    tent('tent_olive', x + 4.5, z - 4, 4.2, '#6b7a3a');
+    // กองไฟ (โมเดล Meshy Camp2: วงหิน ฟืน เปลวไฟ และควัน)
+    col.addCyl(x, fz, 1.25, fy - 1, fy + 0.9);
+    void placeModels(group, 'campfire', [{ x, y: fy - 0.04, z: fz, s: 2.7 }]).then((m) => {
+      if (m) return;
+      const fb = new StaticBuilder();
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; fb.sphere(0.28, '#8d8f86', x + Math.cos(a) * 0.85, fy + 0.12, fz + Math.sin(a) * 0.85, 1, 0.7, 1); }
+      fb.add(new THREE.ConeGeometry(0.35, 1, 7), '#ffb300', x, fy + 0.7, fz);
+      const mesh = fb.build('wild_campfire_legacy');
+      if (mesh) group.add(mesh);
+    });
     const light = new THREE.PointLight('#ffa040', 6, 9, 2);
-    light.position.set(x, fy + 1.4, z + 1.5);
-    group.add(flame, light);
-    animators.push((_dt, t) => { const s = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.07; flame.scale.set(s, 0.9 + Math.sin(t * 9) * 0.15, s); light.intensity = 5 + Math.sin(t * 11) * 1.2; });
+    light.position.set(x, fy + 1.1, fz);
+    group.add(light);
+    animators.push((_dt, t) => { light.intensity = 6 + Math.sin(t * 11) * 1.2 + Math.sin(t * 7.3) * 0.8; });
     void placeInstances(group, 'assets/environment/meshy/meshy_fallen_log.glb', [{ x: x - 2.2, y: H(x - 2.2, z + 3.2), z: z + 3.2, ry: 0.3, s: 0.8 }, { x: x + 2.4, y: H(x + 2.4, z + 3), z: z + 3, ry: -0.5, s: 0.8 }], { material: vcMaterial() });
     knowledge('riverside_camp', x + 7, z + 3, -0.8);
   }
@@ -184,25 +196,53 @@ export function buildWildAreas(ctx: ZoneContext) {
   {
     const { x, z } = lm('treasure_cove');
     const y = H(x, z);
-    sb.box(1.4, 0.75, 0.9, '#8d5a2b', x, y, z);
-    for (const dx of [-0.5, 0.5]) sb.box(0.1, 0.78, 0.94, '#f9a825', x + dx, y, z);
+    const CHEST_W = 1.5;
     col.addBox(x - 0.8, y - 1, z - 0.55, x + 0.8, y + 1, z + 0.55);
-    const lid = new THREE.Group();
-    const lidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.4, 12, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#9c6630', roughness: 0.8 }));
-    lidMesh.rotation.z = Math.PI / 2; lidMesh.position.z = 0.45; lidMesh.castShadow = true;
-    lid.add(lidMesh);
-    lid.position.set(x, y + 0.75, z - 0.45);
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe082', transparent: true, opacity: 0.85 }));
-    glow.position.set(x, y + 0.7, z);
-    group.add(lid, glow);
     const opened = () => state.flag('wild_treasure_cove');
-    let ang = opened() ? -1.9 : 0;
-    animators.push((dt, t) => {
-      const target = opened() ? -1.9 : 0;
-      ang += (target - ang) * Math.min(1, dt * 3);
-      lid.rotation.x = ang;
-      glow.visible = !opened() || ang > -1.85;
-      glow.scale.setScalar(0.9 + Math.sin(t * 3) * 0.1);
+    // โมเดล Meshy: ไฟล์เดียวมี node chest_closed และ chest_open (กว้าง 1 หน่วย ฐานที่ y = 0 ด้านหน้า +z ใช้ texture ร่วมกัน)
+    const chest = new THREE.Group();
+    chest.name = 'wild_treasure_chest';
+    chest.position.set(x, y - 0.03, z);
+    chest.scale.setScalar(CHEST_W);
+    group.add(chest);
+    const closedG = new THREE.Group(), openG = new THREE.Group();
+    chest.add(closedG, openG);
+    void loadGLB('assets/environment/meshy_models/treasure_chest.glb').then((g) => {
+      const c = g.scene.getObjectByName('chest_closed'), o = g.scene.getObjectByName('chest_open');
+      if (!c || !o) throw new Error('treasure_chest.glb: missing chest nodes');
+      for (const [src, to] of [[c, closedG], [o, openG]] as const) {
+        const m = src.clone();
+        m.traverse((n) => { n.castShadow = true; n.receiveShadow = true; });
+        to.add(m);
+      }
+    }).catch((e) => {
+      console.warn('[assets] โหลดหีบสมบัติไม่สำเร็จ ใช้รูปทรงเดิม', e);
+      const mat = new THREE.MeshStandardMaterial({ color: '#8d5a2b', roughness: 0.8 });
+      const box = new THREE.BoxGeometry(1, 0.55, 0.65).translate(0, 0.275, 0);
+      const lidGeo = new THREE.CylinderGeometry(0.325, 0.325, 1, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2);
+      for (const [to, ang] of [[closedG, 0], [openG, -1.4]] as const) {
+        const lid = new THREE.Mesh(lidGeo, mat);
+        lid.rotation.x = ang; lid.position.set(0, 0.55, ang ? -0.3 : 0);
+        to.add(new THREE.Mesh(box, mat), lid);
+      }
+    });
+    // แสงทองในหีบ: วาบตอนเปิดครั้งแรกแล้วค่อย ๆ จางหาย
+    const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+    { const g = gc.getContext('2d')!; const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,240,170,1)'); rg.addColorStop(0.4, 'rgba(255,213,79,0.55)'); rg.addColorStop(1, 'rgba(255,193,7,0)'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64); }
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.position.set(0, 0.6, 0);
+    chest.add(glow);
+    let wasOpen = opened(), burst = 0;
+    animators.push((dt) => {
+      const o = opened();
+      if (o && !wasOpen) burst = 1;
+      wasOpen = o;
+      closedG.visible = !o; openG.visible = o;
+      burst = Math.max(0, burst - dt * 0.4);
+      glow.visible = burst > 0;
+      glow.material.opacity = burst;
+      glow.scale.setScalar(1.3 + (1 - burst) * 0.8);
+      chest.scale.setScalar(CHEST_W * (1 + Math.max(0, burst - 0.8) * 0.5)); // เด้งเล็กน้อยตอนฝาเปิด
     });
     // ทรายและเปลือกหอย
     for (let i = 0; i < 6; i++) { const a = i * 1.1; sb.sphere(0.16, i % 2 ? '#ffccbc' : '#fff3e0', x + Math.cos(a) * 1.8, H(x + Math.cos(a) * 1.8, z + Math.sin(a) * 1.8) + 0.05, z + Math.sin(a) * 1.8, 1, 0.5, 1.3); }
@@ -254,35 +294,79 @@ export function buildWildAreas(ctx: ZoneContext) {
   {
     const { x, z } = lm('crystal_cave');
     const y = H(x, z);
-    const rock = '#7d776d';
-    // ซุ้มหิน: ก้อนหินซ้อนเป็นรูปโค้ง เปิดด้านตะวันตก (หันหาทางเดิน)
-    const rocks: [number, number, number, number][] = [[0, -3.4, 1.6, 2.2], [0, 3.4, 1.6, 2.2], [0.4, -2.6, 3.5, 1.7], [0.4, 2.6, 3.5, 1.7], [0.6, 0, 4.6, 2.1], [2.6, -3.2, 1.8, 2.6], [2.6, 3.2, 1.8, 2.6], [3.4, 0, 3.6, 2.8], [4.6, -1.6, 1.2, 2.6], [4.6, 1.6, 1.2, 2.6]];
-    for (const [dx, dz, dy, r] of rocks) {
-      sb.add(new THREE.DodecahedronGeometry(1, 0), rock, x + dx, y + dy, z + dz, dx, dz, 0, r, r * 0.9, r);
-      if (dy < 3) col.addCyl(x + dx, z + dz, r * 0.85, y - 1, y + dy + r);
+    // โมเดล Meshy: ปากถ้ำอยู่ด้าน +z ของไฟล์ หมุนให้หันทิศตะวันตก (หาทางเดิน) ข้างในกลวง เดินเข้าไปได้
+    const S = 12;
+    /** พิกัดในไฟล์ (หน่วย = ความกว้างถ้ำ, lz + = ปากถ้ำ) → พิกัดโลก */
+    const cave = (lx: number, lz: number): [number, number] => [x - lz * S, z + lx * S];
+    const floorY = y + 0.025 * S;
+    // ผนังรอบโพรง เว้นปากถ้ำ (หนากว่าผนังจริงเล็กน้อย ให้กล้องมีที่ว่างหลังผู้เล่นเมื่อหันกลับ)
+    for (const [lx, lz, r] of [[-0.37, 0.18, 0.12], [-0.35, 0.02, 0.17], [-0.28, -0.18, 0.15], [-0.13, -0.27, 0.15], [0.03, -0.28, 0.14], [0.17, -0.27, 0.15], [0.3, -0.17, 0.14], [0.34, 0.0, 0.15], [0.36, 0.14, 0.12], [0.37, 0.25, 0.08]]) {
+      const [cx, cz] = cave(lx, lz);
+      col.addCyl(cx, cz, r * S, y - 2, y + 0.4 * S);
     }
-    sb.add(new THREE.CircleGeometry(2.4, 18), '#1b1b22', x + 2.2, y + 1.6, z, 0, -Math.PI / 2, 0);
+    // เพดาน (กันกล้องทะลุขึ้นไปในหิน)
+    col.addBox(x - 0.2 * S, y + 0.3 * S, z - 0.3 * S, x + 0.35 * S, y + 0.5 * S, z + 0.3 * S);
+    // พื้นหินในถ้ำสูงกว่าพื้นดินเล็กน้อย
+    col.addSurface((px, pz) => {
+      const lz = (x - px) / S, lx = (pz - z) / S;
+      return Math.abs(lx) < 0.28 && lz > -0.35 && lz < 0.36 ? floorY : null;
+    });
+    // พื้นลาดลงหาดทางตะวันออกและใต้: ฐานหินใต้ถ้ำ + ก้อนหินมอสปิดรอยต่อ ไม่ให้ถ้ำลอย
+    const base = new THREE.CylinderGeometry(0.93, 1.06, 2.6, 22, 3);
+    const bp = base.getAttribute('position');
+    for (let i = 0; i < bp.count; i++) {
+      const a = Math.atan2(bp.getZ(i), bp.getX(i)), k = bp.getY(i) > 1.2 ? 1 : 1 + 0.05 * Math.sin(a * 7) + 0.04 * Math.sin(a * 11 + bp.getY(i) * 3);
+      bp.setX(i, bp.getX(i) * k); bp.setZ(i, bp.getZ(i) * k);
+    }
+    const [bx, bz] = cave(0, -0.09);
+    sb.add(base, '#45443f', bx, y + 0.1 - 1.3, bz, 0, 0, 0, 0.42 * S, 1, 0.45 * S);
+    const seam: DecorPlacement[] = [];
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2, px = bx + Math.cos(a) * 0.45 * S, pz = bz + Math.sin(a) * 0.48 * S, gy = H(px, pz);
+      if (px < x - 0.1 * S || y - gy < 0.25) continue; // เว้นปากถ้ำและด้านที่พื้นสูงพอ
+      const s = 2 + (i % 3) * 0.5;
+      seam.push({ x: px, y: gy - 0.25, z: pz, ry: i * 1.9, s });
+      col.addCyl(px, pz, s * 0.42, gy - 1, gy + s * 0.5);
+    }
+    void placeDecor(group, 'mossy_boulder', seam, { name: 'wild_cave_boulders' }).then((m) => {
+      if (!m) return;
+      const mat = (m.material as THREE.MeshStandardMaterial).clone(); // โทนเทาให้เข้ากับหินถ้ำ (ไม่กระทบก้อนหินจุดอื่น)
+      mat.color.set('#7d8a96');
+      m.material = mat;
+    });
+    void placeModels(group, 'cave_entrance', [{ x, y: y - 0.05, z, ry: -Math.PI / 2, s: S }], { name: 'wild_crystal_cave' }).then((m) => {
+      if (m) return;
+      const fb = new StaticBuilder();
+      for (const [lx, lz, dy, r] of [[-0.35, 0.05, 1.6, 2.2], [0.35, 0.05, 1.6, 2.2], [-0.26, -0.2, 2, 2.6], [0.26, -0.2, 2, 2.6], [0, -0.35, 2, 2.8], [0, -0.05, 5, 2.4]]) {
+        const [cx, cz] = cave(lx, lz);
+        fb.add(new THREE.DodecahedronGeometry(1, 0), '#7d776d', cx, y + dy, cz, lx, lz, 0, r, r * 0.9, r);
+      }
+      const mesh = fb.build('wild_crystal_cave_legacy');
+      if (mesh) group.add(mesh);
+    });
     const crystalMat = new THREE.MeshStandardMaterial({ color: '#80deea', emissive: '#26c6da', emissiveIntensity: 0.9, roughness: 0.2, flatShading: true });
     const crystalMat2 = new THREE.MeshStandardMaterial({ color: '#ce93d8', emissive: '#ab47bc', emissiveIntensity: 0.8, roughness: 0.2, flatShading: true });
     const cg = new THREE.Group();
-    const spots: [number, number, number, number][] = [[-0.6, -2.2, 0.9, 0.2], [-0.4, -1.8, 0.6, -0.3], [-0.8, 2.1, 1.1, 0.3], [1.2, 1.4, 0.7, 0.4], [1.4, -1.2, 0.8, -0.2], [-1.3, 1.6, 0.5, 0.1]];
-    spots.forEach(([dx, dz, s, lean], i) => {
+    // คริสตัลเรืองแสงเกาะตามผนังในถ้ำ [lx, lz, ขนาด, เอียง]
+    const spots: [number, number, number, number][] = [[-0.2, 0.0, 0.9, 0.25], [-0.17, -0.06, 0.6, -0.3], [-0.05, -0.23, 1.1, 0.1], [0.02, -0.25, 0.7, -0.25], [0.13, -0.13, 0.8, -0.2], [0.17, 0.09, 0.5, 0.3]];
+    spots.forEach(([lx, lz, s, lean], i) => {
+      const [cx, cz] = cave(lx, lz);
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), i % 2 ? crystalMat2 : crystalMat);
       m.scale.set(s * 0.6, s * 1.8, s * 0.6);
-      m.position.set(x + dx, y + s * 0.8, z + dz);
-      m.rotation.z = lean;
+      m.position.set(cx, floorY + s * 0.65, cz);
+      m.rotation.x = lean;
       cg.add(m);
     });
-    const light = new THREE.PointLight('#4dd0e1', 4, 10, 2);
-    light.position.set(x, y + 1.6, z);
+    const light = new THREE.PointLight('#4dd0e1', 7, 11, 2);
+    light.position.set(x + 0.14 * S, y + 3.5, z); // ใกล้เพดานด้านใน ไม่ให้ตัวผู้เล่นสว่างจ้า
     cg.add(light);
     group.add(cg);
     animators.push((_dt, t) => { crystalMat.emissiveIntensity = 0.75 + Math.sin(t * 1.7) * 0.25; crystalMat2.emissiveIntensity = 0.7 + Math.sin(t * 1.3 + 1) * 0.25; });
     // แอ่งน้ำใต้ดินเล็ก ๆ
     const pool = new THREE.Mesh(new THREE.CircleGeometry(1.2, 20), new THREE.MeshStandardMaterial({ color: '#4fc3f7', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.85 }));
-    pool.rotation.x = -Math.PI / 2; pool.position.set(x + 0.6, y + 0.05, z);
+    pool.rotation.x = -Math.PI / 2; pool.position.set(x + 0.12 * S, floorY + 0.12, z);
     group.add(pool);
-    knowledge('crystal_cave', x - 4, z + 4.2, -Math.PI / 2 + 0.4);
+    knowledge('crystal_cave', x - 7.5, z + 5, -Math.PI / 2 + 0.4);
   }
 
   // ---------------- 8) สวนอนุรักษ์น้ำ ----------------
