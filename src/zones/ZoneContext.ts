@@ -47,6 +47,8 @@ export interface ZoneContext {
     reward?: (xp: number, coins: number, source: string) => void;
     /** ให้ผู้เล่นเล่นท่าครั้งเดียว (เช่น inspect ตอนเก็บตัวอย่างน้ำ) */
     anim?: (a: 'inspect' | 'interact' | 'pickup' | 'celebrate') => void;
+    /** แถบความคืบหน้าของงานที่ใช้เวลาสั้น ๆ (0–1) เช่น กำลังเก็บตัวอย่างน้ำ ส่ง null เมื่อเสร็จ */
+    progress?: (label: string | null, ratio?: number) => void;
     /** เปิดมินิเกมห้องปฏิบัติการเดิมกับชุดตัวอย่างอื่น (ไม่ตั้ง flag ของ Quest 09) แล้วเรียก onDone เมื่อตรวจครบ */
     lab?: (room: 'physical' | 'chemical' | 'micro', samples: LabSample[], doneNote: string, onDone: () => void) => void;
   };

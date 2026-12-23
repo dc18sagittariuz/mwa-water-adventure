@@ -146,6 +146,7 @@ export function buildZoneF(ctx: ZoneContext) {
   const tapSpout = (x: number, z: number, ry: number, out = 0.27): [number, number, number] =>
     [x + Math.sin(ry) * out, h(x, z) + 0.02 + 0.75, z + Math.cos(ry) * out];
   const HOUSE_TAP = { x: 392, z: 42.4, ry: Math.PI };
+  const PARK_TAP = { x: 418.5, z: 44.4, ry: Math.PI };
   const H = VILLAGE.home;
   tapPost(H.x, 17.2);
   inter.add({
@@ -186,7 +187,7 @@ export function buildZoneF(ctx: ZoneContext) {
   const streamMat = new THREE.MeshStandardMaterial({ color: '#81d4fa', transparent: true, opacity: 0.75, roughness: 0.05 });
   const openTaps = [
     { id: 'school', x: 430, z: 17.4, label: 'อ่างล้างมือโรงเรียน', msg: 'ปิดก๊อกอ่างล้างมือแล้ว! ระหว่างถูสบู่ ควรปิดก๊อกไว้ก่อน' },
-    { id: 'park', x: 418.5, z: 43.8, label: 'สายยางในสวนสาธารณะ', msg: 'ปิดสายยางแล้ว! สายยางที่เปิดทิ้งไว้ ปล่อยน้ำไหลทิ้งได้หลายร้อยลิตรต่อชั่วโมง' },
+    { id: 'park', x: PARK_TAP.x, z: PARK_TAP.z, label: 'ก๊อกน้ำในสวนสาธารณะ', msg: 'ปิดก๊อกในสวนแล้ว! ก๊อกที่เปิดทิ้งไว้ ปล่อยน้ำไหลทิ้งได้หลายร้อยลิตรต่อชั่วโมง' },
     { id: 'house', x: 392, z: 41.6, label: 'ก๊อกหน้าบ้านริมถนน', msg: 'ปิดก๊อกหน้าบ้านแล้ว! ถ้าก๊อกปิดไม่สนิท ควรเปลี่ยนวาล์วหรือยางก๊อก' },
   ];
   // อ่างล้างมือโรงเรียน (รางยาว 3 ก๊อก โมเดล Meshy)
@@ -196,10 +197,8 @@ export function buildZoneF(ctx: ZoneContext) {
   for (const dx of [-1.3, 0, 1.3]) troughL.cylR(0.05, 0.6, '#cfd8dc', 430 + dx, 1.2, 16.6, 0, 0, 0, 10);
   meshyOr('wash_trough', [{ x: 430, y: 0, z: 16.9, ry: TROUGH_RY, s: 4.2 }], troughL);
   col.addBox(427.9, -1, 16.5, 432.1, 1.1, 17.3);
-  // ม้วนสายยางในสวน + ก๊อกหน้าบ้านริมถนน
-  sb.rbox(0.5, 1.0, 0.4, '#8d6e63', 418.5, h(418.5, 44.4), 44.4, 0, 0.06);
-  sb.add(new THREE.TorusGeometry(0.35, 0.08, 6, 16), '#43a047', 418.5, h(418.5, 44.4) + 0.6, 44.15, 0, 0, 0);
-  col.addBox(418.2, -1, 44.1, 418.8, h(418.5, 44.4) + 1, 44.7);
+  // ก๊อกในสวน + ก๊อกหน้าบ้านริมถนน (เสาก๊อกหินแบบเดียวกัน)
+  tapPost(PARK_TAP.x, PARK_TAP.z, PARK_TAP.ry);
   tapPost(HOUSE_TAP.x, HOUSE_TAP.z, HOUSE_TAP.ry);
   // ก๊อกหน้าบ้านหลังอื่น ๆ (ตกแต่ง) ข้ามบ้านที่มีก๊อกภารกิจหรือก๊อกเก็บตัวอย่างอยู่ใกล้แล้ว
   const questTaps = [...taps.map((t) => [t.x, t.z]), [397.6, 17.6], [408.6, 44.4], [450.2, 14.4]];
@@ -207,13 +206,12 @@ export function buildZoneF(ctx: ZoneContext) {
   meshyOr('stone_tap', taps, tapL);
   const streams = openTaps.map((tp) => {
     const sy = h(tp.x, tp.z);
-    const len = tp.id === 'school' ? 0.3 : 0.9;
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, len, 6), streamMat);
-    m.position.set(tp.id === 'school' ? 430 : tp.x, tp.id === 'school' ? 0.95 + len / 2 + 0.05 : sy + (tp.id === 'park' ? 0.35 : 0.42), tp.id === 'school' ? 16.6 : tp.z - (tp.id === 'park' ? -0.1 : 0.4) * (tp.id === 'house' ? -1 : 1));
-    if (tp.id === 'park') { m.rotation.x = Math.PI / 2.4; m.position.z = 43.5; m.position.y = sy + 0.25; }
-    if (tp.id === 'house') {
+    const post = tp.id === 'house' ? HOUSE_TAP : tp.id === 'park' ? PARK_TAP : null;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.3, 6), streamMat);
+    m.position.set(430, 1.15, 16.6);
+    if (post) {
       // สายน้ำออกจากปากก๊อกของเสาก๊อกหิน (Meshy) ตกลงแท่นรองน้ำ: ปากก๊อกอยู่ห่างแกนเสา TAP_SPOUT.out ไปทาง ry
-      const [px, py, pz] = tapSpout(HOUSE_TAP.x, HOUSE_TAP.z, HOUSE_TAP.ry);
+      const [px, py, pz] = tapSpout(post.x, post.z, post.ry);
       const top = py - 0.02, bot = h(px, pz) + 0.18;
       m.geometry.dispose();
       m.geometry = new THREE.CylinderGeometry(0.03, 0.045, top - bot, 6);
@@ -223,15 +221,15 @@ export function buildZoneF(ctx: ZoneContext) {
     const pud = new THREE.Mesh(new THREE.CircleGeometry(tp.id === 'school' ? 0.01 : 0.9, 14), new THREE.MeshStandardMaterial({ color: '#4fc3f7', transparent: true, opacity: 0.45, roughness: 0.05 }));
     pud.rotation.x = -Math.PI / 2;
     pud.position.set(tp.x, sy + 0.03, tp.z - 1.0);
-    if (tp.id === 'house') {
+    if (post) {
       // แอ่งน้ำล้นจากแท่นรองน้ำ ตรงหน้าเสาก๊อก
-      const [px, , pz] = tapSpout(HOUSE_TAP.x, HOUSE_TAP.z, HOUSE_TAP.ry, 0.75);
+      const [px, , pz] = tapSpout(post.x, post.z, post.ry, 0.75);
       pud.scale.setScalar(0.8);
       pud.position.set(px, h(px, pz) + 0.03, pz);
     }
     scene.add(pud);
     // อ่างล้างมือโรงเรียนเดินถึงได้ทั้งสองฝั่ง (ฝั่งอาคารเรียนและฝั่งถนน) จึงวางจุดกดไว้กลางราง
-    const tapZ = tp.id === 'house' ? tp.z - 1.0 : tp.id === 'school' ? 16.9 : tp.z + 1.2;
+    const tapZ = tp.id === 'house' ? tp.z - 1.0 : tp.id === 'school' ? 16.9 : tp.z - 1.2;
     inter.add({
       id: `open_tap_${tp.id}`, tag: 'open_tap', pos: new THREE.Vector3(tp.x, 0, tapZ), radius: tp.id === 'school' ? 2.2 : 2.0, priority: 1,
       enabled: () => !state.flag(`tap_closed_${tp.id}`),
@@ -293,7 +291,8 @@ export function buildZoneF(ctx: ZoneContext) {
   sb.cylR(1.4, 3.6, '#eceff1', 443.6, 1.8, 47.5, 0, 0, 0, 16);
   sb.cylR(1.45, 0.2, '#0288d1', 443.6, 2.6, 47.5, 0, 0, 0, 16);
   col.addCyl(443.6, 47.5, 1.5, -1, 3.7);
-  const HW = { x: 430.5, z: 43.2 };
+  // ตู้ควบคุมระบบน้ำ อยู่หน้าถังสำรองน้ำ (เดิมอยู่ x = 430.5 ทับป้ายโรงพยาบาล)
+  const HW = { x: 443.6, z: 45.3 };
   sb.rbox(1.3, 1.4, 0.6, '#cfd8dc', HW.x, 0, HW.z, 0, 0.08);
   sb.box(0.9, 0.5, 0.05, '#263238', HW.x, 0.8, HW.z - 0.32);
   sb.sphere(0.08, '#00e676', HW.x + 0.4, 1.5, HW.z - 0.2);

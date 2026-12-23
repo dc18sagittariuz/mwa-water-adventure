@@ -423,8 +423,8 @@ export const QUESTS: QuestDef[] = [
     objectives: [
       { id: 'taptest', type: 'minigame', target: 'tap_test', count: 1, text: 'ตรวจคุณภาพน้ำจากก๊อกบ้านป้าสมศรี', hint: 'ก๊อกน้ำอยู่หน้าบ้านป้าสมศรี (บ้านหลังแรกฝั่งเหนือของถนน)', markers: [[396, 18.4]] },
       { id: 'home', type: 'minigame', target: 'home_check', count: 1, text: 'ตรวจสุขลักษณะระบบน้ำในบ้าน', hint: 'ถังเก็บน้ำบนขาตั้งอยู่ข้างบ้านป้าสมศรี ดูว่ามีอะไรเสี่ยงต่อความสะอาดของน้ำบ้าง', markers: [[401.6, 15]] },
-      { id: 'taps', type: 'interact', target: 'open_tap', count: 3, text: 'ปิดก๊อกน้ำที่เปิดทิ้งไว้', hint: 'มีก๊อกเปิดทิ้งไว้ 3 จุด: อ่างล้างมือโรงเรียน สายยางในสวนสาธารณะ และก๊อกหน้าบ้านริมถนนฝั่งใต้', markers: [[430, 16.9], [418.5, 45], [392, 40.6]], flags: ['tap_closed_school', 'tap_closed_park', 'tap_closed_house'] },
-      { id: 'hospital', type: 'interact', target: 'hospital_water', count: 1, text: 'ตรวจระบบน้ำของโรงพยาบาล', hint: 'โรงพยาบาลอยู่ฝั่งใต้ของถนน ทางตะวันออกสุดของชุมชน ตู้ควบคุมระบบน้ำอยู่หน้าอาคารด้านซ้าย', markers: [[430.5, 41.8]] },
+      { id: 'taps', type: 'interact', target: 'open_tap', count: 3, text: 'ปิดก๊อกน้ำที่เปิดทิ้งไว้', hint: 'มีก๊อกเปิดทิ้งไว้ 3 จุด: อ่างล้างมือโรงเรียน ก๊อกน้ำในสวนสาธารณะ และก๊อกหน้าบ้านริมถนนฝั่งใต้', markers: [[430, 16.9], [418.5, 43.2], [392, 40.6]], flags: ['tap_closed_school', 'tap_closed_park', 'tap_closed_house'] },
+      { id: 'hospital', type: 'interact', target: 'hospital_water', count: 1, text: 'ตรวจระบบน้ำของโรงพยาบาล', hint: 'โรงพยาบาลอยู่ฝั่งใต้ของถนน ทางตะวันออกสุดของชุมชน ตู้ควบคุมระบบน้ำอยู่หน้าถังสำรองน้ำสีขาวคาดฟ้า ทางซ้ายของอาคาร', markers: [[443.6, 43.9]] },
       { id: 'advice', type: 'minigame', target: 'advice_quiz', count: 1, text: 'แนะนำวิธีประหยัดน้ำที่บอร์ดชุมชน', hint: 'บอร์ดประชาสัมพันธ์ชุมชนอยู่ลานกลางหมู่บ้านริมถนน', markers: [[409, 24.2]] },
       { id: 'return', type: 'return', target: 'somsri', text: 'ส่งมอบภารกิจให้ป้าสมศรี', hint: 'ป้าสมศรียืนอยู่ลานกลางหมู่บ้าน', markers: [[400, 26.5]] },
     ],
