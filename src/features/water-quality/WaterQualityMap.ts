@@ -52,6 +52,20 @@ export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_MAX_ZOOM = 19;
 const tiles = new Map<string, HTMLImageElement | 'loading' | 'error'>();
 const TILE_CACHE_MAX = 400;
+/** จำนวนแผ่นสูงสุดต่อการวาดหนึ่งครั้ง เกินนี้ใช้ซูมที่หยาบลง */
+const TILE_DRAW_MAX = 120;
+/** แผ่นที่โหลดไม่สำเร็จ: ลองใหม่หลังเวลานี้ (ms) ไม่เกินจำนวนครั้งที่กำหนด */
+const TILE_RETRY_MS = 6000;
+const TILE_RETRY_MAX = 3;
+const tileFails = new Map<string, number>();
+
+/**
+ * แผนที่ฐานสำรอง: ภาพ OpenStreetMap ซูม 11 รอบพื้นที่ให้บริการ เก็บไว้ในเว็บเกมเอง
+ * วาดเป็นชั้นล่างสุดเสมอ แผนที่จึงไม่ว่างแม้โหลดแผ่นจาก tile.openstreetmap.org ไม่ได้
+ * สร้างด้วย scripts/water-quality/build-real-basemap.py (ค่าต้องตรงกัน)
+ */
+const REAL_BASEMAP = { url: 'assets/ui/map/wq_real_basemap.webp', z: 11, x0: 1592, y0: 941, cols: 8, rows: 7 };
+let baseImg: HTMLImageElement | 'loading' | null = null;
 
 /** ละติจูด → พิกัด y ของ Web Mercator ในหน่วย "องศา" (ให้สเกลเท่าลองจิจูด) */
 export const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
@@ -224,7 +238,10 @@ export class WaterQualityMap {
   /** วาดแผ่นแผนที่ OSM ที่อยู่ในจอ (แผ่นที่ยังไม่โหลดใช้แผ่นซูมต่ำกว่าที่มีอยู่แทนชั่วคราว) */
   private drawTiles(g: CanvasRenderingContext2D) {
     if (typeof Image === 'undefined' || this.k <= 0) return;
-    const z = Math.max(0, Math.min(OSM_MAX_ZOOM, Math.round(Math.log2((this.k * this.dpr * 360) / 256))));
+    this.drawBase(g);
+    let z = Math.max(0, Math.min(OSM_MAX_ZOOM, Math.round(Math.log2((this.k * this.dpr * 360) / 256))));
+    // จอใหญ่มาก: ลดซูมจนจำนวนแผ่นไม่เกินเพดาน (เดิมเลิกวาดทั้งหมด ทำให้พื้นหลังว่าง)
+    while (z > 0 && (this.w / this.k / 360 * 2 ** z + 2) * (this.h / this.k / 360 * 2 ** z + 2) > TILE_DRAW_MAX) z--;
     const n = 2 ** z;
     const lonAt = (px: number) => (px - this.tx) / this.k;
     const mAt = (py: number) => -(py - this.ty) / this.k;
@@ -232,7 +249,6 @@ export class WaterQualityMap {
     const tileY = (m: number) => Math.floor(((180 - m) / 360) * n);
     const x0 = Math.max(0, tileX(lonAt(0))), x1 = Math.min(n - 1, tileX(lonAt(this.w)));
     const y0 = Math.max(0, tileY(mAt(0))), y1 = Math.min(n - 1, tileY(mAt(this.h)));
-    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return;
     g.save();
     g.imageSmoothingEnabled = true;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
@@ -254,6 +270,20 @@ export class WaterQualityMap {
     }
     g.restore();
   }
+  private drawBase(g: CanvasRenderingContext2D) {
+    const B = REAL_BASEMAP;
+    if (!baseImg) {
+      baseImg = 'loading';
+      const img = new Image();
+      img.onload = () => { baseImg = img; this.onBasemap?.(); };
+      img.onerror = () => { baseImg = null; console.warn('[water-quality] โหลดแผนที่ฐานสำรองไม่สำเร็จ'); };
+      img.src = assetUrl(B.url);
+    }
+    if (!(baseImg instanceof HTMLImageElement)) return;
+    const d = 360 / 2 ** B.z;
+    const a = this.toScreen(B.x0 * d - 180, B.y0 * d - 180), b = this.toScreen((B.x0 + B.cols) * d - 180, (B.y0 + B.rows) * d - 180);
+    g.drawImage(baseImg, a.x, a.y, b.x - a.x, b.y - a.y);
+  }
   private tile(z: number, x: number, y: number): HTMLImageElement | null {
     const key = `${z}/${x}/${y}`;
     const t = tiles.get(key);
@@ -263,9 +293,14 @@ export class WaterQualityMap {
     tiles.set(key, 'loading');
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.decoding = 'async';
-    img.onload = () => { tiles.set(key, img); this.onBasemap?.(); };
-    img.onerror = () => tiles.set(key, 'error');
+    img.onload = () => { tiles.set(key, img); tileFails.delete(key); this.onBasemap?.(); };
+    img.onerror = () => {
+      tiles.set(key, 'error');
+      const fails = (tileFails.get(key) ?? 0) + 1;
+      tileFails.set(key, fails);
+      if (fails === 1) console.warn('[water-quality] โหลดแผ่นแผนที่ไม่สำเร็จ', key);
+      if (fails <= TILE_RETRY_MAX) setTimeout(() => { if (tiles.get(key) === 'error') { tiles.delete(key); this.onBasemap?.(); } }, TILE_RETRY_MS * fails);
+    };
     img.src = OSM_TILE_URL.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
     return null;
   }
