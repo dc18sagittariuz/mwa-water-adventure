@@ -66,14 +66,23 @@ export class CollectibleSystem {
       halo.position.y = 1.0; g.add(halo);
       return g;
     } else {
+      // หยดน้ำสีฟ้าใส ก้นกลม ปลายแหลม (ยืดครึ่งบนให้อ่านเป็นหยดน้ำได้จากระยะไกล)
       const pts: THREE.Vector2[] = [];
-      for (let i = 0; i <= 16; i++) { const t = Math.PI - (i / 16) * Math.PI; pts.push(new THREE.Vector2(Math.max(0.0001, Math.sin(t) * Math.sin(t / 2) * 0.4), Math.cos(t) * 0.4)); }
-      const d = new THREE.Mesh(new THREE.LatheGeometry(pts, 12), new THREE.MeshStandardMaterial({ color: '#29b6f6', emissive: '#0288d1', emissiveIntensity: 0.6, roughness: 0.1, side: THREE.DoubleSide }));
-      d.position.y = 1.0; g.add(d);
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 20), new THREE.MeshBasicMaterial({ color: '#b3e5fc' }));
-      halo.position.y = 1.0; g.add(halo);
-      // เหรียญหยดน้ำ (GLB) แทนหยดน้ำเดิม
-      swapToGLB(d, 'assets/items/water_drop_coin.glb', (m) => { m.scale.setScalar(3.2); m.position.y = 1.0 - 0.12 * 3.2; });
+      for (let i = 0; i <= 24; i++) {
+        const t = Math.PI - (i / 24) * Math.PI, c = Math.cos(t);
+        pts.push(new THREE.Vector2(Math.max(0.0001, Math.sin(t) * Math.sin(t / 2) * 0.52), c * (c > 0 ? 0.72 : 0.46)));
+      }
+      const d = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), new THREE.MeshStandardMaterial({ color: '#29b6f6', emissive: '#0288d1', emissiveIntensity: 0.6, roughness: 0.1 }));
+      d.position.y = 1.0; d.castShadow = true; g.add(d);
+      // แสงสะท้อนสีขาวสองด้าน เห็นได้ตลอดตอนหมุน
+      const shine = new THREE.MeshBasicMaterial({ color: '#e1f5fe' });
+      for (const side of [1, -1]) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), shine);
+        s.scale.set(0.8, 1.5, 0.35); s.position.set(-0.17 * side, 1.0, 0.33 * side); s.rotation.y = -0.47;
+        g.add(s);
+      }
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.04, 6, 28), new THREE.MeshBasicMaterial({ color: '#b3e5fc' }));
+      halo.position.y = 1.08; g.add(halo);
       return g;
     }
     // วงแสงสีเหลืองใต้ขยะ ให้หาเจอง่าย
