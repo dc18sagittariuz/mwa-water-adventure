@@ -6,7 +6,7 @@ import type { QuestManager } from '../quests/QuestManager';
 import { t } from '../localization/i18n';
 
 /** แผงภารกิจ: ภารกิจหลัก ภารกิจย่อย เป้าหมาย รางวัล คำใบ้ */
-export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, onFinale: () => void) {
+export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, onFinale: () => void, onCertificate?: () => void) {
   const m = openModal(`📜 ${t('quest.title')}`, { wide: true });
   const tabs = el('div', 'tabs');
   const list = el('div', 'qlist');
@@ -15,6 +15,11 @@ export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, 
   goal.innerHTML = done === total
     ? `<span>🏆 ครบทั้ง <b>${total}</b> ภารกิจแล้ว!</span>`
     : `<span>สำเร็จแล้ว <b>${done}/${total}</b> ภารกิจ ครบเมื่อไหร่จะได้ดูฉากจบพิเศษและภาพอวดเพื่อน</span><i><b style="width:${(done / total) * 100}%"></b></i>`;
+  // จบภารกิจหลักครบแล้ว: เปิดใบประกาศ Water Guardian ได้ทุกเมื่อ (เช่น ออกจากเกมแล้วกลับมาบันทึก PDF ใหม่)
+  if (qm.allMainDone() && onCertificate) {
+    if (done !== total) goal.innerHTML += '<span>🏆 ได้รับใบประกาศ Water Guardian แล้ว</span>';
+    goal.appendChild(button('🏆 ใบประกาศ', 'small white', () => { m.close(); onCertificate(); }));
+  }
   if (done === total) goal.appendChild(button('📸 ภาพอวดเพื่อน', 'small green', () => { m.close(); onFinale(); }));
   m.body.append(goal, tabs, list);
   let tab: 'main' | 'side' = 'main';

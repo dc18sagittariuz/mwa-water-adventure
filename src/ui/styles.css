@@ -1162,3 +1162,5 @@ body.touch .icon-btn .key { display: none; }
   .finale-body { grid-template-columns: 1fr; }
   .finale-stage { height: 46vh; }
 }
+.cert-save-note { margin: 8px 0 0; font-size: 14px; text-align: center; min-height: 1em; }
+.cert-preview-bar > div { display: flex; gap: 8px; }
