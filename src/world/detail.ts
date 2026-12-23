@@ -14,14 +14,18 @@ import type { GraphicsQuality } from '../config/settings';
 const ANISO: Record<GraphicsQuality, number> = { low: 2, medium: 8, high: 16 };
 let level = 4;
 let hd = false;
+let lite = false;
 
 export const anisoLevel = () => level;
 export const hdCharacters = () => hd;
+/** มือถือ/แท็บเล็ต: ย่อ texture และจำกัดจำนวนไฟล์ที่ถอดรหัสพร้อมกัน (ดู assets/liteTextures.ts) ทุกระดับกราฟิก */
+export const liteAssets = () => lite;
 
 export function setDetailQuality(q: GraphicsQuality, renderer: THREE.WebGLRenderer, mobile: boolean) {
   level = Math.max(1, Math.min(ANISO[q], renderer.capabilities.getMaxAnisotropy()));
   THREE.Texture.DEFAULT_ANISOTROPY = level;
   hd = q === 'high' && !mobile;
+  lite = mobile;
 }
 
 /** อัปเดต texture ที่สร้างไปแล้วในฉาก (ตอนเปลี่ยนโหมดกราฟิกระหว่างเล่น) */
