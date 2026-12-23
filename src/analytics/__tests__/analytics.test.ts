@@ -6,12 +6,13 @@ import { crc32, buildXlsx } from '../../admin/xlsx';
 
 // โหลดฟังก์ชันจาก Apps Script จริง (ไม่มี SpreadsheetApp ใน node จึงทดสอบเฉพาะฟังก์ชันล้วน)
 // eslint-disable-next-line no-new-func
-const gs = new Function(`${code}\nreturn { parseBatch_, aggregate_, normalizeConfig_, cleanText_, dayKey_ };`)() as {
+const gs = new Function(`${code}\nreturn { parseBatch_, aggregate_, normalizeConfig_, cleanText_, dayKey_, jsonpText_ };`)() as {
   parseBatch_: (b: unknown, now: number) => unknown[][];
   aggregate_: (rows: unknown[][], now: number, days: number) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
   normalizeConfig_: (raw: unknown) => unknown;
   cleanText_: (s: unknown) => string;
   dayKey_: (ms: number) => string;
+  jsonpText_: (text: string, cb: unknown) => string | null;
 };
 
 const NOW = Date.parse('2026-12-21T05:00:00Z'); // 12:00 น. เวลาไทย วันจันทร์
@@ -111,6 +112,15 @@ describe('Apps Script: สรุปสถิติ', () => {
     const hour = new Date(t0 + MIN + 7 * 3600000).getUTCHours();
     expect(s.startHours[hour]).toBeGreaterThanOrEqual(2);
     expect(s.heatmap[0][11]).toBe(1); // P3 จันทร์ 11:58 น.
+  });
+});
+
+describe('Apps Script: JSONP สำหรับ Safari', () => {
+  it('ห่อ JSON ด้วยชื่อ callback ที่ปลอดภัยเท่านั้น', () => {
+    expect(gs.jsonpText_('{"ok":true}', '__mwaCb1')).toBe('__mwaCb1({"ok":true});');
+    expect(gs.jsonpText_('{"ok":true}', undefined)).toBeNull();
+    expect(gs.jsonpText_('{"ok":true}', '')).toBeNull();
+    expect(gs.jsonpText_('{"ok":true}', 'alert(1)//')).toBe('/* bad callback */');
   });
 });
 

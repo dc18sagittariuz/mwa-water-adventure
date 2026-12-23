@@ -6,6 +6,7 @@
  *   - doPost (จาก admin.html): บันทึกค่าเกม (ประกาศ ข้อความ กิจกรรม) ต้องมีรหัสผู้ดูแล
  *   - doGet?action=config: ค่าเกมปัจจุบัน (ทุกคนอ่านได้ เกมโหลดตอนเปิด)
  *   - doGet?action=stats&key=...&days=30: สรุปสถิติให้หน้า admin.html (ต้องมีรหัสผู้ดูแล)
+ *   - ทุก doGet ใส่ &callback=ชื่อฟังก์ชัน ได้ (JSONP) เพราะ Safari บางเครื่องค้างเมื่อใช้ fetch ข้ามโดเมน
  *
  * ความเป็นส่วนตัว
  *   - เกมส่งรหัสสุ่มของเบราว์เซอร์ (pid) รหัสรอบการเล่น (sid) ชื่อเหตุการณ์ ประเภทอุปกรณ์ และวินาทีที่เล่น
@@ -124,12 +125,16 @@ function readConfig_() {
 }
 
 function saveConfig_(b) {
-  if (!checkKey_(b.key)) return json_({ ok: false, error: 'bad_key' });
+  return out_(saveConfigText_(b));
+}
+
+function saveConfigText_(b) {
+  if (!checkKey_(b.key)) return JSON.stringify({ ok: false, error: 'bad_key' });
   var cfg = normalizeConfig_(b.config);
   cfg.updatedAt = Date.now();
   PropertiesService.getScriptProperties().setProperty(CONFIG_KEY, JSON.stringify(cfg));
   CacheService.getScriptCache().remove('config');
-  return json_({ ok: true, config: cfg });
+  return JSON.stringify({ ok: true, config: cfg });
 }
 
 /* ================================================================== ส่งสถิติ */
@@ -142,20 +147,28 @@ function checkKey_(given) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  var cb = p.callback;
+  var send = function (text) { return out_(text, cb); };
   var cache = CacheService.getScriptCache();
-  if (p.action === 'health') return json_({ ok: true });
+  if (p.action === 'health') return send(JSON.stringify({ ok: true }));
   if (p.action === 'config') {
     var c = cache.get('config');
     if (!c) { c = JSON.stringify({ ok: true, config: readConfig_() }); cache.put('config', c, 30); }
-    return ContentService.createTextOutput(c).setMimeType(ContentService.MimeType.JSON);
+    return send(c);
   }
-  if (p.action !== 'stats') return json_({ ok: false, error: 'unknown_action' });
-  if (!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) return json_({ ok: false, error: 'admin_key_not_set' });
-  if (!checkKey_(p.key)) return json_({ ok: false, error: 'bad_key' });
+  // หน้า admin บันทึกค่าเกมผ่าน GET ได้ด้วย (ใช้กับ JSONP ที่ Safari ไม่บล็อก)
+  if (p.action === 'saveConfig') {
+    var cfg = null;
+    try { cfg = JSON.parse(String(p.config || '')); } catch (err) { cfg = null; }
+    return send(saveConfigText_({ key: p.key, config: cfg }));
+  }
+  if (p.action !== 'stats') return send(JSON.stringify({ ok: false, error: 'unknown_action' }));
+  if (!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) return send(JSON.stringify({ ok: false, error: 'admin_key_not_set' }));
+  if (!checkKey_(p.key)) return send(JSON.stringify({ ok: false, error: 'bad_key' }));
   var days = Math.max(1, Math.min(730, Math.round(Number(p.days) || 30)));
   var cacheKey = 'stats_' + days;
   var hit = p.fresh ? null : cache.get(cacheKey);
-  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  if (hit) return send(hit);
   var values = sheet_().getDataRange().getValues();
   values.shift();
   var rows = values.map(function (r) {
@@ -163,6 +176,19 @@ function doGet(e) {
   });
   var text = JSON.stringify({ ok: true, stats: aggregate_(rows, Date.now(), days), config: readConfig_() });
   if (text.length < 95000) cache.put(cacheKey, text, 60);
+  return send(text);
+}
+
+/** JSONP: ห่อ JSON ด้วยชื่อฟังก์ชันที่หน้า admin ส่งมา (ชื่อต้องเป็นตัวอักษร/ตัวเลขเท่านั้น) คืน null ถ้าไม่ต้องห่อ */
+function jsonpText_(text, callback) {
+  if (callback === undefined || callback === null || callback === '') return null;
+  if (!/^[A-Za-z_$][\w$]{0,63}$/.test(String(callback))) return '/* bad callback */';
+  return String(callback) + '(' + text + ');';
+}
+
+function out_(text, callback) {
+  var js = jsonpText_(text, callback);
+  if (js !== null) return ContentService.createTextOutput(js).setMimeType(ContentService.MimeType.JAVASCRIPT);
   return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
 }
 
