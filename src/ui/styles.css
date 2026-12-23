@@ -1015,6 +1015,8 @@ body.touch .icon-btn .key { display: none; }
 .cert-date .cert-line { margin-bottom: 8px; }
 .cert-approvers { display: flex; gap: 24px; }
 .cert-approver { width: 340px; font-size: 13.5px; }
+.cert-approver .cert-field b { white-space: pre-line; }
+:lang(en) .cert-approvers.n1 .cert-approver { width: 390px; }
 .cert-approvers.n2 .cert-approver { width: 250px; }
 .cert-approvers.n3 .cert-approver { width: 200px; }
 .cert-sig { height: 60px; display: flex; align-items: flex-end; justify-content: center; }

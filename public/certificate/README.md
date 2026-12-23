@@ -67,7 +67,7 @@
 "title_ja": "修了証",
 ```
 
-ผู้อนุมัติใช้แบบเดียวกัน: `name_en`, `name_ja`, `position_en`, `position_ja` ชื่อผู้อนุมัติเกมจะไม่แปลให้ จนกว่าจะใส่ `name_en` / `name_ja` จะแสดงเป็นชื่อไทย ดูผลได้ด้วย `?certificate&lang=en` และ `?certificate&lang=ja`
+ผู้อนุมัติใช้แบบเดียวกัน: `name_en`, `name_ja`, `position_en`, `position_ja` ชื่อผู้อนุมัติเกมจะไม่แปลให้ จนกว่าจะใส่ `name_en` / `name_ja` จะแสดงเป็นชื่อไทย ถ้าอยากขึ้นบรรทัดใหม่ในตำแหน่ง ให้พิมพ์ `\n` ตรงจุดนั้น ดูผลได้ด้วย `?certificate&lang=en` และ `?certificate&lang=ja`
 
 ## 3. เปลี่ยนหน้าตา (พื้นหลังและสี)
 
