@@ -53,13 +53,64 @@ async function loadEndpointDefault() {
 const TIMEOUT_MS = 45_000;
 const ENDPOINT_RE = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/;
 
-/** เรียก Apps Script แบบมีเวลาจำกัด และแปลข้อผิดพลาดเป็นภาษาไทยพร้อมวิธีแก้ */
-async function callApi<T>(url: string, init: RequestInit = {}): Promise<T> {
+class OldScriptError extends Error {}
+
+/**
+ * เรียกแบบ JSONP (แท็ก <script>) ใช้เป็นวิธีหลักเพราะ Safari บางเครื่องค้างเมื่อใช้ fetch ข้ามโดเมนไป script.google.com
+ * (คำขอไม่ถึง Apps Script เลย) แต่การโหลดสคริปต์แบบปกติไม่ติดปัญหานี้
+ * Code.gs เวอร์ชันเก่าไม่รองรับ callback หรือโหลดไม่ได้ จะโยน OldScriptError เพื่อกลับไปใช้ fetch
+ */
+function jsonp<T>(url: string, timeoutMs = TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const name = `__mwaCb${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const w = window as unknown as Record<string, unknown>;
+    const el = document.createElement('script');
+    let done = false;
+    const finish = (fn: () => void) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      delete w[name];
+      el.remove();
+      fn();
+    };
+    const timer = setTimeout(() => finish(() => reject(new Error(`Apps Script ไม่ตอบภายใน ${timeoutMs / 1000} วินาที ลองกดเข้าสู่ระบบอีกครั้ง หรือเปิดด้วย Chrome`))), timeoutMs);
+    w[name] = (data: T) => finish(() => resolve(data));
+    el.async = true;
+    el.referrerPolicy = 'no-referrer';
+    el.src = `${url}${url.includes('?') ? '&' : '?'}callback=${name}`;
+    // โหลดเสร็จแต่ไม่เรียก callback = โค้ดใน Apps Script ยังเป็นเวอร์ชันเก่า
+    el.onload = () => setTimeout(() => finish(() => reject(new OldScriptError('old'))), 50);
+    // โหลดไม่ได้ (โค้ดเก่าตอบเป็น JSON ซึ่งเบราว์เซอร์ไม่ยอมรันเป็นสคริปต์ หรือเชื่อมต่อไม่ได้) ให้ลอง fetch ต่อ ซึ่งบอกสาเหตุได้ละเอียดกว่า
+    el.onerror = () => finish(() => reject(new OldScriptError('load_error')));
+    document.head.appendChild(el);
+  });
+}
+
+let scriptIsOld = false;
+/** เรียก Apps Script: JSONP ก่อน ถ้าโค้ดใน Apps Script ยังเก่าจึงใช้ fetch */
+async function api<T>(url: string): Promise<T> {
+  checkEndpoint();
+  if (!scriptIsOld) {
+    try { return await jsonp<T>(url); } catch (err) {
+      if (!(err instanceof OldScriptError)) throw err;
+      scriptIsOld = true;
+    }
+  }
+  return callApi<T>(url);
+}
+
+function checkEndpoint() {
   if (!ENDPOINT_RE.test(endpoint)) {
     throw new Error(/\/dev$/.test(endpoint)
       ? 'URL นี้เป็นแบบทดสอบ (/dev) ใช้ได้เฉพาะเจ้าของ ให้ใช้ URL ที่ลงท้ายด้วย /exec จาก "การทำให้ใช้งานได้ > จัดการการทำให้ใช้งานได้"'
       : 'URL ไม่ถูกรูปแบบ ต้องเป็น https://script.google.com/macros/s/.../exec');
   }
+}
+
+/** เรียก Apps Script ด้วย fetch แบบมีเวลาจำกัด และแปลข้อผิดพลาดเป็นภาษาไทยพร้อมวิธีแก้ */
+async function callApi<T>(url: string, init: RequestInit = {}): Promise<T> {
+  checkEndpoint();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   let r: Response;
@@ -85,7 +136,7 @@ async function fetchStats(fresh = false): Promise<void> {
     return;
   }
   const u = `${endpoint}?action=stats&days=${days}&key=${encodeURIComponent(key)}${fresh ? '&fresh=1' : ''}`;
-  const j = await callApi<{ ok: boolean; error?: string; stats?: Stats; config?: unknown }>(u);
+  const j = await api<{ ok: boolean; error?: string; stats?: Stats; config?: unknown }>(u);
   if (!j.ok) throw new Error(j.error === 'bad_key' ? 'รหัสผู้ดูแลไม่ถูกต้อง (ตัวพิมพ์เล็ก/ใหญ่และช่องว่างมีผล)' : j.error === 'admin_key_not_set' ? 'ยังไม่ได้ตั้ง ADMIN_KEY ใน Apps Script (การตั้งค่าโปรเจกต์ > คุณสมบัติของสคริปต์)' : j.error === 'unknown_action' ? 'โค้ดใน Apps Script ไม่ใช่เวอร์ชันล่าสุด ให้วาง Code.gs ใหม่แล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่' : `เรียกข้อมูลไม่สำเร็จ (${j.error ?? 'ไม่ทราบสาเหตุ'})`);
   if (!j.stats) throw new Error('Apps Script ไม่ได้ส่งสถิติกลับมา ให้วาง Code.gs เวอร์ชันล่าสุดแล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่');
   stats = j.stats!;
@@ -94,7 +145,10 @@ async function fetchStats(fresh = false): Promise<void> {
 
 async function saveConfig(cfg: LiveConfig): Promise<LiveConfig> {
   if (demo) return { ...cfg, updatedAt: Date.now() };
-  const j = await callApi<{ ok: boolean; error?: string; config?: unknown }>(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'config', key, config: cfg }) });
+  checkEndpoint();
+  const j = scriptIsOld
+    ? await callApi<{ ok: boolean; error?: string; config?: unknown }>(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'config', key, config: cfg }) })
+    : await jsonp<{ ok: boolean; error?: string; config?: unknown }>(`${endpoint}?action=saveConfig&key=${encodeURIComponent(key)}&config=${encodeURIComponent(JSON.stringify(cfg))}`);
   if (!j.ok) throw new Error(j.error === 'bad_key' ? 'รหัสผู้ดูแลไม่ถูกต้อง' : `บันทึกไม่สำเร็จ (${j.error})`);
   return normalizeLiveConfig(j.config);
 }
@@ -165,6 +219,7 @@ function renderDashboard() {
         ${demo ? '<a class="btn ghost" href="./admin.html">ออกจากตัวอย่าง</a>' : '<button class="btn ghost" id="logout">ออกจากระบบ</button>'}
       </div>
     </header>
+    ${scriptIsOld && !demo ? '<p class="range warn-line">⚠️ โค้ดใน Apps Script เป็นเวอร์ชันเก่า Safari อาจเข้าหน้านี้ไม่ได้ ให้วาง Code.gs เวอร์ชันล่าสุดแล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่ (ดูคู่มือ ANALYTICS_SETUP.md)</p>' : ''}
     <p class="range">ข้อมูลวันที่ ${esc(thaiDate(s.from))} ถึง ${esc(thaiDate(s.to))} • อัปเดต ${new Date(s.generatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })} น. (เวลาไทย)</p>
 
     <section id="overview">
