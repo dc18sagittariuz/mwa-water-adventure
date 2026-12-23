@@ -1,6 +1,7 @@
 import { openModal } from './Modal';
 import { el, button, escapeHtml } from './dom';
 import { loadCertificateConfig, buildCertificate, printCertificate, cleanupCertificatePrint } from './Certificate';
+import { saveCertificatePdf, isStandaloneApp } from './CertificateExport';
 import { QUESTS, CURRENT_PHASE } from '../config/quests';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { QuestManager } from '../quests/QuestManager';
@@ -142,21 +143,34 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
   // ใบประกาศ: หน้าตา ข้อความ ผู้อนุมัติ และลายเซ็น ตั้งค่าได้ที่ public/certificate/certificate.json
   const slot = el('div', 'cert-slot');
   m.body.appendChild(slot);
-  let page: HTMLElement | null = null;
+  let cert: ReturnType<typeof buildCertificate> | null = null;
+  const note = el('p', 'cert-save-note no-print');
+  note.setAttribute('role', 'status');
   void loadCertificateConfig().then((cfg) => {
-    const c = buildCertificate(cfg);
-    page = c.page;
-    slot.appendChild(c.root);
+    cert = buildCertificate(cfg);
+    slot.append(cert.root, note);
   });
+  const track = () => {
+    const o = org?.value.trim() ?? '';
+    try { if (o) localStorage.setItem(ORG_KEY, o); } catch { /* ข้าม */ }
+    analytics.track('cert', '', undefined, o);
+    analytics.flush();
+  };
+  // บันทึก PDF: สร้างไฟล์ในเครื่อง ใช้ได้ทุกที่รวมถึงไอคอนบนหน้าโฮมของ iPhone (ที่หน้าต่างพิมพ์ใช้ไม่ได้)
+  const pdfBtn = button('📄 บันทึก PDF', 'white no-print', () => {
+    if (!cert) return;
+    track();
+    note.textContent = '';
+    saveCertificatePdf(cert.page, cert.bgImage).then((msg) => { note.textContent = msg; }, (e) => {
+      console.error(e);
+      note.textContent = '⚠️ สร้างไฟล์ PDF ไม่สำเร็จ ลองใหม่อีกครั้ง หรือจับภาพหน้าจอเก็บไว้แทน';
+    });
+  });
+  m.foot.append(pdfBtn);
+  if (!isStandaloneApp()) {
+    m.foot.append(button('🖨️ พิมพ์', 'white no-print', () => { if (!cert) return; track(); printCertificate(cert.page); }));
+  }
   m.foot.append(
-    button('🖨️ พิมพ์ / บันทึก PDF', 'white no-print', () => {
-      if (!page) return;
-      const o = org?.value.trim() ?? '';
-      try { if (o) localStorage.setItem(ORG_KEY, o); } catch { /* ข้าม */ }
-      analytics.track('cert', '', undefined, o);
-      analytics.flush();
-      printCertificate(page);
-    }),
     button('▶ สำรวจต่อ', 'green no-print', () => m.close()),
   );
 }

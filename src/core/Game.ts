@@ -759,7 +759,7 @@ export class Game {
     if (b === 'cycle') { this.inter.cycle(); return; }
     if (this.dialogue.open) return;
     if (anyModalOpen() && b !== 'hint') return;
-    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; }, () => this.openFinale());
+    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; }, () => this.openFinale(), () => openCompletionScreen(4, this.quests, this.prog, this.state.data.playTime, () => undefined));
     if (b === 'map') this.openAtlas();
     if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id), () => this.openShop());
     if (b === 'shop') this.openShop();

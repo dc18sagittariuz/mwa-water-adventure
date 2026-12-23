@@ -1,4 +1,8 @@
 import { el, escapeHtml } from './dom';
+import { preloadCertificateFonts } from './CertificateExport';
+
+const NAME_KEY = 'mwa.certificate.name';
+const readSavedName = () => { try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } };
 
 /**
  * ใบประกาศเกียรติคุณ Water Guardian
@@ -145,7 +149,13 @@ export function buildCertificate(cfg: CertificateConfig, opts: { name?: string; 
   page.style.setProperty('--c-text', C.text);
   page.style.setProperty('--c-border', C.border);
   page.style.setProperty('--c-inner', C.innerBorder);
-  if (cfg.background.style === 'image' && cfg.background.image) page.style.backgroundImage = `url("${certAsset(cfg.background.image)}")`;
+  let bgImage: HTMLImageElement | null = null;
+  if (cfg.background.style === 'image' && cfg.background.image) {
+    page.style.backgroundImage = `url("${certAsset(cfg.background.image)}")`;
+    bgImage = new Image(); // ใช้ตอนสร้างไฟล์ PDF
+    bgImage.src = certAsset(cfg.background.image);
+  }
+  void preloadCertificateFonts();
 
   const approvers = cfg.approvers.map((a) => `
     <div class="cert-approver">
@@ -180,8 +190,12 @@ export function buildCertificate(cfg: CertificateConfig, opts: { name?: string; 
   const name = el('input', 'cert-name-input') as HTMLInputElement;
   name.placeholder = cfg.namePlaceholder;
   name.maxLength = 40;
-  name.value = opts.name ?? '';
+  // จำชื่อไว้ในเครื่องนี้เท่านั้น (ไม่ส่งไปที่ใด) เพื่อให้เปิดใบประกาศอีกครั้งแล้วไม่ต้องพิมพ์ใหม่
+  name.value = opts.name ?? readSavedName();
   name.setAttribute('aria-label', 'ชื่อบนใบประกาศ');
+  if (opts.name === undefined) name.addEventListener('input', () => { try { localStorage.setItem(NAME_KEY, name.value.trim()); } catch { /* ข้าม */ } });
+  // เกมฟังแป้นพิมพ์ทั้งหน้า: กันไม่ให้ตัวอักษรที่พิมพ์ชื่อไปสั่งเกม
+  name.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   page.querySelector('.cert-name')!.appendChild(name);
 
   root.appendChild(page);
@@ -195,7 +209,7 @@ export function buildCertificate(cfg: CertificateConfig, opts: { name?: string; 
   };
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(root);
   requestAnimationFrame(fit);
-  return { root, page, nameInput: name };
+  return { root, page, nameInput: name, bgImage };
 }
 
 /**
