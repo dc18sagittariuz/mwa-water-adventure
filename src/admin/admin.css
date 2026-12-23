@@ -41,6 +41,8 @@ code { font-size: .9em; background: var(--surface-2); padding: 1px 5px; border-r
 .login-card label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
 .login-card input[type=url], .login-card input[type=password] { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); }
 .login-card .check { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; }
+.login-card .small { font-size: 13px; margin: -4px 0 0; }
+.login-card .wait { margin: -6px 0 0; font-size: 13.5px; }
 .login-card .err { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-weight: 600; }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 18px; flex-wrap: wrap; }
 .brand span { color: var(--ink-2); font-size: 14px; }
