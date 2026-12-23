@@ -137,7 +137,7 @@ export class Game {
     this.settings.language = getLanguage();
     const loading = new LoadingScreen();
     loading.progress(0.05, 'กำลังโหลดฟอนต์ภาษาไทย...');
-    try { await Promise.race([document.fonts.load('700 32px Kanit'), new Promise((r) => setTimeout(r, 2500))]); } catch { /* ใช้ฟอนต์สำรอง */ }
+    try { await Promise.race([Promise.all(['500 32px Kanit', '700 32px Kanit'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* ใช้ฟอนต์สำรอง */ }
     await nextFrame();
 
     const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -1139,7 +1139,7 @@ export class Game {
       prompt,
       promptAlt: prompt ? Math.max(0, this.inter.candidates.length - 1) : 0,
       wq: this.wq.stageAt(this.player.pos.x, this.player.pos.z),
-      zoneName: this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh.split(':')[0],
+      zoneName: this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh.split(/[:：]/)[0],
       map: this.mapData(),
       nav: this.waypoint.target ? { label: this.waypoint.target.label, dist: this.waypoint.distanceFrom(this.player.pos), arrived: this.waypoint.arrived } : null,
     };
