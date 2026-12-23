@@ -50,6 +50,34 @@ async function loadEndpointDefault() {
   } catch { return ''; }
 }
 
+const TIMEOUT_MS = 45_000;
+const ENDPOINT_RE = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/;
+
+/** เรียก Apps Script แบบมีเวลาจำกัด และแปลข้อผิดพลาดเป็นภาษาไทยพร้อมวิธีแก้ */
+async function callApi<T>(url: string, init: RequestInit = {}): Promise<T> {
+  if (!ENDPOINT_RE.test(endpoint)) {
+    throw new Error(/\/dev$/.test(endpoint)
+      ? 'URL นี้เป็นแบบทดสอบ (/dev) ใช้ได้เฉพาะเจ้าของ ให้ใช้ URL ที่ลงท้ายด้วย /exec จาก "การทำให้ใช้งานได้ > จัดการการทำให้ใช้งานได้"'
+      : 'URL ไม่ถูกรูปแบบ ต้องเป็น https://script.google.com/macros/s/.../exec');
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  let r: Response;
+  try {
+    r = await fetch(url, { credentials: 'omit', ...init, signal: ctl.signal });
+  } catch (err) {
+    clearTimeout(timer);
+    if ((err as Error)?.name === 'AbortError') throw new Error(`Apps Script ไม่ตอบภายใน ${TIMEOUT_MS / 1000} วินาที ลองกดเข้าสู่ระบบอีกครั้ง ถ้ายังไม่ได้ให้เปิด Apps Script > การดำเนินการ (Executions) ดูว่ามีข้อผิดพลาดหรือไม่`);
+    throw new Error('เชื่อมต่อ Apps Script ไม่ได้ หรือสคริปต์ทำงานผิดพลาด ตรวจ 3 อย่าง: (1) "ผู้ที่มีสิทธิ์เข้าถึง" ของเว็บแอปเป็น "ทุกคน" (2) สคริปต์สร้างจากใน Google Sheet (ส่วนขยาย > Apps Script) ไม่ใช่โปรเจกต์แยก (3) กดเรียกใช้ setup และอนุญาตสิทธิ์แล้ว ดูข้อผิดพลาดได้ที่ Apps Script > การดำเนินการ');
+  }
+  const text = await r.text().finally(() => clearTimeout(timer));
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error('Apps Script ตอบกลับไม่ใช่ข้อมูล อาจยังไม่ได้กดเรียกใช้ setup เพื่ออนุญาตสิทธิ์ หรือโค้ดในสคริปต์มีข้อผิดพลาด (ดูที่ Apps Script > การดำเนินการ)');
+  }
+}
+
 async function fetchStats(fresh = false): Promise<void> {
   if (demo) {
     const { demoStats } = await import('./demo');
@@ -57,17 +85,16 @@ async function fetchStats(fresh = false): Promise<void> {
     return;
   }
   const u = `${endpoint}?action=stats&days=${days}&key=${encodeURIComponent(key)}${fresh ? '&fresh=1' : ''}`;
-  const r = await fetch(u, { credentials: 'omit' });
-  const j = await r.json() as { ok: boolean; error?: string; stats?: Stats; config?: unknown };
-  if (!j.ok) throw new Error(j.error === 'bad_key' ? 'รหัสผู้ดูแลไม่ถูกต้อง' : j.error === 'admin_key_not_set' ? 'ยังไม่ได้ตั้ง ADMIN_KEY ใน Apps Script' : `เรียกข้อมูลไม่สำเร็จ (${j.error ?? r.status})`);
+  const j = await callApi<{ ok: boolean; error?: string; stats?: Stats; config?: unknown }>(u);
+  if (!j.ok) throw new Error(j.error === 'bad_key' ? 'รหัสผู้ดูแลไม่ถูกต้อง (ตัวพิมพ์เล็ก/ใหญ่และช่องว่างมีผล)' : j.error === 'admin_key_not_set' ? 'ยังไม่ได้ตั้ง ADMIN_KEY ใน Apps Script (การตั้งค่าโปรเจกต์ > คุณสมบัติของสคริปต์)' : j.error === 'unknown_action' ? 'โค้ดใน Apps Script ไม่ใช่เวอร์ชันล่าสุด ให้วาง Code.gs ใหม่แล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่' : `เรียกข้อมูลไม่สำเร็จ (${j.error ?? 'ไม่ทราบสาเหตุ'})`);
+  if (!j.stats) throw new Error('Apps Script ไม่ได้ส่งสถิติกลับมา ให้วาง Code.gs เวอร์ชันล่าสุดแล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่');
   stats = j.stats!;
   live = normalizeLiveConfig(j.config);
 }
 
 async function saveConfig(cfg: LiveConfig): Promise<LiveConfig> {
   if (demo) return { ...cfg, updatedAt: Date.now() };
-  const r = await fetch(endpoint, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'config', key, config: cfg }) });
-  const j = await r.json() as { ok: boolean; error?: string; config?: unknown };
+  const j = await callApi<{ ok: boolean; error?: string; config?: unknown }>(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'config', key, config: cfg }) });
   if (!j.ok) throw new Error(j.error === 'bad_key' ? 'รหัสผู้ดูแลไม่ถูกต้อง' : `บันทึกไม่สำเร็จ (${j.error})`);
   return normalizeLiveConfig(j.config);
 }
@@ -85,10 +112,17 @@ async function showLogin(error = '') {
         <label>รหัสผู้ดูแล (ADMIN_KEY)<input name="key" type="password" required autocomplete="current-password"></label>
         <label class="check"><input name="remember" type="checkbox"> จำไว้ในเครื่องนี้</label>
         <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+        <p class="wait muted hidden" role="status">กำลังเชื่อมต่อ Apps Script ครั้งแรกอาจใช้เวลา 5–20 วินาที</p>
+        <p class="muted small">ตรวจการเชื่อมต่อ: <a href="#" id="health">เปิด URL ทดสอบ</a> ถ้าขึ้น <code>{"ok":true}</code> แปลว่าเว็บแอปใช้งานได้</p>
         <p class="muted">ยังไม่ได้ติดตั้ง? ดูคู่มือ <code>docs/analytics/ANALYTICS_SETUP.md</code> • <a href="?demo">ดูตัวอย่างด้วยข้อมูลจำลอง</a></p>
       </form>
     </main>`;
   const f = app.querySelector('form')!;
+  app.querySelector('#health')!.addEventListener('click', (e) => {
+    e.preventDefault();
+    const u = String(new FormData(f).get('endpoint') ?? '').trim();
+    if (u) window.open(`${u}?action=health`, '_blank', 'noopener');
+  });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(f);
@@ -97,6 +131,8 @@ async function showLogin(error = '') {
     const remember = fd.get('remember') === 'on';
     const btn = f.querySelector('button')!;
     btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ...';
+    const wait = f.querySelector('.wait')!;
+    const slow = setTimeout(() => wait.classList.remove('hidden'), 4000);
     try {
       await fetchStats(true);
       store.set(LS_ENDPOINT, endpoint, true);
@@ -104,6 +140,8 @@ async function showLogin(error = '') {
       renderDashboard();
     } catch (err) {
       void showLogin(err instanceof Error ? err.message : String(err));
+    } finally {
+      clearTimeout(slow);
     }
   });
 }
