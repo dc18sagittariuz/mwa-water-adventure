@@ -198,9 +198,15 @@ export function buildCertificate(cfg: CertificateConfig, opts: { name?: string; 
   return { root, page, nameInput: name };
 }
 
-/** พิมพ์เฉพาะใบประกาศ (A4 แนวนอน) ผู้ใช้เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ได้ */
+/**
+ * พิมพ์เฉพาะใบประกาศ (A4 แนวนอน) ผู้ใช้เลือก "บันทึกเป็น PDF" ในหน้าต่างพิมพ์ได้
+ *
+ * ต้องเรียก window.print() ทันทีในจังหวะที่ผู้ใช้กดปุ่ม (ห้ามรอ Promise/โหลดรูปก่อน)
+ * เพราะ Safari (Mac/iPhone/iPad) จะไม่ยอมเปิดหน้าต่างพิมพ์ หรือถามซ้ำ/ช้ามาก
+ * ถ้า print ถูกเรียกหลังจังหวะกดปุ่มไปแล้ว รูปโลโก้/ลายเซ็นแสดงบนจออยู่แล้วจึงอยู่ในแคช
+ */
 export function printCertificate(page: HTMLElement) {
-  document.getElementById('cert-print')?.remove();
+  cleanupCertificatePrint();
   const holder = el('div');
   holder.id = 'cert-print';
   const copy = page.cloneNode(true) as HTMLElement;
@@ -212,9 +218,13 @@ export function printCertificate(page: HTMLElement) {
   holder.appendChild(copy);
   document.body.appendChild(holder);
   document.body.classList.add('printing-cert');
-  const done = () => { document.body.classList.remove('printing-cert'); holder.remove(); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
-  // รอรูป (โลโก้/ลายเซ็น/พื้นหลัง) โหลดก่อนสั่งพิมพ์
-  const imgs = [...copy.querySelectorAll('img')].map((i) => (i.complete ? Promise.resolve() : new Promise((r) => { i.onload = i.onerror = r; })));
-  Promise.all(imgs).then(() => window.print());
+  window.print();
+  // ไม่ล้างตอน afterprint: Safari บางรุ่นส่ง afterprint ทันทีก่อนหน้าต่างพิมพ์วาดเสร็จ ทำให้พิมพ์ออกมาว่าง
+  // สำเนานี้ซ่อนอยู่บนจอ (มีผลเฉพาะตอนพิมพ์) และถูกล้างเมื่อปิดหน้าใบประกาศหรือกดพิมพ์ครั้งถัดไป
+}
+
+/** ล้างสำเนาสำหรับพิมพ์ (เรียกเมื่อปิดหน้าใบประกาศ) */
+export function cleanupCertificatePrint() {
+  document.body.classList.remove('printing-cert');
+  document.getElementById('cert-print')?.remove();
 }

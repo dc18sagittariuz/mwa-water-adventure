@@ -1,6 +1,6 @@
 import { openModal } from './Modal';
 import { el, button, escapeHtml } from './dom';
-import { loadCertificateConfig, buildCertificate, printCertificate } from './Certificate';
+import { loadCertificateConfig, buildCertificate, printCertificate, cleanupCertificatePrint } from './Certificate';
 import { QUESTS, CURRENT_PHASE } from '../config/quests';
 import { ACHIEVEMENTS } from '../config/achievements';
 import type { QuestManager } from '../quests/QuestManager';
@@ -95,7 +95,7 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
   const final = phase === 4 && qm.allMainDone();
   const title = phase === 4 && !final ? '🎉 จบภารกิจสุดท้ายแล้ว! แต่ยังมีภารกิจหลักที่ยังไม่สำเร็จ' : T.title;
   let flushFeedback: () => void = () => {};
-  const m = openModal(title, { wide: true, onClose: () => { flushFeedback(); onContinue(); } });
+  const m = openModal(title, { wide: true, onClose: () => { flushFeedback(); cleanupCertificatePrint(); onContinue(); } });
   const done = QUESTS.filter((q) => qm.rt(q.id).state === 'completed');
   const mainTotal = QUESTS.filter((q) => q.kind === 'main' && q.phase <= Math.min(phase, CURRENT_PHASE)).length;
   const mainDone = done.filter((q) => q.kind === 'main').length;
