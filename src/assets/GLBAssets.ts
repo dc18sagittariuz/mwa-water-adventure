@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { liteAssets } from '../world/detail';
+import { limitLoads, shrinkTextures } from './liteTextures';
 
 /**
  * โหลดและเตรียมโมเดล GLB (MWA 3D Asset Pack v1)
@@ -43,7 +45,13 @@ export function loadGLB(path: string): Promise<GLTF> {
   const url = assetUrl(path);
   let p = cache.get(url);
   if (!p) {
-    p = loader.loadAsync(url).then((g) => { prepareScene(g.scene, g.animations); return g; });
+    const load = async () => {
+      const g = await loader.loadAsync(url);
+      if (liteAssets()) await shrinkTextures(g.scene, path.includes('/characters/') ? 512 : 1024);
+      prepareScene(g.scene, g.animations);
+      return g;
+    };
+    p = liteAssets() ? limitLoads(load) : load();
     cache.set(url, p);
     const q = p;
     inflight.add(q);
