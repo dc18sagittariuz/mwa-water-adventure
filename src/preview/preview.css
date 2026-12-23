@@ -1,4 +1,4 @@
-html, body { margin: 0; height: 100%; font-family: 'Kanit', system-ui, sans-serif; color: #0d2b45; background: #dcecf8; overflow: hidden; }
+html, body { margin: 0; height: 100%; font-family: 'Kanit', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', system-ui, sans-serif; color: #0d2b45; background: #dcecf8; overflow: hidden; }
 #view { position: fixed; inset: 0 340px 0 0; width: calc(100% - 340px); height: 100%; display: block; }
 #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 340px; box-sizing: border-box; padding: 16px; overflow-y: auto; background: #ffffffee; box-shadow: -4px 0 18px #0d47a122; }
 #panel h1 { font-size: 20px; margin: 4px 0 0; color: #0d47a1; }

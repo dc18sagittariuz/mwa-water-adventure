@@ -7,6 +7,7 @@ import { ACHIEVEMENTS } from '../config/achievements';
 import type { QuestManager } from '../quests/QuestManager';
 import type { Progression } from '../core/Progression';
 import { analytics } from '../analytics/Analytics';
+import { dateLocale, mainTitle, tr } from '../localization/runtime';
 
 const ORG_KEY = 'mwa_cert_org';
 const FACES = ['😞', '🙁', '😐', '🙂', '😍'];
@@ -15,7 +16,7 @@ const FACE_LABEL = ['ไม่ชอบเลย', 'ไม่ค่อยชอ�
 /** ให้คะแนนความพึงพอใจ + ความคิดเห็นสั้น ๆ (ส่งไปหลังบ้านแบบไม่ระบุตัวตน) คืนฟังก์ชันส่งค้างไว้ตอนปิดหน้า */
 function feedbackPanel(): { root: HTMLElement; flush: () => void } {
   const root = el('div', 'feedback-panel no-print');
-  root.appendChild(el('h4', '', `💬 ${escapeHtml(analytics.config.feedback.question)}`));
+  root.appendChild(el('h4', '', `💬 ${escapeHtml(tr(analytics.config.feedback.question))}`));
   const faces = el('div', 'fb-faces');
   faces.setAttribute('role', 'radiogroup');
   faces.setAttribute('aria-label', 'ให้คะแนน 1 ถึง 5');
@@ -110,9 +111,9 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
     <div class="complete-stats">
       <div><b>${mainDone}/${mainTotal}</b>ภารกิจหลัก</div>
       <div><b>${done.length - mainDone}</b>ภารกิจย่อย</div>
-      <div><b>${prog.score().toLocaleString('th-TH')}</b>คะแนน</div>
+      <div><b>${prog.score().toLocaleString(dateLocale())}</b>คะแนน</div>
       <div><b>${formatTime(playTime)}</b>เวลาเล่น</div>
-      <div><b>Lv.${prog.level.level}</b>${prog.level.title}</div>
+      <div><b>Lv.${prog.level.level}</b>${mainTitle(prog.level)}</div>
       <div><b>💧 ${prog.coinsEarned}</b>Water Drop Coins ที่สะสมได้</div>
     </div>
     <h4>🏅 เหรียญรางวัล (${badges.length}/${ACHIEVEMENTS.length})</h4>
@@ -131,7 +132,7 @@ export function openCompletionScreen(phase: number, qm: QuestManager, prog: Prog
   if (analytics.enabled) {
     if (analytics.config.feedback.enabled) { const fb = feedbackPanel(); flushFeedback = fb.flush; m.body.appendChild(fb.root); }
     if (analytics.config.orgField.enabled) {
-      const wrap = el('label', 'cert-org no-print', `<span>🏫 ${escapeHtml(analytics.config.orgField.label)} <small>(ไม่บังคับ ใช้นับจำนวนใบประกาศ)</small></span>`);
+      const wrap = el('label', 'cert-org no-print', `<span>🏫 ${escapeHtml(tr(analytics.config.orgField.label))} <small>(ไม่บังคับ ใช้นับจำนวนใบประกาศ)</small></span>`);
       org = el('input') as HTMLInputElement;
       org.maxLength = 80;
       org.placeholder = 'เช่น โรงเรียนวัดสุทธิวราราม';

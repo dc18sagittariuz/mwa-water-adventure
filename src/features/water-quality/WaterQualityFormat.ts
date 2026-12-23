@@ -2,6 +2,7 @@ import { TIME_ZONE } from './WaterQualityConfig';
 import { assess, findCriteria, type ParameterCriteria } from './WaterQualityCriteria';
 import { paramDef } from './WaterQualityParameters';
 import type { Assessment, DataMode, ParameterId, WaterQualityResult, WaterQualitySample, WaterQualityStation } from './WaterQualityTypes';
+import { dateLocale } from '../../localization/runtime';
 
 /** แสดงวันที่/เวลาในเขตเวลา Asia/Bangkok (ข้อมูลเก็บเป็น ISO 8601) */
 export function fmtDate(iso: string | null | undefined, withTime = false): string {
@@ -9,7 +10,7 @@ export function fmtDate(iso: string | null | undefined, withTime = false): strin
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
-  return new Intl.DateTimeFormat('th-TH', {
+  return new Intl.DateTimeFormat(dateLocale(), {
     timeZone: dateOnly ? 'UTC' : TIME_ZONE, year: 'numeric', month: 'short', day: 'numeric',
     ...(withTime && !dateOnly ? { hour: '2-digit', minute: '2-digit' } : {}),
   }).format(d);

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { anisoLevel } from './detail';
 import type { StaticBuilder } from './StaticBuilder';
 
-export const THAI_FONT = '"Kanit", "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", sans-serif';
+/** ฟอนต์ญี่ปุ่นใช้ของเครื่องผู้เล่น (ไม่ดาวน์โหลด เพราะไฟล์ใหญ่และกินหน่วยความจำบนมือถือ) */
+export const JP_FONTS = '"Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP"';
+export const THAI_FONT = `"Kanit", "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", ${JP_FONTS}, sans-serif`;
 
 /* ---------------------------- ป้ายภาษาไทย ---------------------------- */
 function signTexture(title: string, sub: string | undefined, bg: string, fg: string) {

@@ -1,6 +1,7 @@
 import { WQ_CONFIG, type WaterQualityRuntimeConfig } from './WaterQualityConfig';
 import { WaterQualityCache } from './WaterQualityCache';
 import { validateDataset } from './WaterQualityValidator';
+import { trData } from '../../localization/runtime';
 import { SimulationProvider } from './providers/SimulationProvider';
 import { StaticJsonProvider } from './providers/StaticJsonProvider';
 import { ApiProvider } from './providers/ApiProvider';
@@ -67,19 +68,19 @@ export class WaterQualityService {
     const key = this.cacheKey();
     const cached = this.cache.get(key);
     if (cached && !force && this.cache.isFresh(cached, this.cfg.WATER_QUALITY_REFRESH_INTERVAL)) {
-      return this.set({ mode: 'real', status: 'ok', dataset: cached.dataset, fetchedAt: cached.fetchedAt, warnings: [] });
+      return this.set({ mode: 'real', status: 'ok', dataset: trData(cached.dataset), fetchedAt: cached.fetchedAt, warnings: [] });
     }
     this.set({ ...this.states.real, status: 'loading' });
     try {
       const rep = validateDataset(await this.real.load(), 'real');
       if (!rep.ok || !rep.dataset) throw new Error(`ข้อมูลไม่ผ่านการตรวจสอบ: ${rep.errors.join('; ')}`);
       const e = this.cache.set(key, rep.dataset);
-      return this.set({ mode: 'real', status: 'ok', dataset: rep.dataset, fetchedAt: e.fetchedAt, warnings: rep.warnings });
+      return this.set({ mode: 'real', status: 'ok', dataset: trData(rep.dataset), fetchedAt: e.fetchedAt, warnings: rep.warnings });
     } catch (err) {
       const why = (err as Error)?.message ?? String(err);
       console.warn('[water-quality] โหลดข้อมูลจริงไม่สำเร็จ', why);
       // ใช้ชุดข้อมูลล่าสุดที่ถูกต้อง (ถ้ามี) และแจ้งว่าเป็นข้อมูลเก่า — ไม่ใช้ข้อมูลจำลองแทนเด็ดขาด
-      if (cached) return this.set({ mode: 'real', status: 'stale', dataset: cached.dataset, fetchedAt: cached.fetchedAt, warnings: [why], message: 'แสดงข้อมูลชุดล่าสุดที่ดึงได้ (อาจไม่เป็นปัจจุบัน) ลองกดรีเฟรชอีกครั้ง' });
+      if (cached) return this.set({ mode: 'real', status: 'stale', dataset: trData(cached.dataset), fetchedAt: cached.fetchedAt, warnings: [why], message: 'แสดงข้อมูลชุดล่าสุดที่ดึงได้ (อาจไม่เป็นปัจจุบัน) ลองกดรีเฟรชอีกครั้ง' });
       return this.set({ mode: 'real', status: 'unavailable', dataset: null, fetchedAt: null, warnings: [why], message: REAL_UNAVAILABLE_MSG });
     }
   }

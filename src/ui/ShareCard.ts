@@ -1,6 +1,7 @@
 import { assetUrl } from '../assets/GLBAssets';
 import { thaiDate } from './Certificate';
 import { formatTime } from './CompletionScreen';
+import { JP_FONTS } from '../world/Props';
 
 export type ShareFormat = 'post' | 'story';
 /** post = 4:5 (ฟีด Facebook/Instagram), story = 9:16 (สตอรี่/Reels/TikTok) */
@@ -21,7 +22,7 @@ export function loadImage(path: string): Promise<HTMLImageElement | null> {
   });
 }
 
-const FONT = '"Kanit", "Noto Sans Thai", system-ui, sans-serif';
+const FONT = `"Kanit", "Noto Sans Thai", ${JP_FONTS}, system-ui, sans-serif`;
 const NAVY = '#0d3a6e';
 
 /** ข้อความกึ่งกลาง ย่อขนาดอัตโนมัติถ้ายาวเกิน maxW และมีขอบขาวให้อ่านชัดบนภาพวาด */

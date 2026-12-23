@@ -8,6 +8,7 @@ import type { Progression } from '../core/Progression';
 import type { Inventory } from '../inventory/Inventory';
 import type { QuestRuntime } from '../save/SaveManager';
 import { bus } from '../core/EventBus';
+import { joinTitle, mainTitle } from '../localization/runtime';
 
 export type DialogueAction = 'accept' | 'turnin' | 'hint' | 'answer' | 'close';
 export interface DialoguePlan {
@@ -152,7 +153,7 @@ export class QuestManager {
     q.startItems?.forEach((it) => this.inv.add(it.id, it.count));
     this.syncFlagProgress(q);
     bus.emit('quest:accepted', { quest: id });
-    bus.emit('toast', { text: `รับภารกิจ: ${q.title} — ${q.titleTh}`, kind: 'info' });
+    bus.emit('toast', { text: `รับภารกิจ: ${joinTitle(q, ' — ')}`, kind: 'info' });
     this.checkReady(q);
   }
 
@@ -218,7 +219,7 @@ export class QuestManager {
     const next = this.nextAvailableMain();
     if (this.state.data.activeQuest === id || !this.state.data.activeQuest) this.state.data.activeQuest = this.firstActiveMain()?.id ?? null;
     bus.emit('quest:completed', { quest: id });
-    if (next) bus.emit('toast', { text: `ภารกิจใหม่พร้อมแล้ว: ${next.title} (ดูเครื่องหมาย ! )`, kind: 'info' });
+    if (next) bus.emit('toast', { text: `ภารกิจใหม่พร้อมแล้ว: ${mainTitle(next)} (ดูเครื่องหมาย ! )`, kind: 'info' });
   }
 
   /** คำถามเรื่องน้ำที่ NPC คนนี้ยังรอคำตอบ (เฉพาะตอนภารกิจ Water Q&A เปิดอยู่) */
@@ -284,13 +285,13 @@ export class QuestManager {
     const q = this.tracked();
     if (q) {
       const o = this.currentObjective(q);
-      if (o) return `${q.title}: ${o.hint}`;
+      if (o) return `${mainTitle(q)}: ${o.hint}`;
     }
     if (this.needsChiefIntro()) return 'ไปคุยกับหัวหน้าวารีที่มีเครื่องหมาย ! ใกล้จุดเริ่มต้นก่อนนะ';
     const n = this.nextAvailableMain();
     if (n) {
       const giver = NPCS.find((x) => x.id === n.giver);
-      return `ภารกิจถัดไป "${n.title}" ไปคุยกับ${giver?.name ?? ''} (${giver?.role ?? ''}) ได้เลย ดูตำแหน่งบนแผนที่ (M)`;
+      return `ภารกิจถัดไป "${mainTitle(n)}" ไปคุยกับ${giver?.name ?? ''} (${giver?.role ?? ''}) ได้เลย ดูตำแหน่งบนแผนที่ (M)`;
     }
     if (this.allDone()) return AQUA.allDoneHint;
     const drops = this.inv.count('water_drop');

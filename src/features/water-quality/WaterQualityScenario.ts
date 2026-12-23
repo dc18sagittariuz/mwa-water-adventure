@@ -2,6 +2,7 @@ import scenarioJson from './data/community-explorer-scenario.json';
 import type { LabSample } from '../../config/labCriteria';
 import { paramDef } from './WaterQualityParameters';
 import type { ParameterId, WaterQualityResult, WaterQualitySample } from './WaterQualityTypes';
+import { trData } from '../../localization/runtime';
 
 /**
  * ภารกิจ "นักสำรวจคุณภาพน้ำชุมชน": ข้อมูลฉาก (scenario) + ความคืบหน้าที่บันทึกในเซฟ
@@ -18,7 +19,7 @@ export interface ScenarioLocation {
   results: Record<ParameterId, number>;
   lesson: string;
 }
-export const SCENARIO = scenarioJson as { scenarioId: string; note: string; sampleType: string; locations: ScenarioLocation[] };
+export const SCENARIO = trData(scenarioJson) as { scenarioId: string; note: string; sampleType: string; locations: ScenarioLocation[] };
 /** หัวข้อความรู้บนป้ายแผนที่ที่ต้องอ่านให้ครบ (ตรงกับ LEARN_TOPICS ในหน้าแผนที่) */
 export const LEARN_TOPIC_IDS = ['sampling', 'turbidity', 'ph', 'chlorine', 'micro', 'clear'] as const;
 export const QUEST_ID = 'community_water_quality_explorer';

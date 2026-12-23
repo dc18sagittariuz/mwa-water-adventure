@@ -1,3 +1,5 @@
+import type { Language } from '../localization/runtime';
+
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 
 export interface GameSettings {
@@ -6,7 +8,7 @@ export interface GameSettings {
   sfx: number;
   muted: boolean;
   graphics: GraphicsQuality;
-  language: 'th' | 'en';
+  language: Language;
   mouseSensitivity: number;
   invertY: boolean;
   /** ตัวละครผู้เล่น: ชาย (player.glb) หรือ หญิง (Thai Engineer Female = player_female_engineer.glb ตาม manifest) */

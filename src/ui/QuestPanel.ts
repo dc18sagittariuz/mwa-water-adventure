@@ -4,6 +4,7 @@ import { QUESTS, CURRENT_PHASE } from '../config/quests';
 import { NPCS } from '../config/npcs';
 import type { QuestManager } from '../quests/QuestManager';
 import { t } from '../localization/i18n';
+import { mainTitle, subTitle } from '../localization/runtime';
 
 /** แผงภารกิจ: ภารกิจหลัก ภารกิจย่อย เป้าหมาย รางวัล คำใบ้ */
 export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, onFinale: () => void, onCertificate?: () => void) {
@@ -39,7 +40,7 @@ export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, 
       const cls = future || r.state === 'locked' ? 'locked' : r.state === 'completed' ? 'done' : r.state === 'available' ? 'available' : 'active';
       const item = el('div', `qitem ${tracked?.id === q.id ? 'active' : ''} ${cls === 'locked' ? 'locked' : cls === 'done' ? 'done' : ''}`);
       const num = q.kind === 'main' ? `Quest ${String(q.number).padStart(2, '0')}: ` : '';
-      let html = `<h3><span>${num}${escapeHtml(q.title)} <small style="font-weight:400">— ${escapeHtml(q.titleTh)}</small></span><span class="tag ${cls}">${stLabel}</span></h3><p>${escapeHtml(q.summary)}</p>`;
+      let html = `<h3><span>${num}${escapeHtml(mainTitle(q))}${subTitle(q) ? ` <small style="font-weight:400">— ${escapeHtml(subTitle(q))}</small>` : ''}</span><span class="tag ${cls}">${stLabel}</span></h3><p>${escapeHtml(q.summary)}</p>`;
       if (!future && (r.state === 'active' || r.state === 'ready')) {
         html += '<ul>' + q.objectives.map((o) => {
           const done = qm.objectiveDone(q, o) || (o.type === 'return' && false);

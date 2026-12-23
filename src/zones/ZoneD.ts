@@ -9,7 +9,7 @@ import { LAB_SAMPLES, COLOR_STANDARDS, failedParams } from '../config/labCriteri
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createGrass, createTextSprite } from '../world/Props';
+import { createSign, createGrass, createTextSprite, THAI_FONT } from '../world/Props';
 import { lerpColor } from '../minigames/common';
 import { streetLamps } from './streetLamps';
 import { parkBenches, signColliders } from './buildings';
@@ -332,23 +332,23 @@ export function buildZoneD(ctx: ZoneContext) {
     lastSig = sig;
     const c = cv.getContext('2d')!;
     c.fillStyle = '#0b2533'; c.fillRect(0, 0, 768, 384);
-    c.fillStyle = '#4dd0e1'; c.font = '700 34px Kanit, sans-serif'; c.textAlign = 'left';
+    c.fillStyle = '#4dd0e1'; c.font = `700 34px ${THAI_FONT}`; c.textAlign = 'left';
     c.fillText('ผลตรวจคุณภาพน้ำ (ข้อมูลจำลอง)', 24, 50);
     const cols = ['ขวด', 'กายภาพ', 'เคมี', 'จุลชีวะ', 'สรุป'];
     const xs = [24, 170, 330, 470, 620];
-    c.font = '500 26px Kanit, sans-serif'; c.fillStyle = '#b2ebf2';
+    c.font = `500 26px ${THAI_FONT}`; c.fillStyle = '#b2ebf2';
     cols.forEach((t, i) => c.fillText(t, xs[i], 100));
     c.fillStyle = '#26c6da'; c.fillRect(24, 112, 720, 3);
     LAB_SAMPLES.forEach((s, r) => {
       const y = 160 + r * 64;
       c.fillStyle = s.tint; c.fillRect(24, y - 30, 26, 36);
-      c.fillStyle = '#ffffff'; c.font = '700 28px Kanit, sans-serif';
+      c.fillStyle = '#ffffff'; c.font = `700 28px ${THAI_FONT}`;
       c.fillText(s.code, 62, y);
       [sig[0], sig[1], sig[2]].forEach((d, i) => { c.fillStyle = d === '1' ? '#69f0ae' : '#78909c'; c.fillText(d === '1' ? '✔ ตรวจแล้ว' : '… รอตรวจ', xs[i + 1], y); });
       if (sig[3] === '1') { const ok = failedParams(s).length === 0; c.fillStyle = ok ? '#69f0ae' : '#ff8a80'; c.fillText(ok ? '✅ ผ่าน' : '❌ ไม่ผ่าน', xs[4], y); }
       else { c.fillStyle = '#78909c'; c.fillText('รอแปลผล', xs[4], y); }
     });
-    c.fillStyle = '#ffcc80'; c.font = '400 20px Kanit, sans-serif';
+    c.fillStyle = '#ffcc80'; c.font = `400 20px ${THAI_FONT}`;
     c.fillText('เกณฑ์ตามประกาศ กปน. 2565 • ค่าตัวอย่างเป็นข้อมูลจำลอง', 24, 366);
     tex.needsUpdate = true;
   };
