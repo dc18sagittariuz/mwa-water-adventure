@@ -4,6 +4,7 @@ import { ITEMS } from '../config/items';
 import type { WQStage } from '../config/waterQuality';
 import type { QuestDef } from '../config/quests';
 import { t } from '../localization/i18n';
+import { joinTitle, mainTitle, subTitle } from '../localization/runtime';
 import { itemArt } from './gameArt';
 import { ICON } from './icons';
 
@@ -192,7 +193,7 @@ export class HUD {
 
   update(d: HUDData) {
     this.set('lv', `${d.level}`, () => (this.lvBadge.innerHTML = `${d.level}<small>${t('hud.level')}</small>`));
-    this.set('title', d.levelTitle, () => (this.pcTitle.textContent = `${d.levelTitle} • ${d.levelTitleTh}`));
+    this.set('title', d.levelTitle, () => (this.pcTitle.textContent = joinTitle({ title: d.levelTitle, titleTh: d.levelTitleTh }, ' • ')));
     this.set('xp', `${d.xp}/${d.nextXp}/${d.zoneName}`, () => {
       this.xpFill.style.width = `${Math.round(d.progress * 100)}%`;
       // XP ถึงเลเวลสุดท้ายแล้วแต่ยังไม่ได้ดูฉากจบ (Water Guardian ได้หลังฉากจบ) ไม่แสดงเกินเพดาน เช่น 2640/2400
@@ -206,7 +207,7 @@ export class HUD {
       const items = d.objectives
         .filter((o) => !o.isReturn || d.questReady)
         .map((o) => `<li class="${o.done ? 'done' : ''}">${o.done ? ICON.check : ICON.todo}<span>${escapeHtml(o.text)}${o.max > 1 ? ` <b class="qt-count">${o.cur}/${o.max}</b>` : ''}</span></li>`).join('');
-      this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>${d.quest.kind === 'main' ? `Quest ${String(d.quest.number).padStart(2, '0')}: ` : 'Side Quest: '}${escapeHtml(d.quest.title)}</span></div><div class="qt-sub">${escapeHtml(d.quest.titleTh)}</div><ul>${items}</ul>`;
+      this.tracker.innerHTML = `<div class="qt-title">${ICON.quest}<span>${d.quest.kind === 'main' ? `Quest ${String(d.quest.number).padStart(2, '0')}: ` : 'Side Quest: '}${escapeHtml(mainTitle(d.quest))}</span></div>${subTitle(d.quest) ? `<div class="qt-sub">${escapeHtml(subTitle(d.quest))}</div>` : ''}<ul>${items}</ul>`;
     });
     this.set('wq', d.wq.id, () => {
       const v = d.wq.values;

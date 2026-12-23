@@ -1,5 +1,6 @@
 import { el, escapeHtml } from './dom';
 import { preloadCertificateFonts } from './CertificateExport';
+import { dateLocale, getLanguage, tr } from '../localization/runtime';
 
 const NAME_KEY = 'mwa.certificate.name';
 const readSavedName = () => { try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } };
@@ -62,6 +63,8 @@ export function certAsset(file: string) {
 }
 
 const str = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
+/** ข้อความตามภาษาของเกม: ใช้หัวข้อที่ลงท้ายด้วย _en/_ja ก่อน (เช่น position_en) ถ้าไม่มีใช้คำแปลของเกม แล้วจึงใช้ข้อความไทยเดิม */
+const pick = (r: Record<string, unknown>, k: string) => { const v = r[`${k}_${getLanguage()}`] ?? r[k]; return typeof v === 'string' ? tr(v) : v; };
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 
 /** รวมค่าจากไฟล์กับค่าเริ่มต้น ค่าที่พิมพ์ผิดชนิดจะถูกข้ามไปโดยไม่ทำให้เกมพัง */
@@ -70,26 +73,27 @@ export function normalizeCertificate(raw: unknown): CertificateConfig {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const bg = (r.background && typeof r.background === 'object' ? r.background : {}) as Record<string, unknown>;
   const col = (r.colors && typeof r.colors === 'object' ? r.colors : {}) as Record<string, unknown>;
-  const body = Array.isArray(r.body) ? r.body.filter((x): x is string => typeof x === 'string') : typeof r.body === 'string' ? [r.body] : D.body;
+  const rawBody = r[`body_${getLanguage()}`] ?? r.body;
+  const body = Array.isArray(rawBody) ? rawBody.filter((x): x is string => typeof x === 'string').map((x) => tr(x)) : typeof rawBody === 'string' ? [tr(rawBody)] : D.body;
   const appr = Array.isArray(r.approvers) ? r.approvers : r.approver ? [r.approver] : D.approvers;
   const style = str(bg.style, D.background.style);
   return {
     logo: str(r.logo, D.logo),
-    organization: str(r.organization, D.organization),
-    gameName: str(r.gameName, D.gameName),
-    tagline: str(r.tagline, D.tagline),
-    title: str(r.title, D.title),
-    subtitle: str(r.subtitle, D.subtitle),
-    presentedTo: str(r.presentedTo, D.presentedTo),
-    namePlaceholder: str(r.namePlaceholder, D.namePlaceholder),
+    organization: str(pick(r, 'organization'), D.organization),
+    gameName: str(pick(r, 'gameName'), D.gameName),
+    tagline: str(pick(r, 'tagline'), D.tagline),
+    title: str(pick(r, 'title'), D.title),
+    subtitle: str(pick(r, 'subtitle'), D.subtitle),
+    presentedTo: str(pick(r, 'presentedTo'), D.presentedTo),
+    namePlaceholder: str(pick(r, 'namePlaceholder'), D.namePlaceholder),
     body,
-    badge: str(r.badge, D.badge),
-    dateLabel: str(r.dateLabel, D.dateLabel),
+    badge: str(pick(r, 'badge'), D.badge),
+    dateLabel: str(pick(r, 'dateLabel'), D.dateLabel),
     approvers: appr.slice(0, 3).map((a) => {
       const o = (a && typeof a === 'object' ? a : {}) as Record<string, unknown>;
-      return { heading: str(o.heading, 'ลายเซ็นผู้อนุมัติ'), signature: str(o.signature, ''), name: str(o.name, ''), position: str(o.position, '') };
+      return { heading: str(pick(o, 'heading'), 'ลายเซ็นผู้อนุมัติ'), signature: str(o.signature, ''), name: str(pick(o, 'name'), ''), position: str(pick(o, 'position'), '') };
     }),
-    footer: str(r.footer, D.footer),
+    footer: str(pick(r, 'footer'), D.footer),
     background: {
       style: style === 'image' || style === 'plain' ? style : 'waves',
       image: str(bg.image, ''),
@@ -119,7 +123,8 @@ export function loadCertificateConfig(): Promise<CertificateConfig> {
   return cached;
 }
 
-export const thaiDate = (d = new Date()) => d.toLocaleDateString('th-TH', { dateStyle: 'long' });
+/** วันที่แบบเต็มตามภาษาของเกม (ภาษาไทยเป็นปี พ.ศ.) */
+export const thaiDate = (d = new Date()) => d.toLocaleDateString(dateLocale(), { dateStyle: 'long' });
 
 /** พื้นหลังคลื่นน้ำ (แบบเริ่มต้น) วาดด้วย SVG จึงคมทั้งบนจอและตอนพิมพ์ */
 function wavesSvg(c: string) {

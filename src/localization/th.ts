@@ -79,7 +79,5 @@ export const th = {
   'dlg.next': 'ถัดไป ▶',
   'dlg.turnin': 'ส่งภารกิจ',
   'dlg.close': 'ปิด',
-  'lang.th': 'ไทย',
-  'lang.en': 'English (บางส่วน)',
 };
 export type I18nKey = keyof typeof th;

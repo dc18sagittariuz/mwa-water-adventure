@@ -5,7 +5,7 @@ import { DIST, ZONE_E_FENCE_X, ZONE_E_GATE, ZONE_F_FENCE_X, ZONE_F_GATE, type Re
 import { GRAPHICS_PRESETS } from '../config/settings';
 import { StaticBuilder } from '../world/StaticBuilder';
 import { terrainHeight } from '../world/Terrain';
-import { createSign, createGrass } from '../world/Props';
+import { createSign, createGrass, THAI_FONT } from '../world/Props';
 import { streetLamps } from './streetLamps';
 import { building, parkBenches, signColliders } from './buildings';
 import { scatterTrees, scatterSimple, KEEP_CLEAR } from './common';
@@ -198,8 +198,8 @@ export function buildZoneE(ctx: ZoneContext) {
     scrSig = sig;
     const c = scr.getContext('2d')!;
     c.fillStyle = '#0b2533'; c.fillRect(0, 0, 256, 128);
-    c.fillStyle = '#4dd0e1'; c.font = '700 20px Kanit, sans-serif'; c.fillText('เครือข่ายท่อ (จำลอง)', 12, 28);
-    c.font = '500 18px Kanit, sans-serif';
+    c.fillStyle = '#4dd0e1'; c.font = `700 20px ${THAI_FONT}`; c.fillText('เครือข่ายท่อ (จำลอง)', 12, 28);
+    c.font = `500 18px ${THAI_FONT}`;
     c.fillStyle = sig[0] === '1' ? '#69f0ae' : '#ffb74d'; c.fillText(sig[0] === '1' ? '● ต่อท่อครบ 3 เป้าหมาย' : '● เส้นทางท่อยังไม่ครบ', 12, 64);
     c.fillStyle = sig[1] === '1' ? '#69f0ae' : '#ff8a80'; c.fillText(sig[1] === '1' ? '● ไม่มีจุดท่อแตก' : '● พบท่อแตก 1 จุด', 12, 98);
     scrTex.needsUpdate = true;

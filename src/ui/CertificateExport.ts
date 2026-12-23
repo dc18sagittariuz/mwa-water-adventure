@@ -48,6 +48,22 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, cs: CSSStyleDecla
   else { ctx.textAlign = 'center'; ctx.fillText(text, box.x + box.w / 2, baseline); }
 }
 
+/** แยกข้อความเป็นบรรทัดตามที่เบราว์เซอร์ตัดจริงบนจอ (เช่น ชื่อตำแหน่งภาษาอังกฤษที่ยาว) */
+function textLines(e: Element): { text: string; top: number; height: number }[] {
+  const node = e.firstChild;
+  if (!(node instanceof Text)) return [];
+  const lines: { text: string; top: number; height: number }[] = [];
+  const range = document.createRange();
+  for (let i = 0; i < node.length; i++) {
+    range.setStart(node, i); range.setEnd(node, i + 1);
+    const r = range.getBoundingClientRect();
+    const last = lines.at(-1);
+    if (!r.height || (last && Math.abs(r.top - last.top) < r.height / 2)) { if (last) last.text += node.data[i]; continue; }
+    lines.push({ text: node.data[i], top: r.top, height: r.height });
+  }
+  return lines.map((l) => ({ ...l, text: l.text.trim() }));
+}
+
 function strokeSide(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, width: number, style: string, color: string) {
   ctx.save();
   ctx.strokeStyle = color;
@@ -160,7 +176,10 @@ export function renderCertificateCanvas(page: HTMLElement, bgImage?: HTMLImageEl
         continue;
       }
       const leaf = e.children.length === 0;
-      if (leaf) drawText(ctx, e.textContent ?? '', cs, b, parseFloat(cs.paddingBottom) - parseFloat(cs.paddingTop) || 0);
+      if (!leaf) continue;
+      const lines = textLines(e);
+      if (lines.length < 2) drawText(ctx, e.textContent ?? '', cs, b, parseFloat(cs.paddingBottom) - parseFloat(cs.paddingTop) || 0);
+      else for (const l of lines) drawText(ctx, l.text, cs, { x: b.x, y: (l.top - pr.top) / k, w: b.w, h: l.height / k });
     }
   }
   return cv;

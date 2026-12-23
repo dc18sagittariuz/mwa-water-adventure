@@ -73,7 +73,7 @@ import { QUESTS, PHASE_FINAL_QUESTS } from '../config/quests';
 import { LEVELS } from '../config/levels';
 import { WQ_PARAMS, PHASE2_SIM } from '../config/waterQuality';
 import type { GameSettings } from '../config/settings';
-import { setLanguage } from '../localization/i18n';
+import { getLanguage, joinTitle, mainTitle } from '../localization/runtime';
 import { Wardrobe } from './Wardrobe';
 import { openShop } from '../ui/ShopPanel';
 import { CHEAPEST_PRICE } from '../config/shop';
@@ -134,10 +134,10 @@ export class Game {
   async start() {
     const touch = isTouchDevice() && matchMedia('(pointer: coarse)').matches;
     document.body.classList.toggle('touch', touch);
-    setLanguage(this.settings.language);
+    this.settings.language = getLanguage();
     const loading = new LoadingScreen();
     loading.progress(0.05, 'กำลังโหลดฟอนต์ภาษาไทย...');
-    try { await Promise.race([document.fonts.load('700 32px Kanit'), new Promise((r) => setTimeout(r, 2500))]); } catch { /* ใช้ฟอนต์สำรอง */ }
+    try { await Promise.race([Promise.all(['500 32px Kanit', '700 32px Kanit'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* ใช้ฟอนต์สำรอง */ }
     await nextFrame();
 
     const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -507,7 +507,11 @@ export class Game {
     if (this.cam) { this.cam.sensitivity = s.mouseSensitivity; this.cam.invertY = s.invertY; }
     if (this.hud) { this.hud.mmRotate = !!s.minimapRotate; this.hud.mmRange = s.minimapRange ?? this.hud.mmRange; }
     this.player?.setPreset(s.playerModel === 'female' ? 'player_female' : 'player');
-    setLanguage(s.language);
+    // เปลี่ยนภาษา: บันทึกเกมที่เล่นอยู่ แล้วโหลดหน้าใหม่ (ข้อความในฉาก 3D และข้อมูลเกมสร้างครั้งเดียวตอนเปิด)
+    if (s.language !== getLanguage()) {
+      if (this.mode === 'playing') this.saveGame('language');
+      location.reload();
+    }
   }
 
   /* ---------------------------- เหตุการณ์ ---------------------------- */
@@ -530,7 +534,7 @@ export class Game {
       this.audio.play('quest');
       this.player.play('celebrate');
       const got = this.quests.reward(e.quest);
-      this.hud.banner(`ภารกิจสำเร็จ! ${q.title}`, `+${got.xp} XP • 💧 +${got.coins}${activeEvent(analytics.config) ? ' 🎉' : ''}`);
+      this.hud.banner(`ภารกิจสำเร็จ! ${mainTitle(q)}`, `+${got.xp} XP • 💧 +${got.coins}${activeEvent(analytics.config) ? ' 🎉' : ''}`);
       this.guideToNextQuest();
       // ครั้งแรกที่เหรียญพอซื้อของ: บอกว่ามีร้านแต่งตัว
       if (this.prog.coins >= CHEAPEST_PRICE && !this.state.flag('tip_shop')) {
@@ -563,7 +567,7 @@ export class Game {
     bus.on('level:up', (e) => {
       const lv = LEVELS.find((l) => l.level === e.level)!;
       this.audio.play('levelup');
-      this.hud.banner(`เลเวลอัป! Lv.${lv.level}`, `${lv.title} • ${lv.titleTh}`);
+      this.hud.banner(`เลเวลอัป! Lv.${lv.level}`, joinTitle(lv, ' • '));
     });
     bus.on('achievement', (e) => {
       const a = ACHIEVEMENTS.find((x) => x.id === e.id)!;
@@ -1135,7 +1139,7 @@ export class Game {
       prompt,
       promptAlt: prompt ? Math.max(0, this.inter.candidates.length - 1) : 0,
       wq: this.wq.stageAt(this.player.pos.x, this.player.pos.z),
-      zoneName: this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh.split(':')[0],
+      zoneName: this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh.split(/[:：]/)[0],
       map: this.mapData(),
       nav: this.waypoint.target ? { label: this.waypoint.target.label, dist: this.waypoint.distanceFrom(this.player.pos), arrived: this.waypoint.arrived } : null,
     };

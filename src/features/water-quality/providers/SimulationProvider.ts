@@ -1,6 +1,7 @@
 import baseDataset from '../data/water-quality-simulation.json';
 import { SCENARIO, sampleFor, type WaterQualitySave } from '../WaterQualityScenario';
 import type { WaterQualityProvider } from '../WaterQualityTypes';
+import { trData } from '../../../localization/runtime';
 
 /**
  * ข้อมูลจำลองในเกม: ชุดข้อมูลพื้นฐาน + ผลตรวจจากภารกิจของผู้เล่น (อ่านจากเซฟ)
@@ -13,7 +14,7 @@ export class SimulationProvider implements WaterQualityProvider {
   constructor(private progress: () => WaterQualitySave | undefined) {}
 
   async load(): Promise<unknown> {
-    const d = structuredClone(baseDataset) as unknown as { stations: { stationId: string; samples: unknown[] }[] };
+    const d = structuredClone(trData(baseDataset)) as unknown as { stations: { stationId: string; samples: unknown[] }[] };
     const p = this.progress();
     if (p?.mapUpdatedAt) {
       for (const loc of SCENARIO.locations) {

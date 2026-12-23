@@ -2,7 +2,7 @@ import { openModal, type ModalHandle } from './Modal';
 import { DEFAULT_LIVE_CONFIG, activeEvent, type LiveConfig } from '../analytics/liveConfig';
 import { el, button, uiRoot, LOGO_SVG } from './dom';
 import type { GameSettings, GraphicsQuality } from '../config/settings';
-import { t, setLanguage, getLanguage } from '../localization/i18n';
+import { t, getLanguage, LANGUAGES, type Language } from '../localization/i18n';
 import { th } from '../localization/th';
 import { ZONE_DEFS } from '../world/config/zoneDefinitions';
 import './pause.css';
@@ -100,18 +100,20 @@ export function openSettings(s: GameSettings, onChange: (s: GameSettings) => voi
     toggle('📈 แสดง FPS มุมจอ', () => !!s.showFps, (v) => (s.showFps = v));
     toggle('🧭 มินิแมปหมุนตามกล้อง', () => !!s.minimapRotate, (v) => (s.minimapRotate = v));
     const lang = el('div', 'settings-row', `<span>🌐 ${t('settings.language')}</span>`);
-    lang.appendChild(languageButtons(s, () => { onChange(s); render(); }));
+    lang.appendChild(languageButtons(s, () => onChange(s)));
     m.body.appendChild(lang);
   };
   render();
   return m;
 }
 
+/** ปุ่มเลือกภาษา (after บันทึกค่าแล้วโหลดหน้าใหม่ ดู Game.applySettings) */
 export function languageButtons(s: GameSettings, after: () => void) {
   const row = el('div', 'seg');
-  for (const [id, key] of [['th', 'lang.th'], ['en', 'lang.en']] as const) {
-    const b = el('button', getLanguage() === id ? 'on' : '', t(key));
-    b.addEventListener('click', () => { s.language = id; setLanguage(id); after(); });
+  for (const { id, label } of LANGUAGES) {
+    const b = el('button', getLanguage() === id ? 'on' : '', label);
+    b.lang = id;
+    b.addEventListener('click', () => { if (getLanguage() === id) return; s.language = id; after(); });
     row.appendChild(b);
   }
   return row;
@@ -167,9 +169,9 @@ export class MainMenu {
     } else this.onNew?.();
   }
 
-  private setLang(l: 'th' | 'en') {
+  private setLang(l: Language) {
     if (getLanguage() === l) return;
-    this.settings.language = l; setLanguage(l); this.onLangChange?.(); this.render();
+    this.settings.language = l; this.onLangChange?.();
   }
 
   private scrollTo(sel: string) {
@@ -180,7 +182,6 @@ export class MainMenu {
   render() {
     this.root.innerHTML = '';
     const has = this.hasSave();
-    const en = getLanguage() === 'en';
 
     /* ---------- แถบนำทาง ---------- */
     const nav = el('header', 'home-nav');
@@ -196,15 +197,16 @@ export class MainMenu {
       navBtn(HOME_ICON.home, t('home.nav.home'), () => this.scrollTo('top'), 'on'),
       navBtn(HOME_ICON.pad, t('home.nav.about'), () => this.scrollTo('.home-features')),
       navBtn(HOME_ICON.book, t('menu.howto'), () => openHowToPlay()),
-      navBtn(HOME_ICON.people, en ? t('menu.characters') : 'ตัวละคร', () => { window.location.href = './preview.html'; }),
+      navBtn(HOME_ICON.people, 'ตัวละคร', () => { window.location.href = './preview.html'; }),
       navBtn(HOME_ICON.map, t('home.nav.zones'), () => this.scrollTo('.home-zones')),
       navBtn(HOME_ICON.gear, t('menu.settings'), () => this.onSettings?.(), 'only-compact'),
     );
     const tools = el('div', 'home-tools');
     const lang = el('div', 'home-lang');
     lang.setAttribute('role', 'group'); lang.setAttribute('aria-label', t('menu.language'));
-    for (const l of ['th', 'en'] as const) {
-      const b = el('button', getLanguage() === l ? 'on' : '', l.toUpperCase());
+    for (const { id: l, label, short } of LANGUAGES) {
+      const b = el('button', getLanguage() === l ? 'on' : '', short);
+      b.lang = l; b.title = label;
       b.setAttribute('aria-pressed', String(getLanguage() === l));
       b.addEventListener('click', () => this.setLang(l));
       lang.appendChild(b);
@@ -274,8 +276,8 @@ export class MainMenu {
     ZONE_DEFS.forEach((z, i) => {
       const card = el('div', 'home-zone');
       card.style.setProperty('--zc', ZONE_CARD_COLORS[z.id] ?? z.color);
-      card.title = en ? z.name : z.description;
-      card.innerHTML = `<div class="zimg"><img src="${homeImg(`zone_${z.id.toLowerCase()}.webp`)}" alt="" loading="lazy" draggable="false"></div><div class="zlabel"><b>Zone ${z.id}</b><span>${en ? z.name : z.shortTh}</span></div>`;
+      card.title = z.description;
+      card.innerHTML = `<div class="zimg"><img src="${homeImg(`zone_${z.id.toLowerCase()}.webp`)}" alt="" loading="lazy" draggable="false"></div><div class="zlabel"><b>Zone ${z.id}</b><span>${z.shortTh}</span></div>`;
       track.appendChild(card);
       if (i < ZONE_DEFS.length - 1) track.appendChild(el('span', 'home-zone-arrow', HOME_ICON.arrow));
     });

@@ -3,6 +3,7 @@ import { assetUrl } from '../../assets/GLBAssets';
 import { ASSESSMENT_UI } from './WaterQualityCriteria';
 import { fmtResult, unitOf, viewStation, type StationView } from './WaterQualityFormat';
 import type { DataMode, ParameterId, WaterQualityDataset } from './WaterQualityTypes';
+import { THAI_FONT } from '../../world/Props';
 
 /**
  * ตัววาดแผนที่คุณภาพน้ำบน Canvas 2D (ใช้ทั้งหน้าจอเต็มและ texture บนบอร์ดในฉาก)
@@ -168,7 +169,7 @@ export class WaterQualityMap {
   }
   private label(g: CanvasRenderingContext2D, text: string, x: number, z: number, size = 13, color = STYLE.ink) {
     const p = this.toScreen(x, z);
-    g.font = `600 ${size}px "Kanit", "Noto Sans Thai", sans-serif`;
+    g.font = `600 ${size}px ${THAI_FONT}`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 3.5; g.strokeStyle = color === '#ffffff' ? 'rgba(40,50,60,.85)' : 'rgba(255,250,235,.9)'; g.strokeText(text, p.x, p.y);
     g.fillStyle = color; g.fillText(text, p.x, p.y);
@@ -326,7 +327,7 @@ export class WaterQualityMap {
       g.fillText(ui.icon, c.x, c.y - 14 * scale);
       // ค่าของพารามิเตอร์ที่เลือก (ตามข้อมูล ไม่ปัดเอง)
       const txt = `${fmtResult(v.result)}${v.result?.testStatus === 'completed' && v.result.value !== null && unitOf(v.result, this.pid) ? ` ${unitOf(v.result, this.pid)}` : ''}`;
-      g.font = `600 ${12.5 * scale}px "Kanit", "Noto Sans Thai", sans-serif`;
+      g.font = `600 ${12.5 * scale}px ${THAI_FONT}`;
       const w = g.measureText(txt).width + 12;
       g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = ui.color; g.lineWidth = 1.5;
       g.beginPath(); g.roundRect(c.x - w / 2, c.y + 4, w, 19 * scale, 9); g.fill(); g.stroke();

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { anisoLevel } from './detail';
 import type { StaticBuilder } from './StaticBuilder';
 
-export const THAI_FONT = '"Kanit", "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", sans-serif';
+/** ฟอนต์ญี่ปุ่นใช้ของเครื่องผู้เล่น (ไม่ดาวน์โหลด เพราะไฟล์ใหญ่และกินหน่วยความจำบนมือถือ) */
+export const JP_FONTS = '"Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP"';
+export const THAI_FONT = `"Kanit", "Sarabun", "Noto Sans Thai", "Leelawadee UI", "Tahoma", ${JP_FONTS}, sans-serif`;
 
 /* ---------------------------- ป้ายภาษาไทย ---------------------------- */
 function signTexture(title: string, sub: string | undefined, bg: string, fg: string) {
@@ -37,6 +39,7 @@ function signTexture(title: string, sub: string | undefined, bg: string, fg: str
 
 /** ป้ายบนเสา 2 ต้น อ่านได้ทั้งสองด้าน */
 export function createSign(sb: StaticBuilder, title: string, sub: string | undefined, x: number, y: number, z: number, ry: number, opts: { bg?: string; fg?: string; w?: number; h?: number; postH?: number } = {}) {
+  if (sub?.toLowerCase() === title.toLowerCase()) sub = undefined; // ภาษาอังกฤษ: ชื่อหลักกับคำแปลใต้ชื่ออาจตรงกัน
   const w = opts.w ?? 3.2, h = opts.h ?? 1.6, postH = opts.postH ?? 1.6;
   const cos = Math.cos(ry), sin = Math.sin(ry);
   for (const s of [-1, 1]) {

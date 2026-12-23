@@ -2,6 +2,7 @@ import { CRITERIA_SOURCE, LAB_CRITERIA } from '../../config/labCriteria';
 import type { Assessment, DataMode, ParameterId, WaterQualityResult } from './WaterQualityTypes';
 import REAL_CRITERIA_FILE from './data/real-criteria.json';
 import { isParameterId } from './WaterQualityParameters';
+import { trData } from '../../localization/runtime';
 
 /**
  * เกณฑ์เปรียบเทียบผล (แยกจากข้อมูลและ UI)
@@ -87,7 +88,7 @@ export function registerCriteria(list: unknown): number {
   return n;
 }
 /** เกณฑ์จริงจากไฟล์ data/real-criteria.json (ค่าเริ่มต้นว่าง จนกว่าจะได้เกณฑ์ที่ยืนยันจากหน่วยงาน) */
-registerCriteria(REAL_CRITERIA_FILE);
+registerCriteria(trData(REAL_CRITERIA_FILE));
 export const criteriaFor = (mode: DataMode) => (mode === 'simulation' ? SIMULATION_CRITERIA : realCriteria);
 
 export function findCriteria(mode: DataMode, parameterId: ParameterId, sampleType: string | null | undefined, criteriaId?: string | null) {

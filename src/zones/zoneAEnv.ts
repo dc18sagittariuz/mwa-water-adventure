@@ -14,6 +14,7 @@ import type { CollisionWorld } from '../physics/Collision';
 import type { ZoneContext } from './ZoneContext';
 import { KEEP_CLEAR, inRects, nearPaths, nearWater } from './common';
 import { parkBenches } from './buildings';
+import { THAI_FONT } from '../world/Props';
 
 /**
  * Zone A V2: จัดฉากด้วยโมเดลจาก MWA 3D Asset Pack v1
@@ -176,8 +177,8 @@ export function glbSign(group: THREE.Group, col: CollisionWorld, title: string, 
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, 512, 196);
     c.fillStyle = color; c.fillRect(0, 0, 512, 14);
     c.fillStyle = '#123a5c'; c.textAlign = 'center';
-    c.font = '700 58px Kanit, sans-serif'; c.fillText(title, 256, 92, 480);
-    c.fillStyle = '#4a6a85'; c.font = '500 34px Kanit, sans-serif'; c.fillText(sub, 256, 150, 480);
+    c.font = `700 58px ${THAI_FONT}`; c.fillText(title, 256, 92, 480);
+    c.fillStyle = '#4a6a85'; c.font = `500 34px ${THAI_FONT}`; c.fillText(sub, 256, 150, 480);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = anisoLevel();

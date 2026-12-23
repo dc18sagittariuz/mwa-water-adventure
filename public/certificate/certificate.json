@@ -22,7 +22,11 @@
       "heading": "ลายเซ็นผู้อนุมัติ",
       "signature": "signature-example.png",
       "name": "นางสุนทรี ปัสนานนท์",
-      "position": "ผู้อำนวยการกองประสานงานระบบผลิตน้ำ"
+      "name_en": "Mrs. Suntharee Passananon",
+      "name_ja": "Mrs. Suntharee Passananon",
+      "position": "ผู้อำนวยการกองประสานงานระบบผลิตน้ำ",
+      "position_en": "Division Director\nWater Production System Coordination Division",
+      "position_ja": "浄水システム調整部 部長"
     }
   ],
 
