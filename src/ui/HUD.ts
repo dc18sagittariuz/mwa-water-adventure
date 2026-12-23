@@ -41,6 +41,9 @@ export class HUD {
   private slotNameTimer = 0;
   private prompt: HTMLDivElement;
   private navChip: HTMLDivElement;
+  private busyBar = el('div', 'busy-bar hidden');
+  private busyLabel = el('span', 'busy-label');
+  private busyFill = el('div');
   private toasts: HTMLDivElement;
   private hint: HTMLDivElement;
   private mmRotBtn!: HTMLButtonElement;
@@ -121,7 +124,10 @@ export class HUD {
     this.prompt.addEventListener('click', () => this.onButton?.('interact'));
     this.toasts = el('div', 'toasts');
     this.hint = el('div', 'crosshair-hint', 'คลิกที่ฉากเพื่อหมุนกล้องด้วยเมาส์ • กด Esc เพื่อปล่อยเมาส์/หยุดเกม');
-    this.root.append(tl, tr, this.hotbar, this.navChip, this.prompt, this.toasts, this.hint);
+    const busyTrack = el('div', 'busy-track'); busyTrack.appendChild(this.busyFill);
+    this.busyBar.setAttribute('role', 'status');
+    this.busyBar.append(this.busyLabel, busyTrack);
+    this.root.append(tl, tr, this.hotbar, this.navChip, this.prompt, this.busyBar, this.toasts, this.hint);
     uiRoot().appendChild(this.root);
     this.staticMap = buildStaticMap();
     setTimeout(() => this.hint.classList.add('hidden'), 12000);
@@ -142,6 +148,16 @@ export class HUD {
     // คำใบ้มักยาว ให้ค้างนานพอจะอ่านจบ (ประมาณตามความยาวข้อความ)
     const ms = kind === 'hint' ? Math.min(10000, Math.max(5500, text.length * 90)) : 3800;
     setTimeout(() => tEl.remove(), ms);
+  }
+
+  /** แถบ "กำลังทำ..." แทนป้ายกด E ระหว่างรอ (ratio 0–1) ส่ง null เพื่อซ่อน */
+  progress(label: string | null, ratio = 0) {
+    this.set('busy', label ?? '', () => {
+      this.busyLabel.textContent = label ?? '';
+      this.busyBar.classList.toggle('hidden', !label);
+      this.root.classList.toggle('is-busy', !!label);
+    });
+    this.busyFill.style.transform = `scaleX(${Math.min(1, Math.max(0, ratio))})`;
   }
 
   /** ขึ้นชื่อไอเทมเหนือแถบไอเทมชั่วครู่ */

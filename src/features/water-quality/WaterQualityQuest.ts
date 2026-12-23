@@ -139,15 +139,19 @@ export function installWaterQualityZoneF(ctx: Ctx) {
     const spoutZ = loc.locationId === 'home_somsri' ? z - 0.1 : z + 0.38;
     bottle.position.set(x, y + 0.42, spoutZ); stream.position.set(x, y + 0.66, spoutZ);
     bottle.visible = stream.visible = true;
+    const label = `🧪 กำลังเก็บตัวอย่างน้ำ: ${loc.name}`;
+    ctx.ui.progress?.(label, 0);
     let t = 0;
     const anim = (dt: number) => {
       t += dt;
+      ctx.ui.progress?.(label, t / 2.2);
       stream.scale.x = stream.scale.z = 1 + Math.sin(t * 30) * 0.15;
       if (t > 1.6) {
         stream.visible = false;
         if (t > 2.2) {
           bottle.visible = false;
           const i = ctx.animators.indexOf(anim); if (i >= 0) ctx.animators.splice(i, 1);
+          ctx.ui.progress?.(null);
           finishCollect(loc);
         }
       }

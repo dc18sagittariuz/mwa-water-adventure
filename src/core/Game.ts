@@ -170,6 +170,7 @@ export class Game {
           this.saveGame('secret');
         },
         anim: (a) => this.player.play(a),
+        progress: (label, ratio) => this.hud.progress(label, ratio),
         lab: (room, samples, doneNote, onDone) => {
           this.input.releasePointer();
           const hint = (txt: string) => this.hud.toast(`💡 ${txt}`, 'hint');
