@@ -5,6 +5,8 @@ import { DEFAULT_LIVE_CONFIG, normalizeLiveConfig, type LiveConfig } from '../an
 import type { Stats } from './types';
 import { barList, columnChart, esc, fmt, heatmap, hideTip, lineChart, thaiDate, WEEKDAYS } from './charts';
 import { buildXlsx, type Cell, type SheetData } from './xlsx';
+import { demoPrizeCall, renderPrize, type PrizeCall, type PrizeReply } from './prize';
+import { DEFAULT_CONSENT } from '../prize/consent';
 
 /* ================================================================== สถานะ */
 const LS_ENDPOINT = 'mwa_admin_endpoint';
@@ -16,6 +18,10 @@ let key = '';
 let days = 30;
 let stats: Stats | null = null;
 let live: LiveConfig = DEFAULT_LIVE_CONFIG;
+/** Code.gs ที่ติดตั้งไว้รองรับลุ้นรางวัลแล้วหรือยัง (เวอร์ชันเก่าไม่มีช่อง prize ในค่าเกม) */
+let prizeReady = true;
+const hasPrize = (cfg: unknown) => !!cfg && typeof cfg === 'object' && 'prize' in cfg;
+let demoPrize: PrizeCall | null = null;
 
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k) ?? sessionStorage.getItem(k) ?? ''; } catch { return ''; } },
@@ -141,6 +147,7 @@ async function fetchStats(fresh = false): Promise<void> {
   if (!j.stats) throw new Error('Apps Script ไม่ได้ส่งสถิติกลับมา ให้วาง Code.gs เวอร์ชันล่าสุดแล้วทำให้ใช้งานได้เป็นเวอร์ชันใหม่');
   stats = j.stats!;
   live = normalizeLiveConfig(j.config);
+  prizeReady = hasPrize(j.config);
 }
 
 async function saveConfig(cfg: LiveConfig): Promise<LiveConfig> {
@@ -150,8 +157,22 @@ async function saveConfig(cfg: LiveConfig): Promise<LiveConfig> {
     ? await callApi<{ ok: boolean; error?: string; config?: unknown }>(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ type: 'config', key, config: cfg }) })
     : await jsonp<{ ok: boolean; error?: string; config?: unknown }>(`${endpoint}?action=saveConfig&key=${encodeURIComponent(key)}&config=${encodeURIComponent(JSON.stringify(cfg))}`);
   if (!j.ok) throw new Error(j.error === 'bad_key' ? 'รหัสผู้ดูแลไม่ถูกต้อง' : `บันทึกไม่สำเร็จ (${j.error})`);
+  prizeReady = hasPrize(j.config);
   return normalizeLiveConfig(j.config);
 }
+
+/** รายชื่อลุ้นรางวัล: ใช้ JSONP ครั้งเดียว ไม่ลองซ้ำเอง เพราะเรียกสุ่มซ้ำ = ได้ผู้โชคดีเพิ่ม */
+const prizeCall: PrizeCall = async (params) => {
+  if (demo) return (demoPrize ??= demoPrizeCall())(params);
+  checkEndpoint();
+  if (scriptIsOld || !prizeReady) return { ok: false, error: 'unknown_action' };
+  try {
+    return await jsonp<PrizeReply>(`${endpoint}?${new URLSearchParams({ ...params, key })}`);
+  } catch (err) {
+    if (err instanceof OldScriptError) throw new Error('เชื่อมต่อ Apps Script ไม่ได้ ลองรีเฟรชหน้า');
+    throw err;
+  }
+};
 
 /* ================================================================== หน้าเข้าสู่ระบบ */
 async function showLogin(error = '') {
@@ -209,7 +230,7 @@ function renderDashboard() {
     <header class="top">
       <div class="brand">💧 <b>MWA Water Adventure</b><span>ระบบหลังบ้าน</span>${demo ? '<em class="demo-badge">ข้อมูลจำลอง (ตัวอย่าง)</em>' : ''}</div>
       <nav class="tabs" aria-label="หมวด">
-        <a href="#overview">ภาพรวม</a><a href="#time">เวลาเล่น</a><a href="#quests">ภารกิจ</a><a href="#quiz">แบบทดสอบ</a><a href="#certs">ใบประกาศ</a><a href="#rating">ความพึงพอใจ</a><a href="#settings">ตั้งค่าเกม</a>
+        <a href="#overview">ภาพรวม</a><a href="#time">เวลาเล่น</a><a href="#quests">ภารกิจ</a><a href="#quiz">แบบทดสอบ</a><a href="#certs">ใบประกาศ</a><a href="#rating">ความพึงพอใจ</a><a href="#prize">ลุ้นรางวัล</a><a href="#settings">ตั้งค่าเกม</a>
       </nav>
       <div class="filters">
         <label>ช่วงเวลา <select id="days">${[[1, 'วันนี้'], [7, '7 วัน'], [30, '30 วัน'], [90, '90 วัน'], [365, '1 ปี']].map(([v, l]) => `<option value="${v}"${v === days ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -280,11 +301,17 @@ function renderDashboard() {
       </div>
     </section>
 
+    <section id="prize" class="no-print">
+      <h2>ลุ้นรางวัล: ผู้ที่ทำครบทุกภารกิจ</h2>
+      <p class="note">ผู้เล่นกรอกเองหลังทำภารกิจหลักและย่อยครบ แสดงทุกรายการไม่ขึ้นกับช่วงเวลาด้านบน • เป็นข้อมูลส่วนบุคคล และควรตรวจตัวตนก่อนมอบรางวัล ${live.prize.enabled || demo ? '' : '• <b>ตอนนี้ยังไม่เปิดรับลงทะเบียน</b> เปิดได้ที่ <a href="#settings">ตั้งค่าเกม</a>'}</p>
+      <div class="card" id="prize-box"></div>
+    </section>
+
     <section id="settings" class="no-print">
       <h2>ตั้งค่าเกม (มีผลทันทีโดยไม่ต้องแก้โค้ด)</h2>
       <div class="card" id="settings-form"></div>
     </section>
-    <footer class="foot">ข้อมูลเก็บแบบไม่ระบุตัวตน: ไม่มีชื่อ อีเมล หรือ IP ของผู้เล่น • ผู้เล่นปิดการเก็บสถิติได้ด้วย <code>?noanalytics</code></footer>`;
+    <footer class="foot">สถิติเก็บแบบไม่ระบุตัวตน: ไม่มีชื่อ อีเมล หรือ IP ของผู้เล่น (รายชื่อลุ้นรางวัลเก็บแยกและไม่เชื่อมกับสถิติ) • ผู้เล่นปิดการเก็บสถิติได้ด้วย <code>?noanalytics</code></footer>`;
 
   drawCharts();
   renderQuests();
@@ -292,6 +319,7 @@ function renderDashboard() {
   renderCerts();
   renderComments();
   renderSettings();
+  void renderPrize(app.querySelector<HTMLElement>('#prize-box')!, prizeCall, downloadXlsx);
 
   app.querySelector<HTMLSelectElement>('#days')!.addEventListener('change', async (e) => { days = Number((e.target as HTMLSelectElement).value); await reload(false); });
   app.querySelector('#refresh')!.addEventListener('click', () => reload(true));
@@ -436,6 +464,14 @@ function renderSettings() {
         ${chk('org_on', c.orgField.enabled, 'แสดงช่องโรงเรียน/หน่วยงาน ก่อนพิมพ์ใบประกาศ')}
         <label>ชื่อช่อง<input name="org_label" maxlength="60" value="${esc(c.orgField.label)}"></label>
       </fieldset>
+      <fieldset><legend>🎁 ลงทะเบียนลุ้นรางวัล (เมื่อทำครบทุกภารกิจ)</legend>
+        ${prizeReady ? '' : '<p class="warn-line">⚠️ ต้องอัปเดต Code.gs ใน Apps Script ก่อนจึงจะเปิดใช้ได้ (ดูคู่มือ ANALYTICS_SETUP.md)</p>'}
+        ${chk('pz_on', c.prize.enabled, 'เปิดรับลงทะเบียน')}
+        <label>ชื่อกิจกรรม / ของรางวัล (แสดงในฟอร์ม)<input name="pz_name" maxlength="80" value="${esc(c.prize.name)}" placeholder="เช่น ลุ้นรับกระบอกน้ำ 20 รางวัล"></label>
+        <div class="row"><label>เริ่ม<input name="pz_start" type="date" value="${esc(c.prize.start)}"></label>
+        <label>สิ้นสุด<input name="pz_end" type="date" value="${esc(c.prize.end)}"></label></div>
+        <label>ข้อความยินยอม (เว้นว่าง = ใช้ข้อความมาตรฐาน)<textarea name="pz_consent" maxlength="300" rows="4" placeholder="${esc(DEFAULT_CONSENT)}">${esc(c.prize.consent)}</textarea></label>
+      </fieldset>
       <fieldset><legend>🛠️ ปิดปรับปรุง</legend>
         ${chk('mt_on', c.maintenance.enabled, 'ปิดเกมชั่วคราว (หน้าแรกซ่อนปุ่มเล่น)')}
         <label>ข้อความ<textarea name="mt_text" maxlength="200" rows="2" placeholder="ขณะนี้เกมปิดปรับปรุงชั่วคราว กรุณากลับมาใหม่ภายหลัง">${esc(c.maintenance.text)}</textarea></label>
@@ -455,6 +491,7 @@ function renderSettings() {
       feedback: { enabled: fd.has('fb_on'), question: g('fb_q') },
       orgField: { enabled: fd.has('org_on'), label: g('org_label') },
       maintenance: { enabled: fd.has('mt_on'), text: g('mt_text') },
+      prize: { enabled: fd.has('pz_on'), name: g('pz_name'), start: g('pz_start'), end: g('pz_end'), consent: g('pz_consent') },
     });
     const msg = f.querySelector('.save-msg')!;
     const btn = f.querySelector('button')!;
@@ -498,10 +535,14 @@ function exportXlsx() {
     { name: 'ความคิดเห็น', widths: [18, 10, 80, 14], rows: [['วันเวลา (ไทย)', 'คะแนน', 'ความคิดเห็น', 'อุปกรณ์'], ...s.rating.comments.map((c): Cell[] => [new Date(c.at + 7 * 3600000).toISOString().slice(0, 16).replace('T', ' '), c.rating, c.comment, DEVICE_TH[c.device] ?? c.device])] },
     { name: 'วันและชั่วโมง', rows: [['วัน \\ ชั่วโมง', ...Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`)], ...s.heatmap.map((r, d): Cell[] => [WEEKDAYS[d], ...r])] },
   ];
+  downloadXlsx(sheets, `stats-${s.from}_${s.to}`);
+}
+
+function downloadXlsx(sheets: SheetData[], name: string) {
   const bytes = buildXlsx(sheets);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  a.download = `mwa-water-adventure-stats-${s.from}_${s.to}${demo ? '-demo' : ''}.xlsx`;
+  a.download = `mwa-water-adventure-${name}${demo ? '-demo' : ''}.xlsx`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);

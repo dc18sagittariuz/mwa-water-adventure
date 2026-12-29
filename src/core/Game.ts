@@ -38,9 +38,9 @@ import { Discovery } from '../world/Discovery';
 import { WaypointSystem, type WaypointTarget } from '../world/Waypoint';
 import { LANDMARKS } from '../world/config/landmarks';
 import { openCompletionScreen } from '../ui/CompletionScreen';
-import { analytics } from '../analytics/Analytics';
+import { analytics, randomId } from '../analytics/Analytics';
 import { connectAnalytics } from '../analytics/gameHooks';
-import { activeEvent } from '../analytics/liveConfig';
+import { activeEvent, prizeOpen } from '../analytics/liveConfig';
 import { playCinematic, cinematicOpen, skipCinematic, type CinematicId } from '../ui/Cinematic';
 import { MobileControls } from '../ui/MobileControls';
 import { openModal, anyModalOpen, closeTopModal } from '../ui/Modal';
@@ -78,6 +78,7 @@ import { Wardrobe } from './Wardrobe';
 import { openShop } from '../ui/ShopPanel';
 import { CHEAPEST_PRICE } from '../config/shop';
 import { openFinaleScreen } from '../ui/FinaleScreen';
+import { openPrizeForm } from '../ui/PrizeForm';
 import { requestGameFullscreen, fullscreenHint } from '../ui/Fullscreen';
 
 type Mode = 'loading' | 'menu' | 'playing';
@@ -406,17 +407,19 @@ export class Game {
   /**
    * ฉากจบพิเศษเมื่อทำภารกิจหลักและภารกิจย่อยครบทุกภารกิจ (เล่นเองครั้งเดียวต่อเซฟ)
    * รอให้บทสนทนา มินิเกม และหน้าต่างอื่นปิดก่อน เซฟเก่าที่ทำครบไว้แล้วจะได้ดูตอนกดเล่นต่อ
+   * คนที่เคยดูฉากจบแล้วแต่ยังไม่เคยเห็นฟอร์มลุ้นรางวัล จะเห็นเฉพาะฟอร์ม
    */
   private finaleTimer = 0;
   private queueFinale() {
     clearInterval(this.finaleTimer);
-    const due = () => this.quests.allDone() && !this.state.flag('finale_seen');
+    const due = () => (!this.quests.allDone() ? '' : !this.state.flag('finale_seen') ? 'finale' : this.prizePromptDue() ? 'prize' : '');
     if (!due()) return;
     const from = performance.now() + 2600;
     this.finaleTimer = window.setInterval(() => {
       if (this.mode !== 'playing' || !due()) { clearInterval(this.finaleTimer); return; }
       if (performance.now() < from || this.dialogue.open || anyModalOpen() || cinematicOpen() || this.cine || this.respawning || this.zoneLoading) return;
       clearInterval(this.finaleTimer);
+      if (due() === 'prize') { this.openPrize(); return; }
       void this.cinematic('finale', true).then(() => this.openFinale());
     }, 400);
   }
@@ -434,6 +437,25 @@ export class Game {
       playerPreset: this.player.character.config.id,
       outfit: this.wardrobe.outfit,
       onReplay: () => void this.cinematic('finale', true, true).then(() => this.openFinale()),
+      onPrize: this.prizeAvailable() ? () => this.openPrize() : undefined,
+    });
+    if (this.prizePromptDue()) this.openPrize();
+  }
+
+  /** ลงทะเบียนลุ้นรางวัล: เปิดจากหน้า admin และต้องทำครบทุกภารกิจ */
+  private prizeAvailable() { return analytics.enabled && prizeOpen(analytics.config) && this.quests.allDone(); }
+  /** ขึ้นฟอร์มให้เองครั้งเดียวต่อเซฟ หลังจากนั้นเปิดได้จากแผงภารกิจและหน้าภาพอวดเพื่อน */
+  private prizePromptDue() { return this.prizeAvailable() && !this.state.data.prize?.done && !this.state.flag('prize_prompted'); }
+
+  private openPrize() {
+    this.input.releasePointer();
+    const d = this.state.data;
+    const entry = (d.prize ??= { rid: randomId(20), done: false });
+    this.state.setFlag('prize_prompted');
+    this.saveGame('quest');
+    openPrizeForm({
+      endpoint: analytics.endpoint, config: analytics.config.prize, rid: entry.rid, registered: entry.done, playTime: d.playTime,
+      onDone: () => { entry.done = true; this.saveGame('quest'); },
     });
   }
 
@@ -764,7 +786,7 @@ export class Game {
     if (b === 'cycle') { this.inter.cycle(); return; }
     if (this.dialogue.open) return;
     if (anyModalOpen() && b !== 'hint') return;
-    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; }, () => this.openFinale(), () => openCompletionScreen(4, this.quests, this.prog, this.state.data.playTime, () => undefined));
+    if (b === 'quest') openQuestPanel(this.quests, (id) => { this.state.data.activeQuest = id; }, () => this.openFinale(), () => openCompletionScreen(4, this.quests, this.prog, this.state.data.playTime, () => undefined), this.prizeAvailable() ? () => this.openPrize() : undefined);
     if (b === 'map') this.openAtlas();
     if (b === 'inv') openInventoryPanel(this.inv, this.prog, (id) => this.useItem(id), () => this.openShop());
     if (b === 'shop') this.openShop();
