@@ -10,6 +10,8 @@ export interface FinaleOptions {
   playerPreset: string;
   outfit: Outfit;
   onReplay: () => void;
+  /** เปิดฟอร์มลงทะเบียนลุ้นรางวัล (ไม่มี = ไม่ได้เปิดรับ) */
+  onPrize?: () => void;
   onClose?: () => void;
 }
 
@@ -76,6 +78,7 @@ export function openFinaleScreen(o: FinaleOptions) {
   };
   const shareBtn = button('📤 แชร์อวดเพื่อน', 'green', () => void share());
   const saveBtn = button('💾 บันทึกภาพ', 'white', save);
+  if (o.onPrize) side.insertBefore(button('🎁 ลงทะเบียนลุ้นรางวัล', 'orange', o.onPrize), field);
   m.foot.append(button('🎬 ดูฉากจบอีกครั้ง', 'white', () => { m.close(); o.onReplay(); }), saveBtn, shareBtn);
   shareBtn.disabled = saveBtn.disabled = true;
 

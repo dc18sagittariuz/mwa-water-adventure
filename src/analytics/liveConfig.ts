@@ -17,6 +17,8 @@ export interface LiveConfig {
   orgField: { enabled: boolean; label: string };
   /** ปิดปรับปรุง: หน้าแรกแสดงข้อความและซ่อนปุ่มเล่น */
   maintenance: { enabled: boolean; text: string };
+  /** ลงทะเบียนลุ้นรางวัลเมื่อทำครบทุกภารกิจ (วันที่เป็นเวลาไทย consent ว่าง = ข้อความมาตรฐาน) */
+  prize: { enabled: boolean; name: string; start: string; end: string; consent: string };
   updatedAt: number;
 }
 
@@ -27,6 +29,7 @@ export const DEFAULT_LIVE_CONFIG: LiveConfig = {
   feedback: { enabled: true, question: 'ชอบเกมนี้แค่ไหน?' },
   orgField: { enabled: true, label: 'โรงเรียน / หน่วยงาน' },
   maintenance: { enabled: false, text: '' },
+  prize: { enabled: false, name: '', start: '', end: '', consent: '' },
   updatedAt: 0,
 };
 
@@ -41,7 +44,7 @@ const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.tes
 export function normalizeLiveConfig(raw: unknown): LiveConfig {
   const D = DEFAULT_LIVE_CONFIG;
   const r = obj(raw);
-  const a = obj(r.announcement), ev = obj(r.event), fb = obj(r.feedback), org = obj(r.orgField), mt = obj(r.maintenance);
+  const a = obj(r.announcement), ev = obj(r.event), fb = obj(r.feedback), org = obj(r.orgField), mt = obj(r.maintenance), pz = obj(r.prize);
   const style = a.style === 'event' || a.style === 'warn' ? a.style : 'info';
   return {
     announcement: { enabled: bool(a.enabled, false), text: str(a.text, ''), style },
@@ -50,6 +53,7 @@ export function normalizeLiveConfig(raw: unknown): LiveConfig {
     feedback: { enabled: bool(fb.enabled, true), question: str(fb.question, D.feedback.question, 80) || D.feedback.question },
     orgField: { enabled: bool(org.enabled, true), label: str(org.label, D.orgField.label, 60) || D.orgField.label },
     maintenance: { enabled: bool(mt.enabled, false), text: str(mt.text, '') },
+    prize: { enabled: bool(pz.enabled, false), name: str(pz.name, '', 80), start: date(pz.start), end: date(pz.end), consent: str(pz.consent, '', 300) },
     updatedAt: Number(r.updatedAt) || 0,
   };
 }
@@ -64,4 +68,10 @@ export function activeEvent(c: LiveConfig, now = Date.now()) {
   const d = thaiDay(now);
   if ((e.start && d < e.start) || (e.end && d > e.end)) return null;
   return e;
+}
+
+/** เปิดรับลงทะเบียนลุ้นรางวัลอยู่หรือไม่ (ต้องตรงกับ prizeOpen_ ใน Code.gs) */
+export function prizeOpen(c: LiveConfig, now = Date.now()) {
+  const d = thaiDay(now);
+  return c.prize.enabled && !(c.prize.start && d < c.prize.start) && !(c.prize.end && d > c.prize.end);
 }

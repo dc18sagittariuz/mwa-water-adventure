@@ -36,6 +36,8 @@ export interface SaveData {
   waterQuality?: WaterQualitySave;
   /** ของจากร้านแต่งตัว: ที่ซื้อแล้ว และที่สวมอยู่ */
   wardrobe?: WardrobeSave;
+  /** ลงทะเบียนลุ้นรางวัล: รหัสสุ่มของรายการ (เริ่มเกมใหม่ = คนใหม่) ไม่เก็บชื่อหรือช่องทางติดต่อในเซฟ */
+  prize?: { rid: string; done: boolean };
 }
 
 /**

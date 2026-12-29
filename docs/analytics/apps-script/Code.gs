@@ -5,13 +5,17 @@
  *   - doPost (จากเกม): รับเหตุการณ์แบบไม่ระบุตัวตน แล้วต่อท้ายชีท "events"
  *   - doPost (จาก admin.html): บันทึกค่าเกม (ประกาศ ข้อความ กิจกรรม) ต้องมีรหัสผู้ดูแล
  *   - doGet?action=config: ค่าเกมปัจจุบัน (ทุกคนอ่านได้ เกมโหลดตอนเปิด)
+ *   - doPost (type = prize): ลงทะเบียนลุ้นรางวัล ต่อท้ายชีท "prize_entries"
+ *   - doGet?action=prizes / prizeDraw / prizeClear &key=...: รายชื่อ สุ่มผู้โชคดี ยกเลิกผล (ต้องมีรหัสผู้ดูแล)
  *   - doGet?action=stats&key=...&days=30: สรุปสถิติให้หน้า admin.html (ต้องมีรหัสผู้ดูแล)
  *   - ทุก doGet ใส่ &callback=ชื่อฟังก์ชัน ได้ (JSONP) เพราะ Safari บางเครื่องค้างเมื่อใช้ fetch ข้ามโดเมน
  *
  * ความเป็นส่วนตัว
  *   - เกมส่งรหัสสุ่มของเบราว์เซอร์ (pid) รหัสรอบการเล่น (sid) ชื่อเหตุการณ์ ประเภทอุปกรณ์ และวินาทีที่เล่น
  *   - ข้อความอิสระมีแค่: ชื่อโรงเรียน/หน่วยงาน (ไม่บังคับ) ความคิดเห็นตอนจบเกม (ไม่บังคับ) และข้อความคำถามในเกม
- *   - ไม่มีชื่อผู้เล่น อีเมล หรือ IP (Apps Script ไม่ให้ IP ผู้ส่งอยู่แล้ว)
+ *   - สถิติไม่มีชื่อผู้เล่น อีเมล หรือ IP (Apps Script ไม่ให้ IP ผู้ส่งอยู่แล้ว)
+ *   - ลงทะเบียนลุ้นรางวัล (ปิดไว้จนกว่าจะเปิดในหน้า admin): ชื่อ โรงเรียน/หน่วยงาน ช่องทางติดต่อ (ไม่บังคับ)
+ *     เก็บเฉพาะเมื่อผู้เล่นกดยินยอม แยกแผ่นงาน "prize_entries" และไม่เก็บ pid/sid จึงไม่เชื่อมกับสถิติ
  *   - ค่าที่ไม่ตรงรูปแบบจะถูกทิ้ง ไม่เดา
  *
  * ติดตั้ง: ดู docs/analytics/ANALYTICS_SETUP.md
@@ -35,6 +39,9 @@ function doPost(e) {
   var b = null;
   try { b = JSON.parse(String(body || '')); } catch (err) { b = null; }
   if (b && b.type === 'config') return saveConfig_(b);
+  // ฟอร์มสำรองของเกม (เบราว์เซอร์ที่ fetch ข้ามโดเมนไม่ได้) ส่งมาในช่อง prize
+  if (!b && e && e.parameter && e.parameter.prize) { try { b = JSON.parse(String(e.parameter.prize)); } catch (err2) { b = null; } }
+  if (b && b.type === 'prize') return json_(savePrize_(b, Date.now()));
   var rows = parseBatch_(b, Date.now());
   if (rows.length) {
     var lock = LockService.getScriptLock();
@@ -52,8 +59,8 @@ function doPost(e) {
 }
 
 /** ข้อความอิสระ: ตัดอักขระควบคุม ย่อช่องว่าง จำกัดความยาว และกันสูตรในชีท (= + - @) */
-function cleanText_(v) {
-  var s = String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+function cleanText_(v, max) {
+  var s = String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || MAX_TEXT);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
@@ -92,6 +99,7 @@ function defaultConfig_() {
     feedback: { enabled: true, question: 'ชอบเกมนี้แค่ไหน?' },
     orgField: { enabled: true, label: 'โรงเรียน / หน่วยงาน' },
     maintenance: { enabled: false, text: '' },
+    prize: { enabled: false, name: '', start: '', end: '', consent: '' },
     updatedAt: 0
   };
 }
@@ -105,7 +113,7 @@ function normalizeConfig_(raw) {
   var str = function (v, d, n) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n || MAX_TEXT) : d; };
   var mult = function (v) { var n = Number(v); return isFinite(n) ? Math.max(1, Math.min(5, Math.round(n * 10) / 10)) : 1; };
   var date = function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
-  var a = obj(r.announcement), ev = obj(r.event), fb = obj(r.feedback), org = obj(r.orgField), mt = obj(r.maintenance);
+  var a = obj(r.announcement), ev = obj(r.event), fb = obj(r.feedback), org = obj(r.orgField), mt = obj(r.maintenance), pz = obj(r.prize);
   return {
     announcement: { enabled: bool(a.enabled, false), text: str(a.text, ''), style: ['info', 'event', 'warn'].indexOf(a.style) >= 0 ? a.style : 'info' },
     welcomeMessage: str(r.welcomeMessage, ''),
@@ -113,6 +121,7 @@ function normalizeConfig_(raw) {
     feedback: { enabled: bool(fb.enabled, true), question: str(fb.question, D.feedback.question, 80) || D.feedback.question },
     orgField: { enabled: bool(org.enabled, true), label: str(org.label, D.orgField.label, 60) || D.orgField.label },
     maintenance: { enabled: bool(mt.enabled, false), text: str(mt.text, '') },
+    prize: { enabled: bool(pz.enabled, false), name: str(pz.name, '', 80), start: date(pz.start), end: date(pz.end), consent: str(pz.consent, '', 300) },
     updatedAt: Number(r.updatedAt) || 0
   };
 }
@@ -135,6 +144,135 @@ function saveConfigText_(b) {
   PropertiesService.getScriptProperties().setProperty(CONFIG_KEY, JSON.stringify(cfg));
   CacheService.getScriptCache().remove('config');
   return JSON.stringify({ ok: true, config: cfg });
+}
+
+/* ================================================================== ลงทะเบียนลุ้นรางวัล */
+
+var PRIZE_SHEET = 'prize_entries';
+var PRIZE_HEADER = ['registeredAt', 'rid', 'name', 'org', 'contact', 'playMinutes', 'consent', 'wonAt', 'prize'];
+var MAX_PRIZE_ENTRIES = 20000;
+
+/** เปิดรับลงทะเบียนอยู่หรือไม่ (วันเริ่ม/สิ้นสุดเป็นเวลาไทย ว่าง = ไม่จำกัด) */
+function prizeOpen_(c, now) {
+  var d = dayKey_(now);
+  return !!c.enabled && !(c.start && d < c.start) && !(c.end && d > c.end);
+}
+
+/** ตรวจข้อมูลลงทะเบียน: ชื่อและโรงเรียน/หน่วยงานบังคับ ต้องกดยินยอม ช่องทางติดต่อไม่บังคับ คืน null ถ้าไม่ครบ */
+function parsePrize_(b) {
+  if (!b || typeof b !== 'object' || b.agree !== true) return null;
+  var rid = String(b.rid || '');
+  if (!/^[a-z0-9]{16,32}$/.test(rid)) return null;
+  var name = cleanText_(b.name, 80), org = cleanText_(b.org, 80);
+  if (name.length < 2 || org.length < 2) return null;
+  var min = Math.round(Number(b.minutes));
+  return { rid: rid, name: name, org: org, contact: cleanText_(b.contact, 100), minutes: min >= 0 && min <= 100000 ? min : '', consent: cleanText_(b.consent, 400) };
+}
+
+/** บันทึก 1 รายการต่อ rid (ส่งซ้ำ = แก้ไขรายการเดิม) */
+function savePrize_(b, now) {
+  if (!prizeOpen_(readConfig_().prize, now)) return { ok: false, error: 'closed' };
+  var p = parsePrize_(b);
+  if (!p) return { ok: false, error: 'bad_entry' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = prizeSheet_();
+    var row = prizeRow_(sh, p.rid), won = '', prize = '', at = new Date(now);
+    if (row) {
+      var old = sh.getRange(row, 1, 1, PRIZE_HEADER.length).getValues()[0];
+      if (old[7]) return { ok: true, saved: true }; // ได้รางวัลแล้ว: ไม่ให้เปลี่ยนชื่อผู้รับ
+      at = old[0];
+    } else {
+      row = sh.getLastRow() + 1;
+      if (row > MAX_PRIZE_ENTRIES + 1) return { ok: false, error: 'full' };
+      if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
+    }
+    var range = sh.getRange(row, 1, 1, PRIZE_HEADER.length);
+    // ข้อความล้วน (@) เพื่อให้เบอร์โทรไม่เสียเลข 0 ตัวหน้า
+    range.setNumberFormats([['yyyy-mm-dd hh:mm', '@', '@', '@', '@', '0', '@', 'yyyy-mm-dd hh:mm', '@']]);
+    range.setValues([[at, p.rid, p.name, p.org, p.contact, p.minutes, p.consent, won, prize]]);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, saved: true };
+}
+
+function prizeSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(PRIZE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(PRIZE_SHEET);
+    sh.getRange(1, 1, 1, PRIZE_HEADER.length).setValues([PRIZE_HEADER]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** เลขแถวของ rid (0 = ไม่พบ) */
+function prizeRow_(sh, rid) {
+  var n = sh.getLastRow() - 1;
+  if (n < 1 || !/^[a-z0-9]{16,32}$/.test(rid)) return 0;
+  var ids = sh.getRange(2, 2, n, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === rid) return i + 2;
+  return 0;
+}
+
+function prizeEntries_() {
+  var values = prizeSheet_().getDataRange().getValues();
+  values.shift();
+  var ms = function (v) { if (!v) return 0; var n = v instanceof Date ? v.getTime() : Number(new Date(v)); return isFinite(n) ? n : 0; };
+  var text = function (v) { return String(v === undefined || v === null ? '' : v).replace(/^'/, ''); };
+  return values.filter(function (r) { return r[1]; }).map(function (r) {
+    return { at: ms(r[0]), rid: String(r[1]), name: text(r[2]), org: text(r[3]), contact: text(r[4]), minutes: r[5] === '' ? null : Number(r[5]), wonAt: ms(r[7]), prize: text(r[8]) };
+  });
+}
+
+/** คนเดียวกัน = ชื่อและโรงเรียน/หน่วยงานตรงกัน (ไม่สนช่องว่างและตัวพิมพ์) ต้องตรงกับ personKey ใน src/admin/prize.ts */
+function personKey_(e) { return (e.name + '|' + e.org).toLowerCase().replace(/\s+/g, ''); }
+
+/** สุ่ม n คนที่ยังไม่เคยได้รางวัล ชื่อซ้ำนับเป็น 1 สิทธิ์ (ใช้รายการล่าสุด) rand() คืนค่า 0 ถึงน้อยกว่า 1 */
+function pickWinners_(entries, n, rand) {
+  var won = {}, pool = {};
+  entries.forEach(function (e) { if (e.wonAt) won[personKey_(e)] = true; });
+  entries.forEach(function (e) { var k = personKey_(e); if (!won[k]) pool[k] = e; });
+  var list = Object.keys(pool).map(function (k) { return pool[k]; });
+  var out = [];
+  while (out.length < n && list.length) out.push(list.splice(Math.floor(rand() * list.length), 1)[0]);
+  return out;
+}
+
+function prizeDraw_(n, label, now) {
+  var count = Math.max(1, Math.min(100, Math.round(Number(n)) || 1));
+  var prize = cleanText_(label, 80);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = prizeSheet_();
+    // 8 หลักแรกของ UUID แบบ v4 เป็นเลขสุ่ม 32 บิต คาดเดายากกว่า Math.random
+    var winners = pickWinners_(prizeEntries_(), count, function () { return parseInt(Utilities.getUuid().slice(0, 8), 16) / 4294967296; });
+    winners.forEach(function (w) { sh.getRange(prizeRow_(sh, w.rid), 8, 1, 2).setValues([[new Date(now), prize]]); });
+    SpreadsheetApp.flush();
+    return { ok: true, winners: winners.map(function (w) { return w.rid; }), entries: prizeEntries_() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** ยกเลิกผล: ผู้เล่นกลับไปมีสิทธิ์ลุ้นใหม่ */
+function prizeClear_(rid) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = prizeSheet_(), row = prizeRow_(sh, rid);
+    if (!row) return { ok: false, error: 'not_found' };
+    sh.getRange(row, 8, 1, 2).setValues([['', '']]);
+    SpreadsheetApp.flush();
+    return { ok: true, entries: prizeEntries_() };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ================================================================== ส่งสถิติ */
@@ -162,9 +300,14 @@ function doGet(e) {
     try { cfg = JSON.parse(String(p.config || '')); } catch (err) { cfg = null; }
     return send(saveConfigText_({ key: p.key, config: cfg }));
   }
-  if (p.action !== 'stats') return send(JSON.stringify({ ok: false, error: 'unknown_action' }));
+  // เกมตรวจว่าการลงทะเบียนถึงหลังบ้านแล้วหรือไม่ (รู้แค่มี/ไม่มี ไม่คืนชื่อ)
+  if (p.action === 'prizeCheck') return send(JSON.stringify({ ok: true, saved: prizeRow_(prizeSheet_(), String(p.rid || '')) > 0 }));
+  if (['stats', 'prizes', 'prizeDraw', 'prizeClear'].indexOf(p.action) < 0) return send(JSON.stringify({ ok: false, error: 'unknown_action' }));
   if (!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) return send(JSON.stringify({ ok: false, error: 'admin_key_not_set' }));
   if (!checkKey_(p.key)) return send(JSON.stringify({ ok: false, error: 'bad_key' }));
+  if (p.action === 'prizes') return send(JSON.stringify({ ok: true, entries: prizeEntries_() }));
+  if (p.action === 'prizeDraw') return send(JSON.stringify(prizeDraw_(p.n, p.label, Date.now())));
+  if (p.action === 'prizeClear') return send(JSON.stringify(prizeClear_(String(p.rid || ''))));
   var days = Math.max(1, Math.min(730, Math.round(Number(p.days) || 30)));
   var cacheKey = 'stats_' + days;
   var hit = p.fresh ? null : cache.get(cacheKey);

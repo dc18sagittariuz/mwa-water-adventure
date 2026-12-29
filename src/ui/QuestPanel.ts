@@ -7,7 +7,7 @@ import { t } from '../localization/i18n';
 import { mainTitle, subTitle } from '../localization/runtime';
 
 /** แผงภารกิจ: ภารกิจหลัก ภารกิจย่อย เป้าหมาย รางวัล คำใบ้ */
-export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, onFinale: () => void, onCertificate?: () => void) {
+export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, onFinale: () => void, onCertificate?: () => void, onPrize?: () => void) {
   const m = openModal(`📜 ${t('quest.title')}`, { wide: true });
   const tabs = el('div', 'tabs');
   const list = el('div', 'qlist');
@@ -22,6 +22,7 @@ export function openQuestPanel(qm: QuestManager, onTrack: (id: string) => void, 
     goal.appendChild(button('🏆 ใบประกาศ', 'small white', () => { m.close(); onCertificate(); }));
   }
   if (done === total) goal.appendChild(button('📸 ภาพอวดเพื่อน', 'small green', () => { m.close(); onFinale(); }));
+  if (done === total && onPrize) goal.appendChild(button('🎁 ลุ้นรางวัล', 'small orange', () => { m.close(); onPrize(); }));
   m.body.append(goal, tabs, list);
   let tab: 'main' | 'side' = 'main';
   const render = () => {

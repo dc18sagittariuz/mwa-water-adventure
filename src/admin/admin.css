@@ -50,7 +50,7 @@ code { font-size: .9em; background: var(--surface-2); padding: 1px 5px; border-r
 
 /* ---------- แถบบน ---------- */
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
-.tabs { display: flex; gap: 2px; flex-wrap: wrap; flex: 1; }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; flex: 1 1 620px; }
 .tabs a { padding: 6px 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: 14px; }
 .tabs a:hover { background: var(--surface-2); color: var(--ink); }
 .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -59,7 +59,7 @@ select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; b
 .warn-line { color: var(--warn-ink); background: var(--warn-bg); padding: 8px 12px; border-radius: 10px; }
 .range { margin: 12px 20px 0; color: var(--ink-2); font-size: 14px; }
 
-section { padding: 6px 20px 10px; max-width: 1280px; margin: 0 auto; scroll-margin-top: 70px; }
+section { padding: 6px 20px 10px; max-width: 1280px; margin: 0 auto; scroll-margin-top: 90px; }
 section h2 { font-size: 20px; margin: 22px 0 10px; }
 .note { margin: -4px 0 12px; color: var(--ink-2); font-size: 14px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
@@ -143,6 +143,21 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 14px; margin-
 .save-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .settings > p { grid-column: 1 / -1; margin: 0; font-size: 13.5px; }
 .foot { text-align: center; color: var(--ink-2); font-size: 13px; padding: 20px; }
+
+/* ---------- ลุ้นรางวัล ---------- */
+.prize-draw { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 12px 0; }
+.prize-draw label, .prize-search { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.prize-draw input, .prize-search input { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); }
+.prize-draw input[type=number] { width: 120px; }
+.prize-search { max-width: 340px; margin: 12px 0 6px; }
+.prize-msg { margin: 0; font-weight: 600; }
+.prize-msg:empty { display: none; }
+.prize-winners:not(:empty) { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 16px; }
+.prize-winners h4 { margin: 0 0 4px; }
+.prize-winners ol { margin: 0; padding-left: 22px; }
+.won td { background: var(--surface-2); }
+.dup { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); }
+.btn.mini { font-size: 12.5px; padding: 3px 8px; min-height: 28px; }
 
 @media (max-width: 640px) {
   .top { padding: 8px 12px; position: static; }
