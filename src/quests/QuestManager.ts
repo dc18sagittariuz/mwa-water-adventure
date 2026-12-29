@@ -299,15 +299,16 @@ export class QuestManager {
     return AQUA.noQuestHint;
   }
 
-  /** ตำแหน่งเป้าหมายสำหรับแผนที่ */
-  /** เป้าหมายภารกิจและ NPC ที่มีภารกิจ (พิกัดโลก V3 — ข้อมูลใน config เป็นพิกัดเดิมของโซน) */
-  markers(): { x: number; z: number; kind: 'objective' | 'giver' }[] {
-    const out: { x: number; z: number; kind: 'objective' | 'giver' }[] = [];
+  /** จุดของเป้าหมายที่ทำได้ตอนนี้ในภารกิจที่ติดตามอยู่ (พิกัดโลก) เรียงตามลำดับเป้าหมาย */
+  objectiveSpots(): { x: number; z: number; objective: string; text: string }[] {
+    const out: { x: number; z: number; objective: string; text: string }[] = [];
     const q = this.tracked();
     if (q) {
       for (const o of q.objectives) {
         if (this.objectiveDone(q, o)) continue;
         if (o.type === 'return' && this.rt(q.id).state !== 'ready') continue;
+        // ขั้นที่ยังทำไม่ได้ (ต้องทำข้ออื่นก่อน) ไม่ต้องแสดง ไม่งั้นหมุดจะพาไปผิดที่
+        if (o.after?.some((id) => !this.isObjectiveDone(q.id, id))) continue;
         o.markers?.forEach(([x, z], i) => {
           if (o.type === 'collect' && this.state.isCollected(`${o.target}_${i}`)) return;
           // จุดที่ทำแล้วไม่ต้องแสดงบนแผนที่ ให้เห็นชัดว่าเหลือจุดไหน
@@ -315,10 +316,25 @@ export class QuestManager {
           if (f && this.state.flag(f)) return;
           if (o.markerDone?.(this.state, i)) return;
           const w = legacyToWorld(x, z);
-          out.push({ x: w.x, z: w.z, kind: 'objective' });
+          out.push({ x: w.x, z: w.z, objective: o.id, text: o.text });
         });
       }
     }
+    return out;
+  }
+
+  /** จุดที่ควรนำทางไป: ของเป้าหมายที่แสดงบน HUD ก่อน ถ้าข้อนั้นไม่มีจุดบนแผนที่จึงใช้ข้ออื่นที่ทำได้ตอนนี้ */
+  navSpots() {
+    const q = this.tracked();
+    const cur = q ? this.currentObjective(q)?.id : undefined;
+    const spots = this.objectiveSpots();
+    const own = spots.filter((s) => s.objective === cur);
+    return own.length ? own : spots;
+  }
+
+  /** เป้าหมายภารกิจและ NPC ที่มีภารกิจ (พิกัดโลก V3 — ข้อมูลใน config เป็นพิกัดเดิมของโซน) */
+  markers(): { x: number; z: number; kind: 'objective' | 'giver' }[] {
+    const out: { x: number; z: number; kind: 'objective' | 'giver' }[] = this.objectiveSpots().map((s) => ({ x: s.x, z: s.z, kind: 'objective' }));
     for (const n of NPCS) {
       if (n.phase > CURRENT_PHASE) continue;
       if (this.markerFor(n.id) === '!') { const w = legacyToWorld(n.x, n.z); out.push({ x: w.x, z: w.z, kind: 'giver' }); }

@@ -18,6 +18,8 @@ export interface ObjectiveDef {
   hint: string;
   /** ตำแหน่ง [x, z] สำหรับแสดงบนแผนที่ */
   markers?: [number, number][];
+  /** id ของเป้าหมายที่ต้องทำเสร็จก่อนถึงจะทำข้อนี้ได้ ระหว่างนั้นไม่แสดงบนแผนที่และไม่นำทางไป */
+  after?: string[];
   /**
    * ธงของแต่ละจุด เรียงตามลำดับ markers (ใช้กับเป้าหมายที่ต้องทำหลายจุด)
    * - จุดที่ตั้งธงแล้วจะไม่แสดงบนแผนที่และมินิแมป
@@ -129,7 +131,7 @@ export const QUESTS: QuestDef[] = [
     objectives: [
       { id: 'explore', type: 'interact', target: 'pump_info', count: 3, text: 'สำรวจจุดความรู้ในสถานีสูบน้ำ', hint: 'มีป้ายความรู้สีฟ้า 3 จุด: ตะแกรงดักขยะ บ่อสูบ และเครื่องสูบน้ำ เดินไปใกล้แล้วกด E',
         markers: [[97.5, 9.2], [106, 9.2], [102.5, 11.2]], flags: ['q03_info_rack', 'q03_info_sump', 'q03_info_pump'] },
-      { id: 'panel', type: 'minigame', target: 'pump_panel', count: 1, text: 'เปิดระบบสูบน้ำที่แผงควบคุม', hint: 'ทำตามลำดับ: ตรวจระดับน้ำ → เปิดวาล์วด้านดูด → เดินเครื่อง → ค่อย ๆ เปิดวาล์วด้านจ่าย → ตรวจแรงดัน', markers: [[108, 19.6]] },
+      { id: 'panel', type: 'minigame', target: 'pump_panel', after: ['explore'], count: 1, text: 'เปิดระบบสูบน้ำที่แผงควบคุม', hint: 'ทำตามลำดับ: ตรวจระดับน้ำ → เปิดวาล์วด้านดูด → เดินเครื่อง → ค่อย ๆ เปิดวาล์วด้านจ่าย → ตรวจแรงดัน', markers: [[108, 19.6]] },
       { id: 'return', type: 'return', target: 'nathee', text: 'รายงานผลกับวิศวกรนที', hint: 'วิศวกรนทียืนอยู่หน้าสถานีสูบน้ำ', markers: [[92, 18]] },
     ],
     rewards: { xp: 180, coins: 50, achievement: 'pump_operator', unlockZone: 'C' },
@@ -162,7 +164,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'เก็บตัวอย่างน้ำดิบที่บ่อรับน้ำ แล้วตรวจความขุ่น pH การนำไฟฟ้า และความเค็มในห้องปฏิบัติการ',
     objectives: [
       { id: 'sample', type: 'interact', target: 'inlet_sample', count: 1, text: 'เก็บตัวอย่างน้ำดิบที่บ่อรับน้ำ', hint: 'บ่อรับน้ำอยู่ทางเหนือของทางเดิน ตรงที่ท่อจากสถานีสูบมาถึง มีก๊อกเก็บตัวอย่างสีฟ้าอยู่ริมบ่อ', markers: [[129, 21]] },
-      { id: 'lab', type: 'minigame', target: 'raw_lab', count: 1, text: 'ตรวจตัวอย่างที่โต๊ะห้องปฏิบัติการ', hint: 'โต๊ะตรวจน้ำอยู่ใต้หลังคาหน้าห้องปฏิบัติการ ข้างถนน เลือกเครื่องมือให้ตรงกับค่าที่จะวัด', markers: [[137, 38.8]] },
+      { id: 'lab', type: 'minigame', target: 'raw_lab', after: ['sample'], count: 1, text: 'ตรวจตัวอย่างที่โต๊ะห้องปฏิบัติการ', hint: 'โต๊ะตรวจน้ำอยู่ใต้หลังคาหน้าห้องปฏิบัติการ ข้างถนน เลือกเครื่องมือให้ตรงกับค่าที่จะวัด', markers: [[137, 38.8]] },
       { id: 'return', type: 'return', target: 'scientist', text: 'รายงานผลกับ ดร.ใสใจ', hint: 'ดร.ใสใจยืนอยู่หน้าห้องปฏิบัติการ', markers: [[132.5, 38.5]] },
     ],
     rewards: { xp: 200, coins: 50, achievement: 'lab_detective', items: [{ id: 'raw_report', count: 1 }] },
@@ -193,7 +195,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'เรียนรู้สารสร้างตะกอน แล้วทดลอง Jar Test 6 บีกเกอร์ เพื่อหาปริมาณสารที่เหมาะสม',
     objectives: [
       { id: 'chem', type: 'interact', target: 'chem_info', count: 1, text: 'ดูอาคารจ่ายสารสร้างตะกอน', hint: 'อาคารจ่ายสารเคมีอยู่ทางเหนือของบ่อรับน้ำดิบ เดินไปที่ป้ายหน้าอาคารแล้วกด E', markers: [[140, 5]] },
-      { id: 'jar', type: 'minigame', target: 'jar_test', count: 1, text: 'ทดลอง Jar Test ที่ห้องปฏิบัติการ', hint: 'ชุด Jar Test อยู่บนโต๊ะใต้หลังคาหน้าห้องปฏิบัติการ ทำตามลำดับ: กวนเร็ว → กวนช้า → ตั้งทิ้งไว้ แล้วเลือกบีกเกอร์ที่ใสที่สุดโดยใช้สารไม่มากเกินจำเป็น', markers: [[141.5, 38.8]] },
+      { id: 'jar', type: 'minigame', target: 'jar_test', after: ['chem'], count: 1, text: 'ทดลอง Jar Test ที่ห้องปฏิบัติการ', hint: 'ชุด Jar Test อยู่บนโต๊ะใต้หลังคาหน้าห้องปฏิบัติการ ทำตามลำดับ: กวนเร็ว → กวนช้า → ตั้งทิ้งไว้ แล้วเลือกบีกเกอร์ที่ใสที่สุดโดยใช้สารไม่มากเกินจำเป็น', markers: [[141.5, 38.8]] },
       { id: 'return', type: 'return', target: 'kamon', text: 'บอกผลการทดลองกับพี่กมล', hint: 'พี่กมลยืนอยู่บนทางเดินระหว่างถังตกตะกอนกับถังกรอง', markers: [[188, 27.5]] },
     ],
     rewards: { xp: 220, coins: 55, achievement: 'jar_master', items: [{ id: 'jar_card', count: 1 }] },
@@ -225,7 +227,7 @@ export const QUESTS: QuestDef[] = [
     objectives: [
       { id: 'explore', type: 'interact', target: 'sed_info', count: 3, text: 'สำรวจจุดความรู้รอบถังตกตะกอนกลม', hint: 'มีป้ายความรู้สีม่วง 3 จุดริมทางเดินหน้าแถวถังตกตะกอนกลม: โซนกวนเร็ว โซนกวนช้า และโซนตกตะกอน',
         markers: [[148.5, 23.8], [164.75, 24], [175, 24]], flags: ['q06_info_rapid', 'q06_info_floc', 'q06_info_sed'] },
-      { id: 'sim', type: 'minigame', target: 'sed_lab', count: 1, text: 'ควบคุมถังตกตะกอนที่แผงควบคุม', hint: 'แผงควบคุมสีม่วงอยู่ริมทางเดินทางตะวันออกของแถวถังตกตะกอนกลม เรียงขั้นตอนให้ถูก แล้วปรับความเร็วน้ำให้ช้าพอให้ฟล็อกจมทัน', markers: [[183, 24]] },
+      { id: 'sim', type: 'minigame', target: 'sed_lab', after: ['explore'], count: 1, text: 'ควบคุมถังตกตะกอนที่แผงควบคุม', hint: 'แผงควบคุมสีม่วงอยู่ริมทางเดินทางตะวันออกของแถวถังตกตะกอนกลม เรียงขั้นตอนให้ถูก แล้วปรับความเร็วน้ำให้ช้าพอให้ฟล็อกจมทัน', markers: [[183, 24]] },
       { id: 'return', type: 'return', target: 'kamon', text: 'กลับไปคุยกับพี่กมล', hint: 'พี่กมลยืนอยู่ระหว่างถังตกตะกอนกับถังกรอง', markers: [[188, 27.5]] },
     ],
     rewards: { xp: 220, coins: 55, achievement: 'sed_master' },
@@ -257,7 +259,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'ศึกษาถังกรอง แล้วเรียงชั้นวัสดุกรองแอนทราไซต์ ทรายกรอง และกรวดรองรับให้ถูกต้อง',
     objectives: [
       { id: 'inspect', type: 'interact', target: 'filter_info', count: 1, text: 'ดูป้ายความรู้ถังกรอง', hint: 'ป้ายความรู้สีส้มอยู่ริมทางเดินหน้าลานถังกรอง', markers: [[201, 25.6]] },
-      { id: 'build', type: 'minigame', target: 'filter_build', count: 1, text: 'เติมชั้นวัสดุกรองในถังที่กำลังซ่อม', hint: 'ถังที่ว่างอยู่คือถังมุมตะวันตกเฉียงใต้ ใช้แผงควบคุมข้างถัง เรียงจากบนลงล่าง: ชั้นเม็ดใหญ่แต่เบาอยู่บน ชั้นเม็ดเล็กอยู่กลาง กรวดอยู่ล่าง', markers: [[194.5, 25.6]] },
+      { id: 'build', type: 'minigame', target: 'filter_build', after: ['inspect'], count: 1, text: 'เติมชั้นวัสดุกรองในถังที่กำลังซ่อม', hint: 'ถังที่ว่างอยู่คือถังมุมตะวันตกเฉียงใต้ ใช้แผงควบคุมข้างถัง เรียงจากบนลงล่าง: ชั้นเม็ดใหญ่แต่เบาอยู่บน ชั้นเม็ดเล็กอยู่กลาง กรวดอยู่ล่าง', markers: [[194.5, 25.6]] },
       { id: 'return', type: 'return', target: 'kaew', text: 'บอกช่างแก้วว่าถังกรองพร้อมแล้ว', hint: 'ช่างแก้วยืนอยู่หน้าลานถังกรอง', markers: [[207, 28]] },
     ],
     rewards: { xp: 230, coins: 60, achievement: 'filter_builder', items: [{ id: 'filter_key', count: 1 }] },
@@ -287,8 +289,8 @@ export const QUESTS: QuestDef[] = [
     giver: 'kamon', requires: ['q07'],
     summary: 'เรียนรู้ความปลอดภัยของอาคารคลอรีน แล้วปรับปริมาณคลอรีนและเวลาสัมผัสให้ฆ่าเชื้อได้ และเหลือคลอรีนอิสระพอดี',
     objectives: [
-      { id: 'safety', type: 'interact', target: 'chlorine_safety', count: 1, text: 'อ่านป้ายความปลอดภัยหน้าอาคารคลอรีน', hint: 'อาคารคลอรีนอยู่ทางเหนือของถังสัมผัสคลอรีน ฝั่งตะวันออกสุดของโรงงาน', markers: [[221, 4.8]] },
-      { id: 'dose', type: 'minigame', target: 'chlorine_lab', count: 1, text: 'ควบคุมการเติมคลอรีนที่แผงควบคุมถังสัมผัส', hint: 'แผงควบคุมอยู่ริมทางเดินหน้าถังสัมผัสคลอรีน ต้องให้ฆ่าเชื้อได้อย่างน้อย 99% และคลอรีนอิสระคงเหลืออยู่ในแถบสีเขียว', markers: [[224, 24]] },
+      { id: 'safety', type: 'interact', target: 'chlorine_safety', count: 1, text: 'อ่านป้ายความปลอดภัยหน้าอาคารคลอรีน', hint: 'อาคารคลอรีนอยู่ทางเหนือของถังสัมผัสคลอรีน ฝั่งตะวันออกสุดของโรงงาน', markers: [[224, 6.2]] },
+      { id: 'dose', type: 'minigame', target: 'chlorine_lab', after: ['safety'], count: 1, text: 'ควบคุมการเติมคลอรีนที่แผงควบคุมถังสัมผัส', hint: 'แผงควบคุมอยู่ริมทางเดินหน้าถังสัมผัสคลอรีน ต้องให้ฆ่าเชื้อได้อย่างน้อย 99% และคลอรีนอิสระคงเหลืออยู่ในแถบสีเขียว', markers: [[224, 24]] },
       { id: 'return', type: 'return', target: 'kamon', text: 'รายงานผลกับพี่กมล', hint: 'พี่กมลยืนอยู่ระหว่างถังตกตะกอนกับถังกรอง', markers: [[188, 27.5]] },
     ],
     rewards: { xp: 260, coins: 70, achievement: 'germ_defender', unlockZone: 'D' },
@@ -323,7 +325,7 @@ export const QUESTS: QuestDef[] = [
       { id: 'physical', type: 'minigame', target: 'lab_physical', count: 1, text: 'ห้องกายภาพ: วัดความขุ่นและเทียบสี', hint: 'ห้องกายภาพคือห้องซ้ายสุด (ป้ายสีฟ้า) เดินเข้าไปที่โต๊ะเครื่องวัดความขุ่น', markers: [[257, 15.6]] },
       { id: 'chemical', type: 'minigame', target: 'lab_chemical', count: 1, text: 'ห้องเคมี: วัด pH การนำไฟฟ้า TDS และคลอรีนอิสระ', hint: 'ห้องเคมีคือห้องกลาง (ป้ายสีส้ม) ใช้โต๊ะเครื่องวัด pH', markers: [[273, 15.6]] },
       { id: 'micro', type: 'minigame', target: 'lab_micro', count: 1, text: 'ห้องจุลชีววิทยา: ตรวจโคลิฟอร์มและ E. coli', hint: 'ห้องจุลชีววิทยาคือห้องขวาสุด (ป้ายสีม่วง) ใช้ตู้ปลอดเชื้อ', markers: [[290, 15.6]] },
-      { id: 'report', type: 'minigame', target: 'lab_report', count: 1, text: 'แปลผลที่จอแสดงผลหน้าอาคาร', hint: 'จอแสดงผลใหญ่อยู่กลางลานหน้าอาคาร ตัดสินว่าตัวอย่างแต่ละขวดผ่านเกณฑ์หรือไม่', markers: [[274, 27.4]] },
+      { id: 'report', type: 'minigame', target: 'lab_report', after: ['physical', 'chemical', 'micro'], count: 1, text: 'แปลผลที่จอแสดงผลหน้าอาคาร', hint: 'จอแสดงผลใหญ่อยู่กลางลานหน้าอาคาร ตัดสินว่าตัวอย่างแต่ละขวดผ่านเกณฑ์หรือไม่', markers: [[274, 27.4]] },
       { id: 'return', type: 'return', target: 'pim', text: 'รายงานผลกับ ดร.พิมพ์', hint: 'ดร.พิมพ์ยืนอยู่ที่ลานหน้าอาคารห้องปฏิบัติการ', markers: [[262, 26.5]] },
     ],
     rewards: { xp: 320, coins: 75, achievement: 'lab_scientist', items: [{ id: 'wq_report', count: 1 }] },
@@ -356,8 +358,8 @@ export const QUESTS: QuestDef[] = [
     summary: 'สำรวจถังเก็บน้ำใส ตรวจสถานะจำลองและข้อมูลคุณภาพน้ำ แล้วตัดสินใจว่าพร้อมส่งเข้าระบบจ่ายน้ำหรือยัง',
     objectives: [
       { id: 'tour', type: 'interact', target: 'clear_info', count: 3, text: 'สำรวจจุดความรู้รอบถังเก็บน้ำใส', hint: 'ถังเก็บน้ำใสอยู่ทางเหนือของอาคารคลอรีน เดินไปทางตะวันออกสุดของโรงงาน แล้วเลี้ยวขึ้นเหนือตามทางเดินสีเทาข้างท่อสีฟ้า จุดความรู้อยู่ด้านใต้ของถัง',
-        markers: [[203, -10.6], [212, -10.6], [221, -10.6]], flags: ['q10_info_outlet', 'q10_info_hatch', 'q10_info_gauge'] },
-      { id: 'check', type: 'minigame', target: 'clear_release', count: 1, text: 'ตรวจสถานะที่แผงควบคุมถังเก็บน้ำใส', hint: 'แผงควบคุมอยู่มุมตะวันออกเฉียงใต้ของถังเก็บน้ำใส ตรวจทุกค่าก่อนอนุมัติส่งน้ำ ถ้าค่าใดไม่ผ่าน ต้องแก้ก่อน', markers: [[231, -9]] },
+        markers: [[198.8, -9.7], [213.4, -9.7], [222.4, -9.7]], flags: ['q10_info_outlet', 'q10_info_hatch', 'q10_info_gauge'] },
+      { id: 'check', type: 'minigame', target: 'clear_release', after: ['tour'], count: 1, text: 'ตรวจสถานะที่แผงควบคุมถังเก็บน้ำใส', hint: 'แผงควบคุมอยู่มุมตะวันออกเฉียงใต้ของถังเก็บน้ำใส ตรวจทุกค่าก่อนอนุมัติส่งน้ำ ถ้าค่าใดไม่ผ่าน ต้องแก้ก่อน', markers: [[231, -9]] },
       { id: 'return', type: 'return', target: 'kamon', text: 'รายงานพี่กมลว่าน้ำพร้อมส่งแล้ว', hint: 'พี่กมลยืนอยู่ระหว่างถังตกตะกอนกับถังกรอง', markers: [[188, 27.5]] },
     ],
     rewards: { xp: 300, coins: 75, achievement: 'clear_ready', unlockZone: 'E' },
@@ -464,8 +466,8 @@ export const QUESTS: QuestDef[] = [
     id: 'side_energy', number: 0, title: 'Green Energy', titleTh: 'พลังงานสีเขียว', phase: 4, kind: 'side', requires: ['q10'],
     summary: 'ติดตั้งแผงโซลาร์เซลล์จำลอง 4 แผงที่ลานข้างสถานีสูบจ่าย แล้วตอบคำถามเรื่องพลังงาน (ไม่บังคับ)',
     objectives: [
-      { id: 'panels', type: 'interact', target: 'solar_slot', count: 4, text: 'ติดตั้งแผงโซลาร์เซลล์', hint: 'ลานโซลาร์เซลล์อยู่ฝั่งใต้ของถนน หน้าสถานีสูบจ่ายน้ำ มีฐานว่าง 4 ฐาน', markers: [[322, 46], [327.5, 46], [333, 46], [338.5, 46]], flags: ['solar_0', 'solar_1', 'solar_2', 'solar_3'] },
-      { id: 'quiz', type: 'minigame', target: 'solar_quiz', count: 1, text: 'ตอบคำถามที่ตู้ควบคุมโซลาร์', hint: 'ตู้ควบคุมโซลาร์อยู่ข้างลานแผงโซลาร์เซลล์', markers: [[342.5, 46]] },
+      { id: 'panels', type: 'interact', target: 'solar_slot', count: 4, text: 'ติดตั้งแผงโซลาร์เซลล์', hint: 'ลานโซลาร์เซลล์อยู่ฝั่งใต้ของถนน หน้าสถานีสูบจ่ายน้ำ มีฐานว่าง 4 ฐาน', markers: [[322, 43.8], [327.5, 43.8], [333, 43.8], [338.5, 43.8]], flags: ['solar_0', 'solar_1', 'solar_2', 'solar_3'] },
+      { id: 'quiz', type: 'minigame', target: 'solar_quiz', after: ['panels'], count: 1, text: 'ตอบคำถามที่ตู้ควบคุมโซลาร์', hint: 'ตู้ควบคุมโซลาร์อยู่ข้างลานแผงโซลาร์เซลล์', markers: [[342.5, 46]] },
     ],
     rewards: { xp: 70, coins: 25, achievement: 'green_energy' },
     knowledge: ['การสูบน้ำใช้ไฟฟ้ามาก การใช้พลังงานแสงอาทิตย์ช่วยลดค่าไฟและลดการปล่อยก๊าซเรือนกระจก'],
@@ -484,7 +486,7 @@ export const QUESTS: QuestDef[] = [
     summary: 'เก็บตัวอย่างที่จุดเฝ้าระวังมลพิษ แล้วนำไปตรวจสารปนเปื้อนในห้องเคมี เรียนรู้ข้อจำกัดของการกำจัดสารแต่ละชนิด (ไม่บังคับ)',
     objectives: [
       { id: 'sample', type: 'interact', target: 'pollution_sample', count: 1, text: 'เก็บตัวอย่างที่จุดเฝ้าระวังมลพิษ (Zone A)', hint: 'จุดเฝ้าระวังมลพิษเป็นตู้สีส้มริมแม่น้ำใน Zone A ก๊อกเก็บตัวอย่างอยู่ข้างตู้ทางซ้าย', markers: [[-52.4, 5.8]] },
-      { id: 'test', type: 'minigame', target: 'pollution_lab', count: 1, text: 'ตรวจสารปนเปื้อนที่เครื่องวิเคราะห์ในห้องเคมี', hint: 'เครื่องวิเคราะห์สารปนเปื้อน (กล่องสีเทาเข้ม) อยู่บนโต๊ะชิดผนังด้านหลังของห้องเคมี Zone D ฝั่งขวา', markers: [[279, 5.2]] },
+      { id: 'test', type: 'minigame', target: 'pollution_lab', after: ['sample'], count: 1, text: 'ตรวจสารปนเปื้อนที่เครื่องวิเคราะห์ในห้องเคมี', hint: 'เครื่องวิเคราะห์สารปนเปื้อน (กล่องสีเทาเข้ม) อยู่บนโต๊ะชิดผนังด้านหลังของห้องเคมี Zone D ฝั่งขวา', markers: [[279, 5.2]] },
     ],
     rewards: { xp: 80, coins: 25, achievement: 'pollution_detective' },
     knowledge: ['การผลิตน้ำแบบทั่วไปกำจัดสารปนเปื้อนบางชนิดได้น้อย เช่น สารที่ละลายน้ำ โลหะหนักบางชนิดต้องใช้วิธีเฉพาะ การปกป้องแหล่งน้ำดิบจึงสำคัญที่สุด'],
