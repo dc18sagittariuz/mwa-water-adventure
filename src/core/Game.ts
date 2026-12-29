@@ -393,6 +393,7 @@ export class Game {
     const order = ['C', 'D', 'E', 'F'];
     if (cpZone && order.includes(cpZone)) this.zones.ensure(cpZone); // ZoneManager สร้างโซนก่อนหน้าให้เอง
     this.placeAtCheckpoint();
+    this.repairQuestWaypoint();
     this.applyOutfit();
     this.beginPlay();
     analytics.startSession('continue');
@@ -880,20 +881,18 @@ export class Game {
     this.state.data.waypoint = t ? { x: t.x, z: t.z, label: t.label, kind: t.kind } : null;
   }
 
-  /** เป้าหมายภารกิจที่ใกล้ที่สุด (หรือผู้มอบภารกิจถัดไป) เป็นจุดหมาย */
+  /** จุดที่ใกล้ที่สุดของเป้าหมายที่กำลังทำ (หรือผู้มอบภารกิจถัดไป) เป็นจุดหมาย */
   questWaypoint(): WaypointTarget | null {
     const p = this.player.pos;
-    const ms = this.quests.markers();
-    const pick = (kind: 'objective' | 'giver') => ms.filter((m) => m.kind === kind).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
-    const o = pick('objective');
-    const q = this.quests.tracked();
-    const obj = q ? this.quests.currentObjective(q) : null;
-    if (o) return { x: o.x, z: o.z, label: obj?.text ?? 'เป้าหมายภารกิจ', kind: 'quest' };
+    const nearest = <T extends { x: number; z: number }>(list: T[]): T | undefined =>
+      list.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    const o = nearest(this.quests.navSpots());
+    if (o) return { x: o.x, z: o.z, label: o.text, kind: 'quest' };
     // ภารกิจหลักถัดไปมาก่อน (ไม่ใช่แค่ NPC ที่มี ! ใกล้ที่สุด)
     const next = this.quests.nextAvailableMain();
     const npc = next?.giver ? NPCS.find((n) => n.id === next.giver && this.quests.markerFor(n.id) === '!') : undefined;
     if (npc) { const w = legacyToWorld(npc.x, npc.z); return { x: w.x, z: w.z, label: `คุยกับ${npc.name} (${next!.titleTh})`, kind: 'npc' }; }
-    const g = pick('giver');
+    const g = nearest(this.quests.markers().filter((m) => m.kind === 'giver'));
     return g ? { x: g.x, z: g.z, label: 'ผู้มอบภารกิจถัดไป', kind: 'npc' } : null;
   }
 
@@ -938,6 +937,13 @@ export class Game {
       if (!WaypointSystem.sticky(this.waypoint.target)) return;
       this.setWaypoint(this.questWaypoint());
     }, 0);
+  }
+
+  /** หมุดภารกิจในเซฟที่ไม่ตรงกับเป้าหมายที่ทำได้ตอนนี้ (เช่น เซฟจากเวอร์ชันก่อนที่ชี้ผิดขั้น): หาจุดใหม่ */
+  private repairQuestWaypoint() {
+    const t = this.waypoint.target;
+    if (t?.kind !== 'quest') return;
+    if (!this.quests.objectiveSpots().some((s) => s.text === t.label && Math.hypot(s.x - t.x, s.z - t.z) < 0.5)) this.setWaypoint(this.questWaypoint());
   }
 
   /** หลังส่ง/จบภารกิจ: เปิดลูกศรนำทางบนพื้นไปยังภารกิจถัดไปทันที (ถึงแล้วลูกศรหายเอง) */
@@ -992,6 +998,7 @@ export class Game {
       data: () => this.mapData(),
       zoneName: () => this.zones.zoneAt(this.player.pos.x, this.player.pos.z).nameTh,
       objective: () => { const q = this.quests.tracked(); const o = q ? this.quests.currentObjective(q) : null; return q && o ? { quest: q.kind === 'main' ? `Quest ${String(q.number).padStart(2, '0')}: ${q.titleTh}` : `ภารกิจเสริม: ${q.titleTh}`, text: o.text } : null; },
+      objectiveTextAt: (x, z) => this.quests.objectiveSpots().find((s) => Math.hypot(s.x - x, s.z - z) < 0.5)?.text ?? null,
       questState: (id) => this.quests.rt(id).state,
       landmarkInfo: (id) => landmarkInfo(id),
       canFastTravel: (id) => this.canFastTravel(id),

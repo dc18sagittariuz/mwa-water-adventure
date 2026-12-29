@@ -28,6 +28,8 @@ export interface AtlasHost {
   fastTravel: (cpId: string) => void;
   setWaypoint: (t: WaypointTarget | null) => void;
   questWaypoint: () => WaypointTarget | null;
+  /** ข้อความของเป้าหมายภารกิจที่หมุดตำแหน่งนี้ */
+  objectiveTextAt: (x: number, z: number) => string | null;
   setFog: (on: boolean) => void;
 }
 
@@ -319,8 +321,9 @@ export function openWorldAtlas(host: AtlasHost) {
       btns.appendChild(waypointBtn({ x: w.x, z: w.z, label: n.name, kind: 'npc' }));
     } else if (h.kind === 'objective') {
       const o = host.objective();
-      body.innerHTML = `<div class="atlas-card-band" style="background:#ef6c00">🎯 เป้าหมายภารกิจ</div>${o ? `<p class="atlas-card-sub">${escapeHtml(o.quest)}</p><p>${escapeHtml(o.text)}</p>` : ''}`;
-      btns.appendChild(waypointBtn({ x: h.x, z: h.z, label: o?.text ?? 'เป้าหมายภารกิจ', kind: 'quest' }));
+      const text = host.objectiveTextAt(h.x, h.z) ?? o?.text ?? 'เป้าหมายภารกิจ';
+      body.innerHTML = `<div class="atlas-card-band" style="background:#ef6c00">🎯 เป้าหมายภารกิจ</div>${o ? `<p class="atlas-card-sub">${escapeHtml(o.quest)}</p><p>${escapeHtml(text)}</p>` : ''}`;
+      btns.appendChild(waypointBtn({ x: h.x, z: h.z, label: text, kind: 'quest' }));
     }
   };
 
